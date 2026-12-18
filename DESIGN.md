@@ -1,23 +1,24 @@
 # Dokumen Desain (DESIGN)
 
-> **Proyek:** Sistem Perkaderan Digital IMM Uinsa Surabaya  
+> **Proyek:** Platform Digital Perkaderan IMM Uinsa Surabaya  
 > **Dokumen:** Dokumen Desain (UI/UX)  
-> **Versi:** 0.3 (Draf)  
+> **Versi:** 0.23 (Draf)  
 > **Status:** Draf  
 > **Pemilik:** Bidang Perkaderan, IMM Uinsa Surabaya (Pemilik Produk)  
 > **Terakhir Diperbarui:** 18 Desember 2026  
-> **Terkait:** [PRD](./PRD.md) v0.5, [BRD](./BRD.md) v0.4, [FSD](./FSD.md) v0.1, [TSD](./TSD.md) v0.2
+> **Terkait:** [PRD](./PRD.md) v0.7, [BRD](./BRD.md) v0.6, [FSD](./FSD.md) v0.11, [TSD](./TSD.md) v0.5
 
 ---
 
 ## 1. Ringkasan & Tujuan Desain
 
 **Gambaran:**  
-Antarmuka web yang mengutamakan ponsel untuk Kader, Fasilitator, Mentor, dan Admin Perkaderan. Desain menekankan satu langkah berikutnya yang jelas, status yang selalu terbaca, formulir ringan, dan pemisahan tegas antara apa yang boleh dilihat tiap peran—terutama kontak Mentor yang tidak pernah tampil untuk Kader.
+Antarmuka frontend React + Vite + TypeScript yang mengutamakan ponsel untuk Kader, Fasilitator, Mentor, dan Admin Perkaderan. Desain menekankan satu langkah berikutnya yang jelas, status yang selalu terbaca, formulir ringan, dan pemisahan tegas antara apa yang boleh dilihat tiap peran—terutama kontak Mentor yang tidak pernah tampil untuk Kader.
 
-**Kebutuhan yang Dicakup:** PR-001 sampai PR-010 (P0 dan P1); PR-011 belum dirancang.
+**Kebutuhan yang Dicakup:** PR-001 sampai PR-012 (P0 dan P1); PR-011 belum dirancang.
 
 **Tujuan Desain**
+- Pengunjung dapat memahami program melalui halaman informasi publik sebelum masuk atau mendaftar sebagai Kader.
 - Kader dapat mendaftar, memilih 1–3 minat, dan memahami status permintaannya tanpa bertanya ke Admin.
 - Fasilitator dapat mencatat sesi dari ponsel dalam waktu kurang dari dua menit dan melihat kader mana yang perlu ditindaklanjuti.
 - Mentor melihat konteks kader yang cukup untuk membantu tanpa menerima data yang tidak perlu.
@@ -28,8 +29,8 @@ Antarmuka web yang mengutamakan ponsel untuk Kader, Fasilitator, Mentor, dan Adm
 - Hanya mode terang pada MVP; mode gelap dipertimbangkan kemudian melalui token warna yang sama.
 - Tidak ada aplikasi seluler khusus; antarmuka web responsif mulai lebar 360 px.
 - Tidak ada unggah berkas, obrolan internal, panggilan video, atau pembayaran.
-- Belum ada berkas desain terpisah (Figma); dokumen ini dan komponen Blade/Livewire menjadi acuan implementasi.
-- Logo IMM Uinsa sudah tersedia (`public/images/logo-imm-uinsa.png`, 250×125 px, PNG transparan, wordmark putih) dan dipakai pada permukaan marun. Varian wordmark marun untuk latar putih, berkas resolusi tinggi/SVG, serta tanda crest untuk favicon masih diperlukan.
+- Belum ada berkas desain terpisah (Figma); dokumen ini dan komponen React + Tailwind di `frontend/` menjadi acuan implementasi.
+- Logo IMM Uinsa sudah tersedia (`frontend/public/images/logo-imm-uinsa.png`, 250×125 px, PNG transparan, wordmark putih) dan dipakai pada permukaan marun: header landing, panel masuk/daftar, sidebar desktop, dan bilah atas ponsel. Varian wordmark marun untuk latar putih, berkas resolusi tinggi/SVG, serta tanda crest untuk favicon masih diperlukan.
 
 ---
 
@@ -59,7 +60,7 @@ Antarmuka web yang mengutamakan ponsel untuk Kader, Fasilitator, Mentor, dan Adm
 
 ### Peta Situs / Navigasi
 
-- **Publik:** Masuk; Daftar Kader (khusus calon Kader).
+- **Publik:** Halaman Informasi Publik (`/`); Masuk (`/masuk`); Daftar Kader (`/daftar`, khusus calon Kader). Pengguna yang sudah masuk dan membuka `/` diarahkan ke dasbor perannya.
 - **Kader:** Orientasi Minat → Beranda → Pendampingan (daftar & detail: Ringkasan, Rencana, Sesi, Rujukan, Asesmen) → Notifikasi → Profil.
 - **Fasilitator:** Beranda (permintaan + binaan) → Ruang Kerja Pendampingan → Notifikasi → Profil.
 - **Mentor:** Beranda (rujukan menunggu, berjalan, riwayat) → Detail Rujukan → Notifikasi → Profil.
@@ -77,6 +78,7 @@ Antarmuka web yang mengutamakan ponsel untuk Kader, Fasilitator, Mentor, dan Adm
 
 ### Alur Utama
 
+0. **Pengunjung membuka halaman informasi publik:** `/` menampilkan identitas program, ringkasan manfaat, 4 rumpun dan 20 minat, alur pendampingan, berita terbaru dari situs resmi IMM Uinsa Surabaya → pengunjung menekan "Masuk" (`/masuk`) atau "Daftar sebagai Kader" (`/daftar`).
 1. **Kader mendaftar dan memilih minat:** Daftar (biodata) → Orientasi Minat (pilih 1–3 dari 20, lihat rumpun otomatis, isi motivasi & tujuan awal, pilih Fasilitator/tanpa preferensi) → Konfirmasi status per minat. Bila `belum_terhubung`, tampil pesan bahwa Admin akan menugaskan Fasilitator.
 2. **Fasilitator menerima dan mendampingi:** Terima permintaan → Rencana `draf` dan asesmen awal → Terbitkan rencana → Catat sesi → Kader menulis refleksi.
 3. **Rujukan Mentor:** Fasilitator membuat rujukan (centang persetujuan kader) → status `menunggu` di sisi Mentor → Mentor menerima/menolak → bila diterima, Fasilitator memberikan kontak Mentor kepada Kader di luar aplikasi → Mentor menulis catatan & hasil → Kader melihat status dan hasil tanpa kontak Mentor.
@@ -99,6 +101,7 @@ Antarmuka web yang mengutamakan ponsel untuk Kader, Fasilitator, Mentor, dan Adm
 
 | ID Layar | Layar | Tujuan | Elemen Kunci | Status Tercakup |
 |----------|-------|--------|--------------|-----------------|
+| S-000 | Halaman Informasi Publik (Landing) | Memperkenalkan program sebelum pengunjung masuk atau mendaftar | Hero marun dengan logo putih IMM Uinsa, judul "Platform Digital Perkaderan IMM Uinsa Surabaya", ringkasan, tombol "Login" dan "Daftar sebagai Kader"; bagian tentang/manfaat; 4 rumpun tetap dan 20 minat (kartu/lencana rumpun); alur pendampingan 5 langkah; berita terbaru dari situs resmi IMM Uinsa Surabaya dalam 4 kolom satu baris (gambar di atas, lalu tanggal, judul marun yang menjadi gelap saat hover, ringkasan dengan tautan "Lihat selengkapnya" ke artikel asli); footer | Default, memuat singkat, memuat berita, berita kosong/gagal muat (pesan + tautan situs resmi), pengguna sudah masuk (redirect ke dasbor/ganti sandi), responsif 360 px |
 | S-001 | Masuk | Autentikasi semua peran | Surel, kata sandi (tombol tampil/sembunyi), tombol "Masuk", tautan "Daftar sebagai Kader", teks bantuan "Akun Fasilitator/Mentor/Admin dibuat oleh Admin; lupa kata sandi hubungi Admin" | Memuat, kesalahan validasi, kesalahan kredensial, sukses (diarahkan ke ganti sandi bila wajib) |
 | S-002 | Daftar Kader | Kader mengisi biodata dan membuat akun | Nama lengkap, surel, kata sandi + konfirmasi, NIM, nomor WhatsApp, angkatan; info "Akun langsung aktif setelah biodata valid"; tombol "Daftar & pilih minat" | Memuat, error per kolom, sukses → S-003 |
 | S-003 | Orientasi Minat | Kader memilih 1–3 minat dan mengisi konteks | Daftar 20 minat dikelompokkan 4 rumpun; penghitung "x/3 dipilih"; panel per minat: motivasi, 1–3 tujuan awal, pilih Fasilitator (nama, beban) atau "Tanpa preferensi"; catatan "Minat ketiga dengan Fasilitator sama dibatasi" | Memuat, kosong (belum ada minat aktif), validasi, konflik pilihan Fasilitator, sukses (daftar status) |
@@ -121,9 +124,10 @@ Antarmuka web yang mengutamakan ponsel untuk Kader, Fasilitator, Mentor, dan Adm
 | S-020 | Ekspor Laporan | Mengunduh CSV (P1) | Pilihan dataset (akun, pendampingan, rencana, sesi, rujukan, asesmen), semester, rumpun, minat, Fasilitator, Mentor; tombol "Unduh CSV"; info khusus Admin | Memuat, validasi, kosong (unduh hanya judul kolom), sukses, error |
 
 ### Catatan Tata Letak Tambahan
+- **S-000 Halaman Informasi Publik:** latar halaman dan hero memakai motif geometris khatam (bintang delapan) tipis sebagai identitas keislaman/kemahasiswaan IMM dengan kontras rendah agar teks tetap terbaca; panel di atasnya (Cakupan program, kartu, banner CTA) memakai latar solid agar motif tidak tembus. Setiap bagian utama (hero, Tentang, Minat, Alur, Berita, serta CTA dan footer) mengisi satu layar penuh `100svh` dengan scroll snap (`mandatory` pada desktop yang memadai, `proximity` pada viewport kecil/pendek; nonaktif saat `prefers-reduced-motion: reduce`). Header melekat di atas (sticky) saat halaman digulir dan navigasi bagian pada ponsel membungkus tanpa scroll horizontal; tautan navigasi menandai bagian aktif saat digulir dan menggulir halus bila pengguna tidak memilih kurangi gerak. Hero berlatar marun `--color-primary` dengan logo putih IMM Uinsa (jangan di latar putih), judul, ringkasan, dan dua tombol CTA "Login" (sekunder) dan "Daftar sebagai Kader" (primer) yang terlihat di layar pertama; urutan bagian setelah hero: Tentang/Manfaat → 4 Rumpun & 20 Minat → Alur Pendampingan → Berita → Footer. Bagian Katalog Minat memiliki tombol saring "Semua" dan 4 rumpun dengan status jumlah minat yang ditampilkan; tampilan Semua memakai grid 4 kolom di desktop dengan deskripsi ringkas satu baris, dan memilih satu rumpun menampilkan deskripsi lengkap. Bagian Berita berlatar `--color-bg-milk` (putih susu) dan menampilkan 4 kartu berita dalam 4 kolom satu baris di desktop (2 kolom di tablet, 1 kolom di ponsel); setiap kartu menampilkan gambar 16:9 di bagian atas bila tersedia, lalu tanggal, judul berwarna marun yang berubah menjadi warna teks utama saat hover, dan ringkasan yang diakhiri teks "Lihat selengkapnya" tanpa garis bawah yang menaut ke artikel asli di situs resmi pada tab baru. Keadaan memuat, kosong, dan gagal muat ditampilkan di dalam bagian Berita tanpa menggeser tombol CTA; saat kosong/gagal sediakan tautan ke situs resmi. Footer multi-kolom berlatar marun memuat identitas program, tautan jelajah bagian, akses Kader (Daftar/Login), dan kanal resmi (alamat Jl. Pabrik Kulit III/25 Surabaya, Jawa Timur 60237; Instagram dengan logo Instagram resmi; email `imm.uinsa@gmail.com`; saluran WhatsApp) dengan ikon, serta baris hak cipta. Tombol panah kembali ke atas melayang di kanan bawah dan muncul setelah halaman digulir ke bawah. Navigasi publik minimal berisi tautan jangkar bagian dan tombol Login/Daftar; tanpa data pribadi atau kontak Mentor. Di ponsel tombol CTA tersusun vertikal/penuh dan tetap mudah dijangkau satu tangan.
 - **S-003 Orientasi Minat:** setiap kartu minat menampilkan nama rumpun sebagai lencana; ketika 3 minat dipilih, kartu lain menampilkan keadaan nonaktif dengan penjelasan "Maksimal 3 minat".
 - **S-005/S-008 Detail Pendampingan:** tab utama tidak berpindah halaman; konten dimuat di tempat dengan indikator memuat. Saat pendampingan `selesai`/`diakhiri`, semua kontrol penyuntingan hilang dan diganti banner "Pendampingan telah selesai/diakhiri. Data hanya dapat dibaca."
-- **S-011 Rujukan:** untuk Kader, blok kontak Mentor tidak dirender di server; bukan sekadar `display:none`. Fasilitator melihat kontak Mentor pada daftar Mentor dan detail rujukan.
+- **S-011 Rujukan:** untuk Kader, blok kontak Mentor tidak dikirim backend dalam JSON (Resource hanya memuat status, nama Mentor, dan catatan hasil); bukan sekadar `display:none` di React. Fasilitator melihat kontak Mentor pada daftar Mentor dan detail rujukan.
 - **Dialog alasan:** penolakan, pembatalan, pengalihan, dan pengakhiran memakai dialog/lembar bawah dengan kolom alasan wajib (5–500 karakter) dan penghitung karakter; tombol konfirmasi berlabel spesifik ("Tolak permintaan", "Batalkan rujukan", dst.).
 - **Tanda peringatan:** tampil sebagai banner tipis di atas konten atau lencana pada kartu daftar, selalu dengan teks (mis. "Tanpa sesi 32 hari").
 
@@ -136,6 +140,7 @@ Antarmuka web yang mengutamakan ponsel untuk Kader, Fasilitator, Mentor, dan Adm
 | Token | Nilai | Penggunaan |
 |-------|-------|------------|
 | `--color-bg` | `#FBF7F7` | Latar halaman (putih hangat) |
+| `--color-bg-milk` | `#FDFBF5` | Latar bagian Berita di halaman informasi publik (putih susu) |
 | `--color-surface` | `#FFFFFF` | Kartu, formulir, panel |
 | `--color-surface-muted` | `#F4EEEE` | Latar bagian sekunder, kepala tabel |
 | `--color-text` | `#23181A` | Teks utama |
@@ -174,14 +179,14 @@ Antarmuka web yang mengutamakan ponsel untuk Kader, Fasilitator, Mentor, dan Adm
 
 | Gaya | Font | Ukuran / Tinggi Baris (ponsel → desktop) | Berat | Penggunaan |
 |------|------|------------------------------------------|-------|------------|
-| Display | Plus Jakarta Sans | 28/34 → 36/44 px | 700 | Judul halaman utama, angka metrik besar |
-| H1 | Plus Jakarta Sans | 24/32 → 30/38 px | 700 | Judul layar |
-| H2 | Plus Jakarta Sans | 20/28 → 24/32 px | 600 | Judul bagian/kartu |
-| H3 | Plus Jakarta Sans | 16/24 px | 600 | Subbagian, label kelompok |
-| Body | Plus Jakarta Sans | 16/24 px | 400 | Teks utama, isian formulir |
-| Body kecil | Plus Jakarta Sans | 14/20 px | 400 | Metadata, bantuan, sel tabel |
-| Caption | Plus Jakarta Sans | 12/16 px | 500 | Penanda kecil, waktu relatif; tidak untuk informasi penting |
-| Tombol | Plus Jakarta Sans | 16/24 px | 600 | Label tombol dan aksi |
+| Display | IBM Plex Sans | 28/34 → 36/44 px | 700 | Judul halaman utama, angka metrik besar |
+| H1 | IBM Plex Sans | 24/32 → 30/38 px | 700 | Judul layar |
+| H2 | IBM Plex Sans | 20/28 → 24/32 px | 600 | Judul bagian/kartu |
+| H3 | IBM Plex Sans | 16/24 px | 600 | Subbagian, label kelompok |
+| Body | IBM Plex Sans | 16/24 px | 400 | Teks utama, isian formulir |
+| Body kecil | IBM Plex Sans | 14/20 px | 400 | Metadata, bantuan, sel tabel |
+| Caption | IBM Plex Sans | 12/16 px | 500 | Penanda kecil, waktu relatif; tidak untuk informasi penting |
+| Tombol | IBM Plex Sans | 16/24 px | 600 | Label tombol dan aksi |
 
 - Font dimuat mandiri (self-hosted) format WOFF2 subset latin dengan `font-display: swap` dan preload untuk berat yang dipakai; fallback `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`.
 - Panjang baris teks utama 45–75 karakter; paragraf formulir maksimal 65 karakter per baris.
@@ -216,7 +221,7 @@ Antarmuka web yang mengutamakan ponsel untuk Kader, Fasilitator, Mentor, dan Adm
 | Pagination | Navigasi daftar | Sebelumnya/berikutnya + nomor halaman | Default, nonaktif | Mempertahankan filter di URL |
 | Banner Peringatan | Menyoroti kondisi penting | Info, peringatan, bahaya, terkunci | — | Ikon + judul singkat + teks; tidak menutupi aksi utama |
 
-- **Kepemilikan komponen:** komponen dibuat sebagai komponen Blade/Livewire yang dapat dipakai ulang di `resources/views/components`; tidak perlu Storybook pada MVP.
+- **Kepemilikan komponen:** komponen dibuat sebagai komponen React + Tailwind yang dapat dipakai ulang di `frontend/src/components`; tidak perlu Storybook pada MVP.
 - **Aturan penggunaan ulang:** utamakan komponen yang ada; varian baru harus memiliki alasan dan tidak menggandakan gaya tombol/lencana.
 
 ---
@@ -306,16 +311,17 @@ Antarmuka web yang mengutamakan ponsel untuk Kader, Fasilitator, Mentor, dan Adm
 
 ## 12. Aset & Serah Terima
 
-- **Sumber desain:** dokumen ini beserta komponen Blade/Livewire; belum ada berkas Figma. Bila nanti dibuat prototipe, tautannya ditambahkan di bagian ini.
+- **Sumber desain:** dokumen ini beserta komponen React + Tailwind di `frontend/src/components`; belum ada berkas Figma. Bila nanti dibuat prototipe, tautannya ditambahkan di bagian ini.
 - **Ekspor token:** token warna, spasi, radius, dan tipografi ditulis sebagai variabel CSS di `resources/css/app.css` dan tema Tailwind; nama token sama dengan tabel Bagian 6.
-- **Aset merek (logo IMM Uinsa):** berkas yang diberikan adalah `public/images/logo-imm-uinsa.png` — PNG RGBA 250×125 px (rasio 2:1), sekitar 67% area transparan, wordmark putih, crest berwarna hijau/kuning/merah, profil ICC Google tertanam.
-  - **Penempatan:** hanya di permukaan marun (`--color-primary` `#7A1F2B` atau lebih gelap): sidebar desktop, panel masuk, bilah atas ponsel/landing, dan halaman galat. Lebar tampilan yang disarankan 120–180 px (tinggi 60–90 px). **Jangan menempatkan logo ini di latar putih** karena wordmark putih transparan akan hilang; untuk latar putih gunakan varian marun atau wordmark teks "Sistem Perkaderan Digital IMM Uinsa Surabaya" dengan warna teks/marun.
+- **Aset merek (logo IMM Uinsa):** berkas yang diberikan adalah `frontend/public/images/logo-imm-uinsa.png` — PNG RGBA 250×125 px (rasio 2:1), sekitar 67% area transparan, wordmark putih, crest berwarna hijau/kuning/merah, profil ICC Google tertanam. Di Vite, berkas ini disajikan di URL `/images/logo-imm-uinsa.png`.
+  - **Penempatan:** hanya di permukaan marun (`--color-primary` `#7A1F2B` atau lebih gelap): sidebar desktop, panel masuk, bilah atas ponsel/landing, dan halaman galat. Ukuran tampilan saat ini: header landing 72–80 px lebar (36–40 px tinggi), panel masuk/daftar 96 px lebar (48 px tinggi), sidebar desktop 112 px lebar (56 px tinggi), bilah atas ponsel 64 px lebar (32 px tinggi). **Jangan menempatkan logo ini di latar putih** karena wordmark putih transparan akan hilang; untuk latar putih gunakan varian marun atau wordmark teks "Platform Digital Perkaderan IMM Uinsa Surabaya" dengan warna teks/marun.
   - **Rasio & ruang kosong:** jangan regangkan; pertahankan rasio 2:1; ruang kosong di sekeliling logo minimal 0,5× tinggi logo. Di latar marun tidak perlu kotak putih di belakang logo.
   - **Warna crest:** biarkan warna resmi crest apa adanya (hijau/kuning/merah) dan jangan diubah menjadi marun tanpa izin; karena ukurannya kecil, crest tidak mendominasi palet. Untuk tampilan dua warna yang ketat, minta versi monokrom resmi IMM Uinsa.
   - **Aset lanjutan yang diperlukan sebelum rilis:** (1) varian wordmark marun untuk latar putih, (2) berkas SVG atau PNG resolusi tinggi minimal 750×375 px agar tajam di layar Retina (berkas 250×125 px saat ini hanya cukup untuk tampilan ±83 px pada kerapatan 3×), (3) crest-only/monogram persegi untuk favicon (32×32, 180×180, 512×512) dan rel ikon tablet, (4) hapus metadata ICC/APP1 yang tidak perlu sebelum dipublikasikan.
-  - **Wordmark teks:** "Sistem Perkaderan Digital IMM Uinsa Surabaya" dipakai sebagai pengganti sementara di latar putih sampai varian marun tersedia. Tidak memakai aset berlisensi tidak jelas.
+  - **Wordmark teks:** "Platform Digital Perkaderan IMM Uinsa Surabaya" dipakai sebagai pengganti sementara di latar putih sampai varian marun tersedia. Tidak memakai aset berlisensi tidak jelas.
 - **Ikon:** Lucide (ISC) sebagai SVG inline; tanpa CDN eksternal.
-- **Font:** Plus Jakarta Sans (lisensi SIL Open Font License) di-host sendiri, subset latin, format WOFF2, `font-display: swap`.
+- **Motif latar:** geometri khatam (bintang delapan) sebagai tekstur latar tipis pada halaman informasi publik; dipilih karena tradisi geometri Islam relevan dengan identitas IMM Uinsa Surabaya, bukan pola grid teknis. Opacity 7% marun pada latar terang dan 9% putih pada latar marun.
+- **Font:** IBM Plex Sans (lisensi SIL Open Font License) di-host sendiri sebagai satu berkas variable font `frontend/public/fonts/ibm-plex-sans-latin-variable.woff2`, subset latin, rentang bobot 100–700, `font-display: swap`. Dipilih karena karakter humanis-institusional yang cocok untuk organisasi kemahasiswaan dan keterbacaan tinggi pada formulir, tabel, serta dasbor, bukan font default AI.
 - **Gambar/ilustrasi:** tidak wajib; keadaan kosong memakai ikon garis dan teks. Pola geometris halus boleh dipakai di halaman masuk sebagai latar dekoratif dengan kontras rendah dan tanpa mengganggu teks.
 - **Peninjauan & persetujuan:** Pemilik Produk/Bidang Perkaderan meninjau layar saat implementasi; umpan balik dicatat di pelacak masalah; kesesuaian akhir dicek terhadap daftar aksesibilitas dan FSD.
 
@@ -334,7 +340,7 @@ Antarmuka web yang mengutamakan ponsel untuk Kader, Fasilitator, Mentor, dan Adm
 | DD-005 | Formulir panjang dipecah per bagian/kartu; orientasi minat bertahap per minat | Satu formulir panjang | Mengurangi beban kognitif di ponsel; pengguna dapat menyelesaikan satu minat demi satu |
 | DD-006 | Label status selalu teks + ikon; peta label baku di Bagian 9 | Hanya warna/label kode internal | Konsisten dan dapat dipahami pembaca layar |
 | DD-007 | Tabel Admin berubah menjadi kartu di ponsel | Gulir horizontal | Alur utama Admin tetap dapat dipakai di ponsel tanpa menggeser tabel lebar |
-| DD-008 | Dokumen ini + komponen Blade/Livewire sebagai sumber desain; tanpa Figma dulu | Menunggu berkas Figma | Hemat waktu dan biaya; token dan komponen langsung dipakai saat implementasi |
+| DD-008 | Dokumen ini + komponen React/Tailwind di `frontend/` sebagai sumber desain; tanpa Figma dulu | Menunggu berkas Figma | Hemat waktu dan biaya; token dan komponen langsung dipakai saat implementasi frontend |
 | DD-009 | Logo putih IMM Uinsa hanya ditempatkan di permukaan marun; kerangka aplikasi (sidebar, rel tablet, bilah atas, panel masuk) dibuat marun | Menempatkan logo putih di latar putih; membuat ulang crest | Wordmark putih transparan tidak terbaca di latar putih; latar marun membuat logo resmi terbaca sekaligus memperkuat palet marun–putih |
 
 ### Pertanyaan Terbuka
@@ -357,16 +363,17 @@ Antarmuka web yang mengutamakan ponsel untuk Kader, Fasilitator, Mentor, dan Adm
 | PR-009 | S-018, komponen lonceng notifikasi, toast, DD-006 | FS-009 |
 | PR-010 | S-020 | FS-010 |
 | PR-011 | Belum dirancang pada MVP | FS-011 |
+| PR-012 | S-000, DD-009, komponen tombol & lencana rumpun | FS-012 |
 
 ---
 
 ## Lampiran
 
 ### Referensi
-- [Dokumen Kebutuhan Produk (PRD)](./PRD.md) v0.5
-- [Dokumen Kebutuhan Bisnis (BRD)](./BRD.md) v0.4
-- [Dokumen Spesifikasi Fungsional (FSD)](./FSD.md) v0.1
-- [Dokumen Spesifikasi Teknis (TSD)](./TSD.md) v0.2
+- [Dokumen Kebutuhan Produk (PRD)](./PRD.md) v0.7
+- [Dokumen Kebutuhan Bisnis (BRD)](./BRD.md) v0.6
+- [Dokumen Spesifikasi Fungsional (FSD)](./FSD.md) v0.11
+- [Dokumen Spesifikasi Teknis (TSD)](./TSD.md) v0.5
 
 ### Glosarium
 - **Token desain:** nilai warna/spasi/tipografi yang dipakai ulang di seluruh antarmuka, ditulis sebagai variabel CSS/tema.
@@ -381,3 +388,23 @@ Antarmuka web yang mengutamakan ponsel untuk Kader, Fasilitator, Mentor, dan Adm
 | 18 Des 2026 | 0.1 | Draf awal desain: prinsip, arsitektur informasi, 20 layar, token warna/tipografi, komponen, interaksi, konten, aksesibilitas, responsif, keputusan, ketertelusuran | Pemilik Produk |
 | 18 Des 2026 | 0.2 | Palet utama diubah menjadi merah marun (#7A1F2B) dan putih; token accent/fokus/peringatan/sukses disesuaikan; lencana rumpun Pengabdi Persyarikatan dan keputusan desain DD-001 diperbarui | Pemilik Produk |
 | 18 Des 2026 | 0.3 | Logo IMM Uinsa ditetapkan sebagai aset acuan; aturan penempatan logo putih di permukaan marun, kebutuhan varian marun/SVG/favicon, kerangka aplikasi marun, dan DD-009 ditambahkan | Pemilik Produk |
+| 18 Des 2026 | 0.4 | Penyesuaian ke arsitektur frontend terpisah (React + Vite + TypeScript): komponen di `frontend/src/components`, kontak Mentor tidak dikirim API untuk Kader, istilah Blade/Livewire dihapus | Pemilik Produk |
+| 18 Des 2026 | 0.5 | Menambahkan S-000 Halaman Informasi Publik (landing) dengan hero marun, logo putih, 4 rumpun & 20 minat, alur, peran, FAQ, tombol Masuk dan Daftar sebagai Kader; memperbarui peta situs, alur utama, dan ketertelusuran PR-012/FS-012 | Pemilik Produk |
+| 18 Des 2026 | 0.6 | Mengganti bagian peran pengguna dan FAQ pada S-000 dengan bagian Berita terbaru dari situs resmi IMM Uinsa Surabaya beserta keadaan memuat, kosong, dan gagal muat; memperbarui alur utama dan catatan tata letak | Pemilik Produk |
+| 18 Des 2026 | 0.7 | Menyesuaikan bagian Berita S-000 menjadi 4 berita (satu utama dan hingga tiga ringkas); memperbarui tabel layar dan catatan tata letak | Pemilik Produk |
+| 18 Des 2026 | 0.8 | Mengubah tata letak Berita S-000 menjadi 4 kolom satu baris di desktop dengan gambar di bawah ringkasan; memperbarui tabel layar dan catatan tata letak | Pemilik Produk |
+| 18 Des 2026 | 0.9 | Membalik urutan kartu Berita S-000 menjadi gambar di bagian atas, lalu tanggal, judul, dan ringkasan di bawahnya; memperbarui tabel layar dan catatan tata letak | Pemilik Produk |
+| 18 Des 2026 | 0.10 | Menambahkan token `--color-bg-milk` (putih susu) untuk latar bagian Berita dan menghilangkan garis bawah pada tautan berita; memperbarui catatan tata letak S-000 | Pemilik Produk |
+| 18 Des 2026 | 0.11 | Menambahkan teks "Lihat selengkapnya" pada ringkasan berita dan mengatur judul berita marun saat diam serta warna teks utama saat hover; memperbarui tabel layar dan catatan tata letak S-000 | Pemilik Produk |
+| 18 Des 2026 | 0.12 | Menjadikan header S-000 sticky dan navigasi ponsel membungkus tanpa scroll horizontal; memperjelas lokasi aset logo di `frontend/public/images/logo-imm-uinsa.png` | Pemilik Produk |
+| 18 Des 2026 | 0.13 | Mengganti tipografi dari Plus Jakarta Sans ke IBM Plex Sans yang di-host sendiri sebagai variable font subset latin; memperbarui tabel tipografi dan catatan font | Pemilik Produk |
+| 18 Des 2026 | 0.14 | Menambahkan interaksi saringan rumpun pada Katalog Minat, penanda bagian aktif pada navigasi, dan gulir halus yang menghormati preferensi kurangi gerak; memperbarui catatan tata letak S-000 | Pemilik Produk |
+| 18 Des 2026 | 0.15 | Menjadikan setiap bagian utama S-000 setinggi satu layar penuh dengan scroll snap dan memadatkan Katalog Minat agar muat satu layar di desktop; memperbarui catatan tata letak S-000 | Pemilik Produk |
+| 18 Des 2026 | 0.16 | Menerapkan logo IMM Uinsa pada header landing, panel masuk/daftar, sidebar desktop, dan bilah atas ponsel | Pemilik Produk |
+| 18 Des 2026 | 0.17 | Menambahkan motif latar geometris khatam tipis pada halaman informasi publik (latar terang dan blok marun) sebagai identitas IMM; memperbarui catatan tata letak dan aset | Pemilik Produk |
+| 18 Des 2026 | 0.18 | Membuat panel Cakupan program dan banner CTA berlatar solid agar motif latar tidak tembus ke dalam kartu; memperbarui catatan tata letak S-000 | Pemilik Produk |
+| 18 Des 2026 | 0.19 | Mengecilkan ukuran tampilan logo IMM Uinsa di header landing, panel masuk/daftar, sidebar desktop, dan bilah atas ponsel | Pemilik Produk |
+| 18 Des 2026 | 0.20 | Mengubah footer landing menjadi multi-kolom berisi identitas program, tautan jelajah, akses Kader, kanal resmi, catatan privasi, dan baris hak cipta/kembali ke atas | Pemilik Produk |
+| 18 Des 2026 | 0.21 | Menambahkan alamat, email, tautan Instagram, dan saluran WhatsApp resmi dengan ikon pada kolom Informasi & Kanal Resmi footer | Pemilik Produk |
+| 18 Des 2026 | 0.22 | Menghapus tautan situs resmi dan catatan privasi dari footer, menghapus teks pembaca layar pada tautan eksternal, serta mengganti tautan "Kembali ke atas" menjadi tombol panah melayang yang muncul setelah scroll | Pemilik Produk |
+| 18 Des 2026 | 0.23 | Mengganti nama aplikasi menjadi "Platform Digital Perkaderan IMM Uinsa Surabaya", menjadikan footer berlatar marun, dan memakai logo Instagram resmi pada tautan Instagram | Pemilik Produk |

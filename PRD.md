@@ -1,18 +1,18 @@
 # Dokumen Kebutuhan Produk (PRD)
 
-> **Proyek:** Sistem Perkaderan Digital IMM Uinsa Surabaya  
+> **Proyek:** Platform Digital Perkaderan IMM Uinsa Surabaya  
 > **Dokumen:** Dokumen Kebutuhan Produk (PRD)  
-> **Versi:** 0.5 (Draf)  
+> **Versi:** 0.7 (Draf)  
 > **Status:** Draf  
 > **Pemilik:** Bidang Perkaderan, IMM Uinsa Surabaya (Pemilik Produk)  
 > **Terakhir Diperbarui:** 18 Desember 2026  
-> **Terkait:** [BRD](./BRD.md), [FSD](./FSD.md), [TSD](./TSD.md), [DESIGN](./DESIGN.md)
+> **Terkait:** [BRD](./BRD.md) v0.6, [FSD](./FSD.md) v0.11, [TSD](./TSD.md) v0.5, [DESIGN](./DESIGN.md) v0.23
 
 ---
 
 ## 1. Ringkasan
 
-**Produk / Fitur:** Sistem Perkaderan Digital IMM Uinsa Surabaya — aplikasi web untuk pengembangan kader berbasis minat dan pendampingan berkelanjutan.
+**Produk / Fitur:** Platform Digital Perkaderan IMM Uinsa Surabaya — aplikasi web untuk pengembangan kader berbasis minat dan pendampingan berkelanjutan.
 
 **Rumusan Masalah:**  
 Kader di IMM Uinsa Surabaya saat ini mengembangkan diri secara informal. Mereka belum dikelompokkan berdasarkan minat, belum memiliki hubungan pendampingan yang dapat diandalkan, dan belum memiliki jalur yang jelas menuju Mentor (pakar/ahli) yang relevan. Pengurus tidak dapat melihat siapa yang sedang didampingi, di minat apa, seberapa sering, dan dengan hasil apa.
@@ -36,6 +36,7 @@ Aplikasi web yang mengutamakan ponsel dengan empat aktor: Kader, Fasilitator, Me
 ## 2. Tujuan & Bukan Tujuan
 
 ### Tujuan
+- Pengunjung dapat memahami program melalui halaman informasi publik sebelum masuk atau mendaftar sebagai Kader.
 - Kader dapat mendaftar sendiri, memilih 1–3 minat dari 20 pilihan, dan melihat rumpun setiap minat secara otomatis.
 - Setiap minat yang dipilih terhubung ke Fasilitator yang sesuai tanpa harus mengejar orang secara manual; satu Fasilitator menangani maksimal 2 minat per kader.
 - Setiap pendampingan menjadi proses yang terlihat dan berkelanjutan: rencana → sesi → refleksi → tinjauan, tanpa tenggat siklus yang kaku.
@@ -69,6 +70,17 @@ Aplikasi web yang mengutamakan ponsel dengan empat aktor: Kader, Fasilitator, Me
 ---
 
 ## 4. Skenario & Alur Penggunaan Utama
+
+### Skenario 0: Pengunjung membuka halaman informasi publik
+- **Aktor:** Pengunjung publik (belum masuk)
+- **Prakondisi:** Aplikasi tersedia.
+- **Alur:**
+  1. Pengunjung membuka `/`; sistem menampilkan halaman informasi publik tanpa meminta login.
+  2. Halaman menampilkan identitas program (Platform Digital Perkaderan IMM Uinsa Surabaya), ringkasan tujuan dan manfaat, 4 rumpun dan 20 minat, alur pendampingan, berita terbaru dari situs resmi IMM Uinsa Surabaya, dan footer.
+  3. Pengunjung menekan tombol "Masuk" untuk menuju `/masuk`, atau "Daftar sebagai Kader" untuk menuju `/daftar`.
+  4. Jika pengunjung sudah memiliki sesi masuk lalu membuka `/`, sistem mengarahkannya ke dasbor sesuai peran (atau ganti kata sandi bila wajib).
+- **Hasil yang Diharapkan:** Pengunjung memahami program dan dapat menuju halaman masuk atau pendaftaran melalui tombol yang jelas.
+- **Kasus Khusus:** Pengguna sudah masuk diarahkan ke dasbor; akses langsung ke `/masuk` atau `/daftar` tetap berfungsi; halaman tidak memuat data pribadi, daftar akun, atau kontak Mentor; bila sumber berita gagal dimuat, halaman tetap tampil dan menampilkan tautan ke situs resmi IMM Uinsa Surabaya.
 
 ### Skenario 1: Kader mendaftar, memilih minat, dan terhubung dengan Fasilitator
 - **Aktor:** Kader; Fasilitator dan Admin Perkaderan sebagai penangan pengecualian
@@ -285,6 +297,19 @@ Aplikasi web yang mengutamakan ponsel dengan empat aktor: Kader, Fasilitator, Me
   - [ ] Pengguna melihat jumlah belum dibaca, dapat menandai notifikasi sebagai sudah dibaca, dapat membuka rekaman terkait dari notifikasi, dan tidak menerima notifikasi ganda untuk peristiwa yang sama.
   - [ ] Notifikasi dan tautannya tidak pernah menampilkan kontak Mentor kepada Kader.
 
+#### PR-012: Halaman Informasi Publik
+- **Deskripsi:** Halaman informasi publik di `/` yang dapat diakses tanpa login untuk memperkenalkan program Platform Digital Perkaderan IMM Uinsa Surabaya sebelum pengunjung masuk atau mendaftar. Halaman menyediakan tombol yang jelas menuju halaman Masuk dan pendaftaran Kader.
+- **Memenuhi:** BR-012
+- **Cerita Pengguna:** Sebagai calon kader atau pengunjung, saya ingin melihat informasi lengkap tentang program, rumpun minat, dan alur pendampingan terlebih dahulu, agar saya memahami manfaatnya sebelum memutuskan masuk atau mendaftar.
+- **Kriteria Penerimaan:**
+  - [ ] Halaman informasi publik tersedia di `/` dan dapat diakses tanpa login; halaman hanya memanggil endpoint publik berita (`GET /api/berita`) untuk mengambil berita dari situs resmi IMM Uinsa Surabaya, tidak memanggil API terproteksi, dan tidak memuat data pribadi, daftar akun, statistik operasional, atau kontak Mentor.
+  - [ ] Halaman memuat: identitas program, ringkasan tujuan/manfaat, 4 rumpun tetap dan 20 minat dari PRD Lampiran A, alur pendampingan (daftar → pilih minat → pendampingan → rujukan Mentor → asesmen/tinjauan), berita terbaru dari situs resmi IMM Uinsa Surabaya (judul, tanggal, ringkasan, gambar, tautan artikel asli), dan footer. Bagian peran pengguna dan FAQ tidak ditampilkan.
+  - [ ] Bagian berita memiliki keadaan memuat, kosong, dan gagal muat; saat kosong atau gagal muat, pengunjung melihat pesan yang jelas dan tautan ke situs resmi IMM Uinsa Surabaya tanpa menghalangi tombol Masuk dan Daftar sebagai Kader.
+  - [ ] Tombol/tautan "Masuk" mengarah ke `/masuk` dan "Daftar sebagai Kader" mengarah ke `/daftar`; kedua tombol terlihat jelas di bagian atas halaman dan dapat dijangkau dari ponsel.
+  - [ ] Pengguna yang sudah memiliki sesi masuk dan membuka `/` diarahkan ke dasbor sesuai perannya (atau `/ganti-kata-sandi` bila wajib mengganti kata sandi).
+  - [ ] Halaman menggunakan Bahasa Indonesia, responsif mulai lebar 360 px, memenuhi target aksesibilitas WCAG 2.1 AA, dan menempatkan logo putih IMM Uinsa hanya pada permukaan marun sesuai DESIGN.
+  - [ ] Halaman informasi publik tidak mengubah perilaku autentikasi, pendaftaran, atau fitur aplikasi terautentikasi lainnya.
+
 ### Sebaiknya Dimiliki (P1) — Setelah Peluncuran
 
 #### PR-010: Ekspor Laporan
@@ -350,6 +375,7 @@ Aplikasi web yang mengutamakan ponsel dengan empat aktor: Kader, Fasilitator, Me
 
 ### Layar & Alur
 Peta layar tingkat tinggi (tata letak dan status rinci akan ditentukan dalam [DESIGN.md](./DESIGN.md) dan [FSD.md](./FSD.md)):
+- Publik: halaman informasi publik (`/`) berisi ringkasan program, 4 rumpun dan 20 minat, alur pendampingan, berita terbaru dari situs resmi IMM Uinsa Surabaya, serta tombol Masuk dan Daftar sebagai Kader.
 - Autentikasi: pendaftaran mandiri Kader, masuk, ganti kata sandi saat pertama masuk untuk akun buatan Admin, dan pengaturan ulang kata sandi melalui Admin.
 - Kader: pemilihan 1–3 minat beserta rumpunnya, beranda berisi langkah berikutnya, detail pendampingan (rencana, sesi, rujukan, asesmen), pusat notifikasi.
 - Fasilitator: beranda berisi permintaan dan kader binaan yang dikelompokkan per rumpun/minat, beban terhadap kapasitas, ruang kerja pendampingan, formulir rujukan Mentor, tinjauan akhir siklus.
@@ -359,6 +385,7 @@ Peta layar tingkat tinggi (tata letak dan status rinci akan ditentukan dalam [DE
 ### Interaksi Utama
 | Interaksi | Pemicu | Perilaku | Umpan Balik |
 |-----------|--------|----------|-------------|
+| Buka halaman informasi publik | Pengunjung membuka `/` | Menampilkan informasi program, 4 rumpun dan 20 minat, alur, berita terbaru dari situs resmi IMM Uinsa Surabaya, serta tombol Masuk dan Daftar | Halaman tampil tanpa login; berita dimuat dari endpoint publik dan memiliki keadaan memuat/kosong/gagal; bila gagal tampil tautan ke situs resmi; tombol mengarah ke `/masuk` atau `/daftar`; pengguna yang sudah masuk diarahkan ke dasbor |
 | Daftar dan kirim pilihan minat | Kader mendaftar lalu mengirim 1–3 minat dan tujuan | Sistem memvalidasi data, memetakan rumpun, dan mengarahkan setiap minat ke Fasilitator atau antrean Admin | Akun aktif; konfirmasi dengan status, rumpun per minat, dan langkah berikutnya |
 | Terima atau tolak permintaan | Fasilitator menanggapi permintaan | Terima membuat pendampingan aktif; tolak wajib beralasan | Status diperbarui di kedua dasbor; kader yang ditolak melihat pilihan berikutnya |
 | Terbitkan rencana pengembangan | Fasilitator menerbitkan draf | Wajib 1–3 tujuan yang valid | Status rencana menjadi `aktif` dan teks tujuan terkunci |
@@ -515,3 +542,5 @@ Katalog berikut adalah rekomendasi produk: 20 minat dalam 4 rumpun, masing-masin
 | 18 Des 2026 | 0.3 | Katalog 4 rumpun dan 20 minat; kader memilih 1–3 minat; pendaftaran mandiri kader; aturan Fasilitator 2 minat; kontak Mentor tidak tampil untuk kader; notifikasi dalam aplikasi menjadi P0; siklus tanpa batas tetap; akun dorman 6 bulan diputuskan Admin; target 150 kader; dana proposal, server disesuaikan, domain Cloudflare, pemeliharaan pemohon | Pemilik Produk |
 | 18 Des 2026 | 0.4 | Lampiran A: katalog rekomendasi 20 minat, 4 rumpun, deskripsi, dan 4 kompetensi per minat; kader mengisi biodata terlebih dahulu dan langsung aktif setelah registrasi; kontak Mentor dapat dilihat Admin/Fasilitator/Mentor pemilik data dan tidak pernah untuk Kader; pertanyaan terbuka diselesaikan | Pemilik Produk |
 | 18 Des 2026 | 0.5 | Penyelarasan untuk FSD: Admin dapat membatalkan permintaan nonaktif dengan alasan; tinjauan akhir siklus mensyaratkan rencana `aktif` dan menutup rencana otomatis; notifikasi pembatalan permintaan ditambahkan; Admin mengatur semester aktif untuk periode bawaan dasbor | Pemilik Produk |
+| 18 Des 2026 | 0.6 | Menambahkan PR-012 halaman informasi publik (Skenario 0, tujuan, layar, interaksi) dengan tombol Masuk dan Daftar sebagai Kader; menyelaraskan referensi dokumen | Pemilik Produk |
+| 18 Des 2026 | 0.7 | Mengganti bagian peran pengguna dan FAQ pada PR-012 dengan berita terbaru dari situs resmi IMM Uinsa Surabaya melalui endpoint publik; memperbarui Skenario 0, layar, interaksi, dan kriteria penerimaan | Pemilik Produk |

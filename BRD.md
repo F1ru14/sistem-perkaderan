@@ -1,8 +1,8 @@
 # Dokumen Kebutuhan Bisnis (BRD)
 
-> **Proyek:** Sistem Perkaderan Digital IMM Uinsa Surabaya  
+> **Proyek:** Platform Digital Perkaderan IMM Uinsa Surabaya  
 > **Dokumen:** Dokumen Kebutuhan Bisnis (BRD)  
-> **Versi:** 0.4 (Draf)  
+> **Versi:** 0.6 (Draf)  
 > **Status:** Draf  
 > **Pemilik:** Bidang Perkaderan, IMM Uinsa Surabaya (Pemilik Produk)  
 > **Terakhir Diperbarui:** 18 Desember 2026  
@@ -12,7 +12,7 @@
 
 ## 1. Ringkasan Eksekutif
 
-**Inisiatif:** Sistem Perkaderan Digital IMM Uinsa Surabaya — platform web untuk pengembangan kader berbasis minat dan pendampingan berkelanjutan.
+**Inisiatif:** Platform Digital Perkaderan IMM Uinsa Surabaya — platform web untuk pengembangan kader berbasis minat dan pendampingan berkelanjutan.
 
 **Masalah / Peluang:**  
 Pengembangan kader (perkaderan) di IMM Uinsa Surabaya saat ini berjalan secara informal: kader belum dikelompokkan berdasarkan minat, belum memiliki hubungan pendampingan yang konsisten, dan belum memiliki jalur yang terstruktur menuju Mentor (pakar/ahli) yang relevan. Akibatnya, pengembangan bergantung pada inisiatif pribadi, jejaring Fasilitator dan Mentor yang ada belum termanfaatkan secara optimal, dan Pengurus tidak dapat mengukur apakah kader benar-benar berkembang.
@@ -83,6 +83,7 @@ IMM Uinsa Surabaya belum memiliki mekanisme yang terstruktur dan dapat dilacak u
 | BR-009 | Memberi tahu pengguna melalui notifikasi dalam aplikasi tentang tindakan yang tertunda dan menandai langkah yang terlambat, serta memberi tahu Admin saat akun tidak masuk selama 6 bulan agar Admin memutuskan penonaktifannya. | Wajib | Mengurangi kader yang berhenti di tengah proses dan menjaga keberlanjutan pendampingan; penonaktifan akun tetap merupakan keputusan Admin. | Semua pengguna, Admin Perkaderan |
 | BR-010 | Menyediakan ekspor data operasional dan hasil untuk evaluasi serta pelaporan semester. | Sebaiknya | Pengurus membutuhkan data di luar aplikasi untuk laporan dan perencanaan program. | Pengurus IMM Uinsa Surabaya |
 | BR-011 | Mengirim pengingat melalui WhatsApp dan menyediakan ekspor jadwal ke kalender. | Bisa | Meningkatkan tingkat respons jika notifikasi dalam aplikasi belum memadai. | Kader, Fasilitator, Mentor |
+| BR-012 | Menyediakan halaman informasi publik (situs informasi) yang dapat diakses tanpa masuk, memuat penjelasan program, 4 rumpun dan 20 minat, alur pendampingan, berita terbaru dari situs resmi IMM Uinsa Surabaya, serta tombol menuju Masuk dan Daftar sebagai Kader. | Wajib | Calon kader dan pengunjung memahami program sebelum mendaftar atau masuk, tanpa harus menghubungi pengurus terlebih dahulu. | Calon Kader, Pengurus, Bidang Perkaderan |
 
 **Keterangan prioritas:** Wajib = diperlukan agar inisiatif berhasil; Sebaiknya = penting tetapi tidak menghambat peluncuran; Bisa = diinginkan jika biayanya rendah.
 
@@ -91,6 +92,7 @@ IMM Uinsa Surabaya belum memiliki mekanisme yang terstruktur dan dapat dilacak u
 ## 5. Ruang Lingkup
 
 ### Dalam Ruang Lingkup
+- Halaman informasi publik di `/` yang dapat diakses tanpa login, berisi ringkasan program, 4 rumpun dan 20 minat, alur pendampingan, berita terbaru dari situs resmi IMM Uinsa Surabaya, serta tombol "Masuk" dan "Daftar sebagai Kader"; pengguna yang sudah masuk diarahkan ke dasbor perannya.
 - Aplikasi web berbahasa Indonesia dengan akses berbasis peran untuk empat aktor: Kader, Fasilitator, Mentor, dan Admin Perkaderan.
 - Pendaftaran mandiri Kader; pembuatan akun Fasilitator, Mentor, dan Admin oleh Admin.
 - Katalog 4 rumpun dan 20 minat beserta deskripsi, kompetensi target, dan status aktif/nonaktif; katalog 20 minat mengikuti rekomendasi pada PRD Lampiran A; minat hanya dapat dibuka jika memiliki sedikitnya satu Mentor aktif.
@@ -134,6 +136,7 @@ IMM Uinsa Surabaya belum memiliki mekanisme yang terstruktur dan dapat dilacak u
 ## 7. Asumsi, Batasan & Ketergantungan
 
 ### Asumsi
+- Pengunjung dapat membaca informasi program pada halaman informasi publik sebelum memutuskan masuk atau mendaftar; halaman tersebut tidak memuat data pribadi atau kontak Mentor.
 - Peserta adalah anggota IMM Uinsa Surabaya. Kader terlebih dahulu mengisi biodata pada formulir pendaftaran mandiri (nama, surel unik, kata sandi, NIM unik, nomor WhatsApp, angkatan); setelah biodata valid, akun langsung aktif tanpa persetujuan Admin. Admin dapat menonaktifkan atau mengaktifkan kembali akun.
 - Admin membuat akun untuk peran Fasilitator, Mentor, dan Admin; pengguna memakai kata sandi sementara dan wajib menggantinya saat pertama masuk.
 - Kader memilih 1–3 minat dari 20 minat yang tersedia. Setiap minat terpetakan ke tepat satu dari empat rumpun: Entrepreneur, Politisi, Akademisi, Pengabdi Persyarikatan.
@@ -258,3 +261,5 @@ IMM Uinsa Surabaya belum memiliki mekanisme yang terstruktur dan dapat dilacak u
 | 17 Des 2026 | 0.2 | Judul proyek ditetapkan; Mentor (pakar/ahli) menjadi aktor platform; dokumen diterjemahkan ke Bahasa Indonesia | Pemilik Produk |
 | 18 Des 2026 | 0.3 | Katalog 4 rumpun dan 20 minat; kader memilih 1–3 minat; pendaftaran mandiri kader; kontak Mentor tidak ditampilkan ke kader; notifikasi dalam aplikasi; siklus tanpa batas tetap; akun dorman 6 bulan diputuskan Admin; target 150 kader; dana proposal, server disesuaikan, domain Cloudflare, pemeliharaan pemohon | Pemilik Produk |
 | 18 Des 2026 | 0.4 | Katalog rekomendasi 20 minat tersedia di PRD Lampiran A; kader mengisi biodata terlebih dahulu dan langsung aktif setelah registrasi; kontak Mentor dapat dilihat Admin/Fasilitator/Mentor pemilik data; Admin Perkaderan bernama akun admin; tanggal mulai percontohan, nama pemelihara, dan kolom persetujuan sengaja dikosongkan/dilewati | Pemilik Produk |
+| 18 Des 2026 | 0.5 | Menambahkan BR-012: halaman informasi publik yang dapat diakses tanpa masuk dengan tombol Masuk dan Daftar sebagai Kader; memperbarui ruang lingkup dan asumsi | Pemilik Produk |
+| 18 Des 2026 | 0.6 | Mengganti bagian peran pengguna dan FAQ pada halaman informasi publik dengan berita terbaru dari situs resmi IMM Uinsa Surabaya (`https://www.immuinsasby.com/`); memperbarui BR-012 dan ruang lingkup | Pemilik Produk |

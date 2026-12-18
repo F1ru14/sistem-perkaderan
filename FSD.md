@@ -1,12 +1,12 @@
 # Dokumen Spesifikasi Fungsional (FSD)
 
-> **Proyek:** Sistem Perkaderan Digital IMM Uinsa Surabaya  
+> **Proyek:** Platform Digital Perkaderan IMM Uinsa Surabaya  
 > **Dokumen:** Dokumen Spesifikasi Fungsional (FSD)  
-> **Versi:** 0.1 (Draf)  
+> **Versi:** 0.11 (Draf)  
 > **Status:** Draf  
 > **Pemilik:** Bidang Perkaderan, IMM Uinsa Surabaya (Pemilik Produk)  
 > **Terakhir Diperbarui:** 18 Desember 2026  
-> **Terkait:** [PRD](./PRD.md) v0.5, [BRD](./BRD.md) v0.4, [TSD](./TSD.md), [DESIGN](./DESIGN.md)
+> **Terkait:** [PRD](./PRD.md) v0.7, [BRD](./BRD.md) v0.6, [TSD](./TSD.md) v0.5, [DESIGN](./DESIGN.md) v0.23
 
 ---
 
@@ -29,6 +29,7 @@ Dokumen ini menetapkan perilaku tepat setiap fitur: pelaku, prakondisi, alur, at
 | FS-009 | Notifikasi & Pengingat Dalam Aplikasi | PR-009 | P0 |
 | FS-010 | Ekspor Laporan | PR-010 | P1 |
 | FS-011 | Notifikasi WhatsApp & Sinkronisasi Kalender | PR-011 | P2 |
+| FS-012 | Halaman Informasi Publik | PR-012 | P0 |
 
 ---
 
@@ -61,10 +62,11 @@ Dokumen ini menetapkan perilaku tepat setiap fitur: pelaku, prakondisi, alur, at
 | Menerima notifikasi | Ya (miliknya) | Ya (miliknya) | Ya (miliknya) | Ya (miliknya + peringatan Admin) |
 | Mengekspor laporan | — | — | — | Ya |
 
-> Semua pembatasan di atas wajib diperiksa di sisi server, bukan hanya disembunyikan di antarmuka.
+> Halaman informasi publik (`/`) dapat diakses tanpa masuk oleh siapa pun, termasuk pengunjung yang belum memiliki akun. Semua pembatasan fitur lain di atas wajib diperiksa di sisi server, bukan hanya disembunyikan di antarmuka.
 
 ### 2.2 Ruang Lingkup Data per Peran
 
+- **Pengunjung publik:** hanya konten informasi publik statis; tidak ada data pribadi, data kader, kontak Mentor, atau data operasional.
 - **Kader:** hanya profilnya sendiri, permintaan dan pendampingannya, rencana, catatan sesi, refleksi, asesmen, rujukan yang ditujukan kepadanya (tanpa kontak Mentor), dan notifikasinya sendiri.
 - **Fasilitator:** permintaan yang ditujukan kepadanya dan pendampingan yang saat ini ditugaskan kepadanya; setelah pengalihan, ia kehilangan akses ke pendampingan tersebut dan seluruh riwayatnya.
 - **Mentor:** hanya rujukan yang ditujukan kepadanya beserta konteks kader yang melekat pada rujukan; tidak menerima NIM atau nomor WhatsApp kader; dapat melihat kontak miliknya sendiri.
@@ -974,6 +976,92 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 
 ---
 
+### FS-012: Halaman Informasi Publik
+
+- **Terkait:** PR-012, BR-012
+- **Aktor:** Pengunjung publik (belum masuk); pengguna yang sudah masuk sebagai pengecualian pengalihan
+- **Prakondisi:** Aplikasi tersedia. Halaman tidak memerlukan sesi untuk tampil; data berita diambil dari endpoint publik `GET /api/berita` yang membaca feed situs resmi IMM Uinsa Surabaya dan di-cache 15 menit di backend. Konten lain statis di frontend.
+
+#### Alur Utama
+1. Pengunjung membuka `/`; sistem menampilkan halaman informasi publik tanpa meminta login.
+2. Halaman menampilkan bagian: hero (identitas program, ringkasan, tombol "Masuk" dan "Daftar sebagai Kader"), tentang/manfaat, 4 rumpun tetap dan 20 minat dari PRD Lampiran A, alur pendampingan (daftar → pilih minat → pendampingan → rujukan Mentor → asesmen/tinjauan), berita terbaru dari situs resmi IMM Uinsa Surabaya, dan footer.
+3. Frontend memanggil `GET /api/berita?limit=4`; backend mengambil feed resmi `https://www.immuinsasby.com/feeds/posts/default?alt=json`, memetakan maksimal 4 berita (judul, tautan, tanggal, ringkasan, gambar), lalu mengembalikannya. Bila sumber gagal, backend merespons 200 dengan `data: []` dan `meta.tersedia: false`.
+4. Bagian Berita menampilkan hingga 4 berita dalam grid 4 kolom satu baris di desktop (2 kolom di tablet, 1 kolom di ponsel); setiap kartu memuat gambar di bagian atas bila tersedia, lalu tanggal, judul, dan ringkasan di bawahnya, diakhiri teks "Lihat selengkapnya" yang menaut ke artikel asli. Judul berwarna marun dan berubah menjadi warna teks utama saat hover. Tautan eksternal memakai `target="_blank"` dan `rel="noopener noreferrer"`.
+5. Setiap bagian utama (hero, tentang, minat, alur, berita, serta CTA dan footer) mengisi satu layar penuh (`100svh`) dan memakai scroll snap. Header melekat di atas (sticky) saat halaman digulir. Navigasi bagian menandai bagian yang sedang dibaca (`aria-current="location"`) dan tautan jangkar menggulir halus bila pengguna tidak memilih kurangi gerak. Pengunjung dapat membaca seluruh bagian pada ponsel maupun desktop; navigasi bagian pada ponsel membungkus tanpa scroll horizontal dan menggunakan tautan jangkar yang dapat diakses papan ketik.
+6. Pada bagian Katalog Minat, pengunjung dapat menyaring minat per rumpun melalui tombol "Semua" dan 4 tombol rumpun (`aria-pressed`); status jumlah minat yang ditampilkan diumumkan dengan `role="status"`. Tampilan "Semua" memakai grid 4 kolom di desktop dengan deskripsi ringkas satu baris; memilih satu rumpun menampilkan deskripsi lengkap.
+7. Pengunjung menekan "Masuk" → diarahkan ke `/masuk`; menekan "Daftar sebagai Kader" → diarahkan ke `/daftar`.
+8. Jika pengunjung sudah memiliki sesi masuk dan membuka `/`, sistem mengarahkan ke `/dasbor` (atau `/ganti-kata-sandi` bila `must_change_password = true`).
+
+#### Alur Alternatif
+- **A1 — Pengguna sudah masuk:** membuka `/` langsung diarahkan ke dasbor perannya; tidak ditampilkan tombol Masuk/Daftar sebagai aksi utama.
+- **A2 — Pengunjung membuka langsung `/masuk` atau `/daftar`:** halaman autentikasi tetap berfungsi seperti biasa tanpa harus melewati `/`.
+- **A3 — Katalog belum diaktifkan Admin:** halaman tetap menampilkan 4 rumpun dan 20 minat dari konten statis PRD Lampiran A; tidak bergantung pada data katalog aktif.
+- **A4 — JavaScript gagal dimuat:** halaman menampilkan pesan kesalahan umum dengan tombol muat ulang; tidak ada data sensitif yang tampil.
+- **A5 — Sumber berita tidak dapat dihubungi atau mengembalikan galat:** halaman tetap tampil lengkap; bagian Berita menampilkan pesan "Berita terbaru belum dapat dimuat dari situs IMM Uinsa Surabaya." beserta tautan ke situs resmi; tombol Masuk dan Daftar tetap berfungsi.
+- **A6 — Feed berita kosong:** bagian Berita menampilkan pesan "Belum ada berita terbaru yang dapat ditampilkan." beserta tautan ke situs resmi.
+
+#### Alur Kesalahan / Pengecualian
+- **E1 — Halaman gagal dimuat:** tampilkan pesan "Gagal memuat halaman. Coba lagi." dengan tombol muat ulang.
+- **E2 — Tautan CTA tidak mengarah ke rute yang benar:** dianggap cacat implementasi; rute wajib `/masuk` dan `/daftar`.
+- **E3 — Permintaan berita gagal di jaringan frontend:** bagian Berita menampilkan pesan gagal muat beserta tautan ke situs resmi; bagian lain halaman tidak terpengaruh.
+
+#### Aturan Bisnis
+- **FS012-R1:** `/` wajib dapat diakses tanpa autentikasi. Satu-satunya panggilan API halaman adalah `GET /api/berita` (publik, tanpa sesi) untuk berita; halaman tidak memanggil API terproteksi.
+- **FS012-R2:** Konten wajib mencakup identitas program, ringkasan tujuan/manfaat, 4 rumpun tetap dan 20 minat (PRD Lampiran A), alur pendampingan, berita terbaru dari situs resmi IMM Uinsa Surabaya, serta tombol Masuk dan Daftar sebagai Kader. Bagian peran pengguna dan FAQ tidak ditampilkan.
+- **FS012-R3:** Tombol "Masuk" mengarah ke `/masuk`; tombol "Daftar sebagai Kader" mengarah ke `/daftar`; keduanya tampil di bagian atas halaman (hero/header) dan memiliki target sentuh minimal 44×44 px.
+- **FS012-R4:** Pengguna dengan sesi aktif yang membuka `/` diarahkan ke `/dasbor` atau `/ganti-kata-sandi` bila wajib mengganti sandi.
+- **FS012-R5:** Halaman tidak memuat data pribadi, daftar akun, statistik operasional, catatan internal, atau kontak Mentor; tidak ada efek samping perubahan data.
+- **FS012-R6:** Halaman menggunakan Bahasa Indonesia, responsif mulai 360 px, memenuhi WCAG 2.1 AA (navigasi papan ketik, fokus terlihat, kontras, teks status tidak bergantung warna), serta menempatkan logo putih IMM Uinsa hanya pada permukaan marun; pada latar putih memakai wordmark teks.
+- **FS012-R7:** Sumber berita adalah feed resmi `https://www.immuinsasby.com/`; backend hanya membaca feed (tanpa menulis data), membatasi `limit` 1–6 (bawaan 3), membersihkan HTML dari ringkasan, dan menyimpan cache 15 menit per limit. Kegagalan sumber tidak boleh menggagalkan halaman.
+- **FS012-R8:** Katalog minat memiliki saringan rumpun (Semua dan 4 rumpun) dengan tombol `aria-pressed`; bawaan Semua menampilkan 20 minat dalam grid 4 kolom di desktop dengan deskripsi ringkas satu baris, status jumlah minat diumumkan dengan `role="status"`, dan navigasi bagian menandai bagian aktif dengan `aria-current="location"` saat halaman digulir.
+- **FS012-R9:** Setiap bagian utama halaman informasi publik mengisi satu layar penuh (`100svh`) dan memiliki titik scroll snap. Pada desktop dengan tinggi layar memadai, scroll memakai snap `mandatory`; pada viewport kecil atau pendek yang kontennya lebih tinggi dari layar, snap memakai `proximity` agar seluruh konten tetap dapat dijangkau. Preferensi `prefers-reduced-motion: reduce` menonaktifkan snap dan gulir halus.
+
+#### Isian & Validasi
+Tidak ada isian formulir. Tautan/aksi:
+
+| Elemen | Tujuan | Aturan |
+|--------|--------|--------|
+| Tombol `Masuk` | `/masuk` | Tautan/aksi utama sekunder; dapat diakses papan ketik; label teks jelas |
+| Tombol `Daftar sebagai Kader` | `/daftar` | Tautan/aksi utama; dapat diakses papan ketik; label teks jelas |
+| Tautan jangkar bagian | `#tentang`, `#minat`, `#alur`, `#berita` | Hanya navigasi dalam halaman; tidak memicu permintaan data tambahan; menandai bagian aktif saat digulir |
+| Tombol saring rumpun | Menyaring katalog minat di halaman | `aria-pressed`; target sentuh minimal 44 px; tidak memicu permintaan API |
+| Tautan berita | Artikel asli di `https://www.immuinsasby.com/` | Tautan eksternal; `target="_blank"`, `rel="noopener noreferrer"` |
+| Tombol panah kembali ke atas | `#atas` | Melayang di kanan bawah, muncul setelah halaman digulir ke bawah, tersembunyi saat di atas halaman; `aria-label="Kembali ke atas"` |
+| Tautan situs resmi | `https://www.immuinsasby.com/` | Tautan eksternal; tersedia pada bagian Berita, keadaan gagal/kosong, dan footer |
+
+#### Keadaan Antarmuka
+- **Memuat:** hero, tentang, katalog minat, dan alur statis tampil segera; bagian Berita menampilkan status memuat "Memuat berita terbaru dari situs IMM Uinsa Surabaya..." tanpa spinner layar penuh.
+- **Default:** seluruh bagian tampil lengkap; berita terbaru tampil; tombol Masuk dan Daftar terlihat di hero.
+- **Kosong:** bagian Berita menampilkan pesan belum ada berita beserta tautan ke situs resmi.
+- **Kesalahan:** bagian Berita menampilkan pesan gagal muat beserta tautan ke situs resmi; halaman tetap tampil. Untuk kegagalan aset/halaman, tampilkan pesan umum + tombol muat ulang.
+- **Pengguna sudah masuk:** halaman tidak ditampilkan; dialihkan ke dasbor/ganti sandi.
+- **Hak akses:** publik; tidak ada data terautentikasi yang ditampilkan.
+
+#### Efek Samping
+- Tidak mengubah data operasional, akun, atau notifikasi.
+- Menambah endpoint publik `GET /api/berita` yang hanya membaca feed situs resmi dan tidak menulis data.
+
+#### Kriteria Penerimaan
+- [ ] `/` dapat dibuka tanpa login dan tidak menampilkan data pribadi, daftar akun, statistik operasional, atau kontak Mentor.
+- [ ] Konten wajib (identitas, ringkasan, 4 rumpun & 20 minat, alur, berita terbaru) tampil lengkap; bagian peran pengguna dan FAQ tidak ditampilkan.
+- [ ] Bagian Berita memiliki keadaan memuat, kosong, dan gagal muat; tautan berita mengarah ke artikel asli di situs resmi dan membuka tab baru dengan aman.
+- [ ] Tombol Masuk dan Daftar sebagai Kader terlihat jelas dan mengarah ke `/masuk` dan `/daftar`.
+- [ ] Pengguna yang sudah masuk dan membuka `/` diarahkan ke dasbor/ganti sandi.
+- [ ] Tampilan responsif 360 px dan navigasi papan ketik berfungsi.
+
+#### Skenario Uji
+
+| ID Uji | Kondisi Awal | Tindakan | Hasil yang Diharapkan |
+|-------|-------|------|-------|
+| TC-012-01 | Pengunjung belum masuk | Membuka `/` | Halaman informasi publik tampil lengkap; tombol Masuk dan Daftar terlihat; berita terbaru tampil atau keadaan kosong/gagal dengan tautan situs resmi; tidak ada data pribadi/kontak Mentor |
+| TC-012-02 | Halaman informasi publik terbuka | Menekan tombol Masuk lalu kembali dan menekan tombol Daftar sebagai Kader | Diarahkan ke `/masuk`; setelah kembali, tombol Daftar mengarah ke `/daftar` |
+| TC-012-03 | Pengguna sudah masuk dengan `must_change_password = false`; lalu dengan `true` | Membuka `/` | Diarahkan ke `/dasbor`; pada kondisi wajib ganti sandi diarahkan ke `/ganti-kata-sandi` |
+| TC-012-04 | Halaman informasi publik terbuka pada lebar 360 px | Menelusuri halaman dengan papan ketik dan pembaca layar | Semua bagian terbaca, urutan fokus logis, tombol dapat dijangkau, kontras dan label memenuhi WCAG 2.1 AA |
+| TC-012-05 | Sumber berita mengembalikan feed valid | Membuka `/` | Maksimal 4 berita tampil dengan judul, tanggal, ringkasan, dan tautan artikel asli; tautan eksternal memakai `target="_blank"` dan `rel="noopener noreferrer"`; bagian peran dan FAQ tidak tampil |
+| TC-012-06 | Sumber berita gagal atau mengembalikan feed kosong | Membuka `/` | Halaman tetap tampil; bagian Berita menampilkan pesan yang sesuai beserta tautan ke situs resmi; tombol Masuk dan Daftar tetap berfungsi |
+
+---
+
 ## 4. Transisi Status
 
 | Entitas | Dari | Ke | Pemicu | Peran / Sistem |
@@ -1020,6 +1108,7 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 | PR-009 | FS-009 | TC-009-01 s.d. TC-009-06 |
 | PR-010 | FS-010 | TC-010-01 s.d. TC-010-04 |
 | PR-011 | FS-011 | Belum dijadwalkan (P2) |
+| PR-012 | FS-012 | TC-012-01 s.d. TC-012-06 |
 
 ---
 
@@ -1049,12 +1138,22 @@ Tidak ada pertanyaan terbuka yang menghambat implementasi MVP. Kolom yang sengaj
 - **Kader aktif (metrik):** Akun Kader `aktif` dengan ≥1 pendampingan `aktif`.
 
 ### Referensi
-- [Dokumen Kebutuhan Produk (PRD)](./PRD.md) v0.5
-- [Dokumen Kebutuhan Bisnis (BRD)](./BRD.md) v0.4
-- [Dokumen Spesifikasi Teknis (TSD)](./TSD.md)
-- [Dokumen Desain (DESIGN)](./DESIGN.md)
+- [Dokumen Kebutuhan Produk (PRD)](./PRD.md) v0.7
+- [Dokumen Kebutuhan Bisnis (BRD)](./BRD.md) v0.6
+- [Dokumen Spesifikasi Teknis (TSD)](./TSD.md) v0.5
+- [Dokumen Desain (DESIGN)](./DESIGN.md) v0.23
 
 ### Riwayat Perubahan
 | Tanggal | Versi | Perubahan | Penulis |
 |---------|-------|-----------|---------|
 | 18 Des 2026 | 0.1 | Draf awal FSD: aturan global, 11 fitur (FS-001–FS-011), transisi status, matriks ketertelusuran, dan skenario uji | Pemilik Produk |
+| 18 Des 2026 | 0.2 | Menambahkan FS-012 Halaman Informasi Publik (PR-012) beserta aturan bisnis, keadaan antarmuka, dan skenario uji TC-012; memperbarui hak akses publik dan matriks ketertelusuran | Pemilik Produk |
+| 18 Des 2026 | 0.3 | Mengganti bagian peran pengguna dan FAQ pada FS-012 dengan berita terbaru dari situs resmi IMM Uinsa Surabaya melalui `GET /api/berita`; memperbarui alur, aturan bisnis, keadaan antarmuka, kriteria penerimaan, dan TC-012 | Pemilik Produk |
+| 18 Des 2026 | 0.4 | Menyesuaikan jumlah berita terbaru di halaman informasi publik menjadi 4 (satu berita utama dan hingga tiga berita ringkas) melalui `limit=4`; memperbarui FS-012 dan TC-012-05 | Pemilik Produk |
+| 18 Des 2026 | 0.5 | Mengubah tata letak Berita menjadi grid 4 kolom satu baris di desktop (2 kolom tablet, 1 kolom ponsel) dengan gambar di bawah ringkasan; memperbarui alur FS-012 | Pemilik Produk |
+| 18 Des 2026 | 0.6 | Membalik urutan kartu Berita menjadi gambar di bagian atas, lalu tanggal, judul, dan ringkasan di bawahnya; memperbarui alur FS-012 | Pemilik Produk |
+| 18 Des 2026 | 0.7 | Menambahkan teks tautan "Lihat selengkapnya" pada ringkasan berita dan mengatur warna judul berita marun saat diam serta warna teks utama saat hover; memperbarui alur FS-012 | Pemilik Produk |
+| 18 Des 2026 | 0.8 | Menjadikan header halaman informasi publik sticky dan navigasi bagian ponsel membungkus tanpa scroll horizontal; memperbarui alur FS-012 | Pemilik Produk |
+| 18 Des 2026 | 0.9 | Menambahkan saringan katalog minat per rumpun, penanda bagian aktif pada navigasi, dan gulir halus yang menghormati preferensi kurangi gerak; memperbarui FS-012 | Pemilik Produk |
+| 18 Des 2026 | 0.10 | Menjadikan setiap bagian utama halaman informasi publik setinggi satu layar penuh dengan scroll snap dan menyesuaikan kepadatan Katalog Minat; memperbarui FS-012 | Pemilik Produk |
+| 18 Des 2026 | 0.11 | Menghapus teks tambahan pembaca layar pada tautan eksternal dan menambahkan tombol panah kembali ke atas yang muncul setelah halaman digulir; memperbarui FS-012 | Pemilik Produk |

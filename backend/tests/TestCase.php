@@ -1,0 +1,173 @@
+<?php
+
+namespace Tests;
+
+use App\Models\Asesmen;
+use App\Models\KaderProfile;
+use App\Models\Kompetensi;
+use App\Models\Minat;
+use App\Models\Pendampingan;
+use App\Models\PendampinganRiwayat;
+use App\Models\RencanaPengembangan;
+use App\Models\Semester;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+
+abstract class TestCase extends \Illuminate\Foundation\Testing\TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withHeader('Referer', 'http://localhost:5173');
+    }
+
+    protected function buatAdmin(string $nama = 'Admin', ?string $email = null): User
+    {
+        return User::create([
+            'name' => $nama,
+            'email' => $email ?? Str::uuid().'@admin.test',
+            'password' => Hash::make('Admin1234'),
+            'role' => 'admin',
+            'status' => 'aktif',
+            'must_change_password' => false,
+        ]);
+    }
+
+    /** @param array<int, string> $minatIds */
+    protected function buatFasilitator(string $nama = 'Fasilitator', int $kapasitas = 5, array $minatIds = []): User
+    {
+        $user = User::create([
+            'name' => $nama,
+            'email' => Str::uuid().'@fas.test',
+            'password' => Hash::make('Fasilitator123'),
+            'role' => 'fasilitator',
+            'status' => 'aktif',
+            'must_change_password' => false,
+        ]);
+        $user->facilitatorProfile()->create(['kapasitas' => $kapasitas]);
+        if ($minatIds) {
+            $user->minatFasilitator()->attach($minatIds);
+        }
+
+        return $user;
+    }
+
+    /** @param array<int, string> $minatIds */
+    protected function buatMentor(string $nama = 'Mentor', array $minatIds = [], string $email = 'mentor@test.id', string $wa = '6281234567890'): User
+    {
+        $user = User::create([
+            'name' => $nama,
+            'email' => Str::uuid().'@mentor.test',
+            'password' => Hash::make('Mentor123'),
+            'role' => 'mentor',
+            'status' => 'aktif',
+            'must_change_password' => false,
+        ]);
+        $user->mentorProfile()->create([
+            'jabatan_organisasi' => 'Pakar',
+            'contact_email' => $email,
+            'contact_whatsapp' => $wa,
+        ]);
+        if ($minatIds) {
+            $user->minatMentor()->attach($minatIds);
+        }
+
+        return $user;
+    }
+
+    protected function buatKader(string $nama = 'Kader', ?string $email = null, ?string $nim = null): User
+    {
+        $user = User::create([
+            'name' => $nama,
+            'email' => $email ?? Str::uuid().'@kader.test',
+            'password' => Hash::make('Kader123'),
+            'role' => 'kader',
+            'status' => 'aktif',
+            'must_change_password' => false,
+        ]);
+        KaderProfile::create([
+            'user_id' => $user->id,
+            'nim' => $nim ?? Str::upper(Str::random(8)),
+            'whatsapp' => '6281234567891',
+            'angkatan' => 2024,
+        ]);
+
+        return $user;
+    }
+
+    /** @param array<int, string> $kompetensi */
+    protected function buatMinat(string $nama, string $rumpun = 'entrepreneur', array $kompetensi = ['Kompetensi A', 'Kompetensi B', 'Kompetensi C'], string $status = 'aktif'): Minat
+    {
+        $minat = Minat::create([
+            'nama' => $nama,
+            'deskripsi' => 'Deskripsi minat '.$nama,
+            'rumpun' => $rumpun,
+            'status' => $status,
+        ]);
+        foreach ($kompetensi as $i => $k) {
+            Kompetensi::create(['minat_id' => $minat->id, 'nama' => $k, 'urutan' => $i + 1]);
+        }
+
+        return $minat;
+    }
+
+    protected function buatSemester(string $nama = 'Semester 1', bool $aktif = true, ?string $mulai = null, ?string $selesai = null): Semester
+    {
+        return Semester::create([
+            'nama' => $nama,
+            'tanggal_mulai' => $mulai ?? now()->subMonth()->toDateString(),
+            'tanggal_selesai' => $selesai ?? now()->addMonths(5)->toDateString(),
+            'aktif' => $aktif,
+        ]);
+    }
+
+    protected function buatPendampingan(User $kader, ?User $fasilitator, Minat $minat, string $status = 'aktif', array $extra = []): Pendampingan
+    {
+        $p = Pendampingan::create(array_merge([
+            'kader_id' => $kader->id,
+            'fasilitator_id' => $fasilitator?->id,
+            'minat_id' => $minat->id,
+            'status' => $status,
+            'motivasi' => 'Motivasi pengembangan diri',
+            'tujuan_awal' => json_encode(['Tujuan awal pertama']),
+            'active_at' => in_array($status, ['aktif', 'selesai', 'diakhiri'], true) ? now() : null,
+        ], $extra));
+        PendampinganRiwayat::create([
+            'pendampingan_id' => $p->id,
+            'jenis' => 'status',
+            'status_asal' => null,
+            'status_tujuan' => $status,
+            'aktor_id' => $kader->id,
+        ]);
+        if ($status === 'aktif') {
+            RencanaPengembangan::firstOrCreate(['pendampingan_id' => $p->id], ['status' => 'draf']);
+        }
+
+        return $p;
+    }
+
+    protected function aktifkanPendampingan(User $kader, User $fasilitator, Minat $minat, array $extra = []): Pendampingan
+    {
+        return $this->buatPendampingan($kader, $fasilitator, $minat, 'aktif', $extra);
+    }
+
+    /** @param array<string, int> $skor */
+    protected function buatAsesmen(Pendampingan $p, string $jenis, array $skor, ?string $komentar = null): Asesmen
+    {
+        $asesmen = Asesmen::create([
+            'pendampingan_id' => $p->id,
+            'jenis' => $jenis,
+            'komentar' => $komentar,
+            'submitted_at' => now(),
+        ]);
+        foreach ($skor as $kompetensiId => $nilai) {
+            $asesmen->skor()->create(['kompetensi_id' => $kompetensiId, 'skor' => $nilai]);
+        }
+
+        return $asesmen;
+    }
+}
