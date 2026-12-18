@@ -1,209 +1,383 @@
-# Design Document (DESIGN)
+# Dokumen Desain (DESIGN)
 
-> **Project:** [Project Name]  
-> **Document:** Design Document (UI/UX)  
-> **Version:** 0.1 (Draft)  
-> **Status:** [Draft | In Review | Approved | Archived]  
-> **Owner:** [Designer / Name]  
-> **Last Updated:** [Date]  
-> **Related:** [Link to PRD], [Link to FSD], [Link to TSD]
-
----
-
-## 1. Summary & Design Goals
-
-**Overview:**  
-[1-2 sentences describing the intended experience and visual direction.]
-
-**Requirements Covered:** [PR-001, PR-002, ...]
-
-**Design Goals**
-- [e.g. "Make the core action reachable in one screen", "Feel calm and trustworthy"]
-- [Goal]
-
-**Constraints & Non-Goals**
-- [Brand guidelines, existing design system, platform limits, timeline]
-- [What this design intentionally does not address]
+> **Proyek:** Sistem Perkaderan Digital IMM Uinsa Surabaya  
+> **Dokumen:** Dokumen Desain (UI/UX)  
+> **Versi:** 0.3 (Draf)  
+> **Status:** Draf  
+> **Pemilik:** Bidang Perkaderan, IMM Uinsa Surabaya (Pemilik Produk)  
+> **Terakhir Diperbarui:** 18 Desember 2026  
+> **Terkait:** [PRD](./PRD.md) v0.5, [BRD](./BRD.md) v0.4, [FSD](./FSD.md) v0.1, [TSD](./TSD.md) v0.2
 
 ---
 
-## 2. Design Principles
+## 1. Ringkasan & Tujuan Desain
 
-- **[Principle]:** [What it means in practice, e.g. "Progressive disclosure — show only what the current step needs"]
-- **[Principle]:** [What it means in practice]
-- **[Principle]:** [What it means in practice]
+**Gambaran:**  
+Antarmuka web yang mengutamakan ponsel untuk Kader, Fasilitator, Mentor, dan Admin Perkaderan. Desain menekankan satu langkah berikutnya yang jelas, status yang selalu terbaca, formulir ringan, dan pemisahan tegas antara apa yang boleh dilihat tiap peran—terutama kontak Mentor yang tidak pernah tampil untuk Kader.
 
----
+**Kebutuhan yang Dicakup:** PR-001 sampai PR-010 (P0 dan P1); PR-011 belum dirancang.
 
-## 3. Users & Context
+**Tujuan Desain**
+- Kader dapat mendaftar, memilih 1–3 minat, dan memahami status permintaannya tanpa bertanya ke Admin.
+- Fasilitator dapat mencatat sesi dari ponsel dalam waktu kurang dari dua menit dan melihat kader mana yang perlu ditindaklanjuti.
+- Mentor melihat konteks kader yang cukup untuk membantu tanpa menerima data yang tidak perlu.
+- Admin dapat melihat hambatan, menangani antrean, dan melaporkan capaian dengan cepat.
+- Semua teks, label status, dan pesan kesalahan menggunakan Bahasa Indonesia yang jelas.
 
-| Persona | Key Needs | Usage Context | Design Implications |
-|---------|-----------|---------------|---------------------|
-| [Persona A] | [What they need from the UI] | [Device, setting, frequency] | [How the design responds] |
-| [Persona B] | [Needs] | [Context] | [Implication] |
-
----
-
-## 4. Information Architecture & User Flows
-
-### Site Map / Navigation
-- [Top-level area] → [Sub-area] → [Screen]
-- [Top-level area] → [Sub-area]
-
-### Primary Flows
-1. **[Flow name]:** [Entry point] → [Step] → [Step] → [Success state]
-2. **[Flow name]:** [Entry point] → [Step] → [Success state]
-
-[Link to flow diagrams / Figma flow pages.]
+**Batasan & Bukan Tujuan**
+- Hanya mode terang pada MVP; mode gelap dipertimbangkan kemudian melalui token warna yang sama.
+- Tidak ada aplikasi seluler khusus; antarmuka web responsif mulai lebar 360 px.
+- Tidak ada unggah berkas, obrolan internal, panggilan video, atau pembayaran.
+- Belum ada berkas desain terpisah (Figma); dokumen ini dan komponen Blade/Livewire menjadi acuan implementasi.
+- Logo IMM Uinsa sudah tersedia (`public/images/logo-imm-uinsa.png`, 250×125 px, PNG transparan, wordmark putih) dan dipakai pada permukaan marun. Varian wordmark marun untuk latar putih, berkas resolusi tinggi/SVG, serta tanda crest untuk favicon masih diperlukan.
 
 ---
 
-## 5. Screens & Layouts
+## 2. Prinsip Desain
 
-| Screen ID | Screen | Purpose | Key Elements | States Covered | Link |
-|-----------|--------|---------|--------------|----------------|------|
-| S-001 | [Screen name] | [What the user does here] | [Main components] | [Default, loading, empty, error] | [Figma link] |
-| S-002 | [Screen name] | [Purpose] | [Main components] | [States] | [Link] |
-
-### Layout Notes
-- **Grid:** [Columns, gutters, margins per breakpoint]
-- **Hierarchy:** [Primary focus per screen, content priority]
-- **Spacing rhythm:** [Base unit, e.g. 4px/8px scale]
+- **Satu langkah berikutnya yang jelas:** setiap kartu dan halaman detail menonjolkan satu aksi utama; aksi sekunder tampil lebih tenang.
+- **Ponsel dulu, satu tangan:** navigasi utama di bawah layar, tombol aksi utama mudah dijangkau, formulir dipecah per bagian dan tidak memaksa zoom.
+- **Status selalu terbaca:** status memakai label teks + ikon/titik; warna hanya penguat, bukan satu-satunya pembeda.
+- **Bahasa manusia, bukan kode:** pengguna melihat "Menunggu respons", bukan `menunggu`; pesan menjelaskan apa yang terjadi dan langkah berikutnya.
+- **Data sensitif tidak dirender:** kontak Mentor tidak pernah dikirim ke halaman Kader (bukan sekadar disembunyikan dengan CSS).
+- **Tidak mengagetkan:** aksi yang mengubah status atau mengunci data meminta konfirmasi; kesalahan validasi tampil di dekat kolom dan diringkas di atas formulir.
 
 ---
 
-## 6. Design System
+## 3. Pengguna & Konteks
 
-### Color Tokens
-
-| Token | Value | Usage |
-|-------|-------|-------|
-| `color-bg` | `[#hex]` | [Where used] |
-| `color-surface` | `[#hex]` | [Where used] |
-| `color-text` | `[#hex]` | [Where used] |
-| `color-primary` | `[#hex]` | [Where used] |
-| `color-danger` | `[#hex]` | [Where used] |
-
-- **Themes:** [Light / dark / high contrast support]
-- **Contrast rule:** [Minimum ratios, e.g. WCAG AA 4.5:1 for text]
-
-### Typography
-
-| Style | Font | Size / Line Height | Weight | Usage |
-|-------|------|--------------------|--------|-------|
-| Display | [Font] | [px / px] | [Weight] | [Usage] |
-| Heading | [Font] | [px / px] | [Weight] | [Usage] |
-| Body | [Font] | [px / px] | [Weight] | [Usage] |
-| Caption | [Font] | [px / px] | [Weight] | [Usage] |
-
-### Spacing, Radius & Elevation
-- **Spacing scale:** [e.g. 4, 8, 12, 16, 24, 32, 48]
-- **Radius:** [Values and usage]
-- **Elevation / shadows:** [Levels and usage]
-- **Icons:** [Icon set, sizes, stroke style]
+| Peran | Kebutuhan Utama dari UI | Konteks Penggunaan | Implikasi Desain |
+|-------|-------------------------|--------------------|------------------|
+| Kader | Mendaftar cepat, memilih 1–3 minat, melihat langkah berikutnya, menulis refleksi/asesmen, memantau status rujukan | Ponsel, di sela kuliah dan kegiatan; koneksi 4G | Navigasi bawah 4 item; kartu langkah berikutnya; formulir bertahap; tidak ada kontak Mentor di layar Kader |
+| Fasilitator | Melihat permintaan baru, menerima/menolak, mengelola binaan per rumpun/minat, mencatat sesi & rujukan dengan cepat | Ponsel atau komputer, waktu terbatas sebagai relawan | Beranda berisi antrean & tanda prioritas; aksi cepat (Terima, Catat sesi, Buat rujukan); format ringkas |
+| Mentor | Melihat rujukan masuk dengan konteks kader, menerima/menolak, menulis catatan & hasil | Ponsel atau komputer saat menerima rujukan | Satu halaman rujukan berisi semua konteks yang diperlukan; formulir singkat; tanpa data NIM/WhatsApp Kader |
+| Admin Perkaderan | Memantau dasbor, menangani antrean, mengelola akun/katalog/Mentor, memutuskan akun dorman, mengekspor laporan | Komputer atau ponsel; peninjauan mingguan/bulanan | Sidebar di desktop; tabel menjadi kartu di ponsel; filter di lembar bawah; ringkasan bulanan hanya-baca |
 
 ---
 
-## 7. Components
+## 4. Arsitektur Informasi & Alur Pengguna
 
-| Component | Purpose | Variants | States | Notes |
-|-----------|---------|----------|--------|-------|
-| [Button] | [Purpose] | [Primary, secondary, ghost] | [Default, hover, focus, active, disabled, loading] | [Rules] |
-| [Input] | [Purpose] | [Text, password, search] | [Default, focus, error, disabled] | [Rules] |
-| [Component] | [Purpose] | [Variants] | [States] | [Notes] |
+### Peta Situs / Navigasi
 
-- **Component ownership:** [Link to component library / Storybook]
-- **Reuse rule:** [Prefer existing components; document new ones with rationale]
+- **Publik:** Masuk; Daftar Kader (khusus calon Kader).
+- **Kader:** Orientasi Minat → Beranda → Pendampingan (daftar & detail: Ringkasan, Rencana, Sesi, Rujukan, Asesmen) → Notifikasi → Profil.
+- **Fasilitator:** Beranda (permintaan + binaan) → Ruang Kerja Pendampingan → Notifikasi → Profil.
+- **Mentor:** Beranda (rujukan menunggu, berjalan, riwayat) → Detail Rujukan → Notifikasi → Profil.
+- **Admin Perkaderan:** Dasbor; Antrean Pencocokan; Pengguna & Akun Dorman; Katalog Minat & Kompetensi; Fasilitator, Mentor, & Semester; Ekspor Laporan; Notifikasi; Profil.
 
----
+**Pola navigasi:**
+- **Kerangka warna:** sidebar desktop, rel tablet, dan bilah atas ponsel berlatar `--color-primary` (marun) dengan teks/ikon putih serta logo putih IMM Uinsa; area konten dan kartu berlatar putih; bilah bawah ponsel berlatar putih dengan item aktif marun.
+- **Ponsel (< 768 px):** bilah atas marun berisi judul halaman, lonceng notifikasi (dengan jumlah belum dibaca), dan menu profil. Bilah bawah putih 4 item:
+  - Kader: Beranda, Pendampingan, Notifikasi, Profil.
+  - Fasilitator: Beranda, Binaan, Notifikasi, Profil.
+  - Mentor: Beranda, Rujukan, Notifikasi, Profil.
+  - Admin: Beranda, Antrean, Notifikasi, Lainnya (laci berisi Pengguna, Katalog, Fasilitator & Mentor, Semester, Ekspor).
+- **Tablet (768–1023 px):** rel kiri marun berisi ikon putih 72 px dengan tooltip/label singkat; konten utama.
+- **Desktop (≥ 1024 px):** sidebar marun tetap 248 px dengan label lengkap dan logo IMM Uinsa di bagian atas (latar marun, logo putih); bilah atas 64 px; konten maksimum 1180 px.
 
-## 8. Interaction & Motion
+### Alur Utama
 
-| Interaction | Trigger | Behavior | Feedback | Duration / Easing |
-|-------------|---------|----------|----------|-------------------|
-| [Interaction] | [Trigger] | [What happens] | [Visual/system response] | [e.g. 150ms ease-out] |
-
-- **Loading feedback:** [Skeletons, spinners, optimistic UI, thresholds]
-- **Transitions:** [Page, modal, drawer patterns]
-- **Reduced motion:** [What is disabled or simplified]
-
----
-
-## 9. Content & Voice
-
-- **Voice / tone:** [3-4 adjectives and when they shift]
-- **Labels & actions:** [Verb-first, sentence case, etc.]
-- **Error messages:** [Structure: what happened + how to fix]
-- **Empty states:** [Message + single clear action]
-- **Localization:** [Supported languages, string length allowances, RTL]
+1. **Kader mendaftar dan memilih minat:** Daftar (biodata) → Orientasi Minat (pilih 1–3 dari 20, lihat rumpun otomatis, isi motivasi & tujuan awal, pilih Fasilitator/tanpa preferensi) → Konfirmasi status per minat. Bila `belum_terhubung`, tampil pesan bahwa Admin akan menugaskan Fasilitator.
+2. **Fasilitator menerima dan mendampingi:** Terima permintaan → Rencana `draf` dan asesmen awal → Terbitkan rencana → Catat sesi → Kader menulis refleksi.
+3. **Rujukan Mentor:** Fasilitator membuat rujukan (centang persetujuan kader) → status `menunggu` di sisi Mentor → Mentor menerima/menolak → bila diterima, Fasilitator memberikan kontak Mentor kepada Kader di luar aplikasi → Mentor menulis catatan & hasil → Kader melihat status dan hasil tanpa kontak Mentor.
+4. **Penutupan siklus:** Fasilitator membuka tinjauan akhir siklus → Kader mengisi asesmen akhir → Fasilitator menulis komentar dan menutup tinjauan → pendampingan dan rencana `selesai`; Kader dapat memulai siklus baru untuk minat yang sama.
+5. **Admin menangani pengecualian:** Dasbor menyoroti antrean dan tanda ambang → Admin menugaskan/mengalihkan/membatalkan → memutuskan akun dorman → meninjau ringkasan bulanan → mengekspor laporan bila perlu.
 
 ---
 
-## 10. Accessibility
+## 5. Layar & Tata Letak
 
-- **Target standard:** [e.g. WCAG 2.1 AA]
-- **Keyboard:** [Tab order, shortcuts, traps to avoid]
-- **Focus:** [Visible focus style, focus management on route/modal change]
-- **Screen readers:** [Landmarks, labels, live regions, alt text rules]
-- **Color independence:** [Status never conveyed by color alone]
-- **Targets:** [Minimum touch target size, e.g. 44×44px]
+### Catatan Tata Letak
+- **Kisi:** ponsel 4 kolom (margin 16 px, gutter 16 px); tablet 8 kolom (margin 24 px, gutter 20 px); desktop 12 kolom (margin 32 px, gutter 24 px, konten maks. 1180 px).
+- **Hierarki:** judul halaman → satu aksi utama (tombol primer) → konten utama; metadata dan aksi sekunder di bawah atau di menu "Lainnya".
+- **Ritme spasi:** kelipatan 4 px; jarak antarseksi 24 px di ponsel, 32 px di desktop; jarak antarkartu 12–16 px.
+- **Aksi di ponsel:** bilah aksi lengket di bawah untuk aksi utama formulir (mis. "Simpan catatan", "Terbitkan rencana"); hindari dua tombol primer bersamaan.
+- **Tabel Admin:** tabel di desktop; di ponsel berubah menjadi daftar kartu dengan 2–3 informasi kunci dan tombol "Lihat detail"; tidak memaksa gulir horizontal untuk alur utama.
+- **Konten panjang:** tab untuk detail pendampingan; bagian yang dapat dilipat hanya untuk riwayat sekunder; pagination 20 baris.
 
----
+### Daftar Layar
 
-## 11. Responsive & Platform
+| ID Layar | Layar | Tujuan | Elemen Kunci | Status Tercakup |
+|----------|-------|--------|--------------|-----------------|
+| S-001 | Masuk | Autentikasi semua peran | Surel, kata sandi (tombol tampil/sembunyi), tombol "Masuk", tautan "Daftar sebagai Kader", teks bantuan "Akun Fasilitator/Mentor/Admin dibuat oleh Admin; lupa kata sandi hubungi Admin" | Memuat, kesalahan validasi, kesalahan kredensial, sukses (diarahkan ke ganti sandi bila wajib) |
+| S-002 | Daftar Kader | Kader mengisi biodata dan membuat akun | Nama lengkap, surel, kata sandi + konfirmasi, NIM, nomor WhatsApp, angkatan; info "Akun langsung aktif setelah biodata valid"; tombol "Daftar & pilih minat" | Memuat, error per kolom, sukses → S-003 |
+| S-003 | Orientasi Minat | Kader memilih 1–3 minat dan mengisi konteks | Daftar 20 minat dikelompokkan 4 rumpun; penghitung "x/3 dipilih"; panel per minat: motivasi, 1–3 tujuan awal, pilih Fasilitator (nama, beban) atau "Tanpa preferensi"; catatan "Minat ketiga dengan Fasilitator sama dibatasi" | Memuat, kosong (belum ada minat aktif), validasi, konflik pilihan Fasilitator, sukses (daftar status) |
+| S-004 | Beranda Kader | Menunjukkan langkah berikutnya | Kartu per minat: nama minat + lencana rumpun, status, langkah berikutnya (asesmen awal, lengkapi rencana, tulis refleksi, asesmen akhir), progres tujuan; kartu rujukan; ajakan "Pilih minat" bila belum onboarding | Memuat, kosong, sebagian (belum pilih minat), selesai siklus |
+| S-005 | Pendampingan Kader | Daftar & detail pendampingan per minat | Tab Ringkasan, Rencana, Sesi, Rujukan, Asesmen; header minat + rumpun + status + nama Fasilitator; linimasa sesi; kotak refleksi; tautan ke rujukan | Memuat, kosong, terkunci (selesai/diakhiri), error muat |
+| S-006 | Asesmen Diri | Kader mengisi asesmen awal/akhir | Penjelasan skala 1–5 dengan jangkar (1 pemula, 3 mampu dengan arahan, 5 percaya diri & mampu membimbing); kontrol 1–5 per kompetensi; komentar opsional (penghitung karakter); info tenggat & status terkunci; perbandingan awal–akhir setelah tinjauan ditutup | Memuat, belum tersedia, terlambat, terkirim (bisa disunting), terkunci, perbandingan tersedia |
+| S-007 | Beranda Fasilitator | Antrean permintaan & kader binaan | Kartu beban "x/kapasitas"; daftar permintaan `menunggu` dengan tombol Terima/Tolak; kelompok binaan per rumpun/minat; lencana tanda: rencana draf >14 hari, asesmen terlambat, tanpa sesi >30 hari, rujukan menunggu >3 hari kerja | Memuat, kosong, error aksi, konflik 409, sukses aksi |
+| S-008 | Ruang Kerja Pendampingan | Fasilitator mengelola satu pendampingan | Header kader + minat + rumpun + status; tombol cepat Catat sesi, Buat rujukan; tab Ringkasan, Rencana, Sesi, Rujukan, Asesmen; tombol "Buka tinjauan akhir siklus" (jika syarat terpenuhi) | Memuat, aktif, terkunci, tinjauan terbuka, selesai/diakhiri |
+| S-009 | Formulir Rencana & Tujuan | Menyusun, menyunting, menerbitkan rencana | Daftar 1–3 tujuan (judul, indikator, tanggal target); tambah/hapus saat draf; dialog konfirmasi terbitkan; mode terkunci setelah terbit; alasan perubahan tanggal | Memuat, draf kosong, validasi, konfirmasi, terkunci |
+| S-010 | Formulir Catatan Sesi | Mencatat/menyunting sesi dan refleksi | Tanggal sesi, moda (Luring/Daring) sebagai pilihan tersegmen, topik, catatan pembahasan, tindak lanjut, tanggal sesi berikutnya (opsional); penanda "Disunting"; area refleksi Kader di halaman detail sesi | Memuat, validasi, sukses, tersunting, terkunci, error |
+| S-011 | Rujukan Mentor — Fasilitator & Kader | Membuat dan melihat rujukan | Form Fasilitator: pilih Mentor (nama, minat, kontak), alasan/kebutuhan, tujuan terkait, catatan untuk Mentor, centang persetujuan kader; daftar rujukan; detail dengan stepper status; aksi batal untuk Fasilitator. Tampilan Kader: status, nama Mentor, catatan hasil, refleksi; **tanpa kolom kontak Mentor** | Memuat, kosong, validasi, konfirmasi batal, status terminal, error |
+| S-012 | Beranda & Detail Rujukan — Mentor | Mentor merespons dan menindaklanjuti rujukan | Daftar rujukan menunggu/berjalan/riwayat; detail konteks kader (nama, minat & rumpun, motivasi, tujuan, alasan, catatan Fasilitator) tanpa NIM/WA; tombol Terima/Tolak; setelah diterima: kolom catatan pendampingan, tombol "Tandai selesai" + catatan hasil | Memuat, kosong, validasi, sukses, riwayat, error |
+| S-013 | Dasbor Admin | Memantau program | Pemilih semester + filter (rumpun, minat, Fasilitator, Mentor); kartu indikator BO-001–BO-006; daftar prioritas (antrean, draf >14 hari, sesi >30 hari, rujukan >3 hari kerja, akun dorman); tabel per rumpun/minat/Fasilitator; ringkasan bulanan hanya-baca | Memuat, semester belum diatur, kosong, angka "—", error parsial |
+| S-014 | Antrean Pencocokan | Admin menangani permintaan | Daftar permintaan dengan status dan umur; filter status/rumpun/minat; panel detail; pemilih Fasilitator memenuhi syarat; aksi Tugaskan, Alihkan, Batalkan (dialog alasan) | Memuat, kosong, validasi, konflik 409, sukses |
+| S-015 | Pengguna & Akun Dorman | Admin mengelola akun, peran, dan keputusan dorman | Tabel/kartu pengguna (nama, surel, peran, status, terakhir masuk); filter peran/status; tombol Buat akun (non-Kader), Reset sandi, Nonaktifkan/Aktifkan; seksi "Akun dorman" dengan tombol "Nonaktifkan", "Biarkan aktif", "Aktifkan kembali"; dialog menampilkan sandi sementara sekali | Memuat, kosong, validasi, dialog sandi sementara, daftar penghalang, konfirmasi, sukses |
+| S-016 | Katalog Minat & Kompetensi | Mengelola 4 rumpun, 20 minat, kompetensi | Daftar minat per rumpun; lencana Aktif/Nonaktif; form nama, deskripsi, rumpun, 3–5 kompetensi; indikator syarat aktif (Mentor aktif); konfirmasi nonaktifkan; tanpa aksi hapus untuk minat yang sudah dirujuk | Memuat, kosong, validasi, sukses, nonaktif |
+| S-017 | Fasilitator, Mentor, & Semester | Mengelola data pendukung | Tab/section Fasilitator (cakupan 1–2 minat, kapasitas), Mentor (minat keahlian, kontak, organisasi, biografi, status), Semester (nama, tanggal mulai/selesai, aktifkan) | Memuat, validasi batas, konfirmasi, sukses, error |
+| S-018 | Pusat Notifikasi | Semua notifikasi dalam aplikasi | Daftar notifikasi terbaru dengan ikon jenis, penanda belum dibaca, judul, waktu relatif, tautan ke rekaman; tombol "Tandai semua sudah dibaca"; pagination | Memuat, kosong, error muat, sukses tandai dibaca |
+| S-019 | Profil & Ganti Kata Sandi | Profil pengguna dan keamanan | Kartu identitas (nama, peran, surel, minat/rumpun untuk Kader/Fasilitator); form ganti kata sandi (sandi saat ini, baru, konfirmasi; indikator kekuatan); info "Reset kata sandi melalui Admin" | Wajib ganti sandi (tanpa navigasi lain), validasi, sukses, error |
+| S-020 | Ekspor Laporan | Mengunduh CSV (P1) | Pilihan dataset (akun, pendampingan, rencana, sesi, rujukan, asesmen), semester, rumpun, minat, Fasilitator, Mentor; tombol "Unduh CSV"; info khusus Admin | Memuat, validasi, kosong (unduh hanya judul kolom), sukses, error |
 
-| Breakpoint | Width | Layout | Notes |
-|------------|-------|--------|-------|
-| Mobile | [< 640px] | [Single column] | [Rules] |
-| Tablet | [640–1024px] | [Two column] | [Rules] |
-| Desktop | [> 1024px] | [Full layout] | [Rules] |
-
-- **Platform differences:** [Web / iOS / Android behavior if applicable]
-- **Content priority when space shrinks:** [What collapses or hides]
-
----
-
-## 12. Assets & Handoff
-
-- **Source files:** [Figma / Sketch links per screen]
-- **Export rules:** [Formats, scales, naming]
-- **Prototype:** [Link]
-- **Design review / sign-off:** [Who approves, how feedback is tracked]
-
----
-
-## 13. Key Decisions & Open Questions
-
-### Design Decisions
-
-| ID | Decision | Alternatives Considered | Rationale |
-|----|----------|-------------------------|-----------|
-| DD-001 | [Choice] | [Other option] | [Why this wins] |
-| DD-002 | [Choice] | [Other option] | [Why this wins] |
-
-### Open Questions
-- [ ] [Question] — Owner: [Name], Needed by: [Date]
+### Catatan Tata Letak Tambahan
+- **S-003 Orientasi Minat:** setiap kartu minat menampilkan nama rumpun sebagai lencana; ketika 3 minat dipilih, kartu lain menampilkan keadaan nonaktif dengan penjelasan "Maksimal 3 minat".
+- **S-005/S-008 Detail Pendampingan:** tab utama tidak berpindah halaman; konten dimuat di tempat dengan indikator memuat. Saat pendampingan `selesai`/`diakhiri`, semua kontrol penyuntingan hilang dan diganti banner "Pendampingan telah selesai/diakhiri. Data hanya dapat dibaca."
+- **S-011 Rujukan:** untuk Kader, blok kontak Mentor tidak dirender di server; bukan sekadar `display:none`. Fasilitator melihat kontak Mentor pada daftar Mentor dan detail rujukan.
+- **Dialog alasan:** penolakan, pembatalan, pengalihan, dan pengakhiran memakai dialog/lembar bawah dengan kolom alasan wajib (5–500 karakter) dan penghitung karakter; tombol konfirmasi berlabel spesifik ("Tolak permintaan", "Batalkan rujukan", dst.).
+- **Tanda peringatan:** tampil sebagai banner tipis di atas konten atau lencana pada kartu daftar, selalu dengan teks (mis. "Tanpa sesi 32 hari").
 
 ---
 
-## 14. Traceability
+## 6. Sistem Desain
 
-| PRD Requirement | Design Section / Decision | FSD Feature |
-|-----------------|---------------------------|-------------|
-| PR-001 | S-001, DD-001 | FS-001 |
-| PR-002 | S-002 | FS-002 |
+### Token Warna
+
+| Token | Nilai | Penggunaan |
+|-------|-------|------------|
+| `--color-bg` | `#FBF7F7` | Latar halaman (putih hangat) |
+| `--color-surface` | `#FFFFFF` | Kartu, formulir, panel |
+| `--color-surface-muted` | `#F4EEEE` | Latar bagian sekunder, kepala tabel |
+| `--color-text` | `#23181A` | Teks utama |
+| `--color-text-muted` | `#6B5B5E` | Teks sekunder, metadata (kontras ≥ 4,5:1 pada permukaan putih) |
+| `--color-border` | `#E6D9DB` | Garis pemisah, tepi kolom |
+| `--color-primary` | `#7A1F2B` | Tombol primer, tautan aktif, penanda utama (merah marun) |
+| `--color-primary-hover` | `#5E1620` | Hover/tekanan tombol primer |
+| `--color-primary-soft` | `#F9E9EC` | Latar lencana/pilihan terpilih |
+| `--color-on-primary` | `#FFFFFF` | Teks dan ikon di atas warna primer (kontras 10,2:1) |
+| `--color-accent` | `#A63A4A` | Aksen sekunder (marun muda) untuk tautan sekunder dan garis sorotan; kontras 6,3:1 pada putih |
+| `--color-danger` | `#B42318` | Kesalahan, aksi berisiko, status ditolak/dibatalkan |
+| `--color-danger-soft` | `#FEE4E2` | Latar pesan kesalahan |
+| `--color-warning` | `#8A4B12` | Peringatan, status menunggu, terlambat |
+| `--color-warning-soft` | `#FDF1E3` | Latar peringatan |
+| `--color-success` | `#2F6F5E` | Sukses, status aktif/selesai/tercapai (warna semantik, bukan warna merek) |
+| `--color-success-soft` | `#E8F3EF` | Latar keberhasilan |
+| `--color-info` | `#175CD3` | Informasi, status diterima/terkirim (warna semantik) |
+| `--color-info-soft` | `#EFF8FF` | Latar informasi |
+| `--color-focus` | `#9F1239` | Cincin fokus 2 px dengan celah putih 2 px; terlihat di latar terang maupun tombol marun |
+
+> **Arah warna:** merah marun (`#7A1F2B`) dan putih menjadi warna utama merek: kerangka aplikasi (sidebar, rel tablet, bilah atas ponsel, panel masuk) berlatar marun dengan teks/logo putih; tombol primer, tautan, dan navigasi aktif memakai marun di atas putih; konten memakai kartu putih. Warna semantik (sukses/peringatan/info/bahaya) dipakai terbatas hanya untuk status dan umpan balik, bukan sebagai warna merek.
+
+**Warna rumpun** (selalu disertai label teks; tidak pernah menjadi satu-satunya pembeda):
+
+| Rumpun | Latar | Teks | Tepi |
+|--------|-------|------|------|
+| Entrepreneur | `#FEF0C7` | `#93370D` | `#FEC84B` |
+| Politisi | `#EFF8FF` | `#1849A9` | `#B2DDFF` |
+| Akademisi | `#F4F3FF` | `#5925DC` | `#D9D6FE` |
+| Pengabdi Persyarikatan | `#FFF1F2` | `#9F1239` | `#FECDD3` |
+
+- **Tema:** hanya terang pada MVP. Token disiapkan agar mode gelap/kontras tinggi dapat ditambahkan kemudian tanpa mengubah komponen.
+- **Aturan kontras:** teks normal ≥ 4,5:1; teks besar (≥ 18,66 px tebal atau ≥ 24 px) ≥ 3:1; tepi komponen interaktif dan ikon status ≥ 3:1. Kombinasi utama telah dicek pada latar putih: teks utama 17,3:1; teks sekunder 6,4:1; marun utama 10,2:1; aksen marun muda 6,3:1; bahaya 6,6:1; peringatan 6,8:1; informasi 6,0:1; sukses 5,9:1. Teks di atas `--color-primary` memakai `--color-on-primary` (putih).
+
+### Tipografi
+
+| Gaya | Font | Ukuran / Tinggi Baris (ponsel → desktop) | Berat | Penggunaan |
+|------|------|------------------------------------------|-------|------------|
+| Display | Plus Jakarta Sans | 28/34 → 36/44 px | 700 | Judul halaman utama, angka metrik besar |
+| H1 | Plus Jakarta Sans | 24/32 → 30/38 px | 700 | Judul layar |
+| H2 | Plus Jakarta Sans | 20/28 → 24/32 px | 600 | Judul bagian/kartu |
+| H3 | Plus Jakarta Sans | 16/24 px | 600 | Subbagian, label kelompok |
+| Body | Plus Jakarta Sans | 16/24 px | 400 | Teks utama, isian formulir |
+| Body kecil | Plus Jakarta Sans | 14/20 px | 400 | Metadata, bantuan, sel tabel |
+| Caption | Plus Jakarta Sans | 12/16 px | 500 | Penanda kecil, waktu relatif; tidak untuk informasi penting |
+| Tombol | Plus Jakarta Sans | 16/24 px | 600 | Label tombol dan aksi |
+
+- Font dimuat mandiri (self-hosted) format WOFF2 subset latin dengan `font-display: swap` dan preload untuk berat yang dipakai; fallback `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`.
+- Panjang baris teks utama 45–75 karakter; paragraf formulir maksimal 65 karakter per baris.
+
+### Spasi, Radius & Elevasi
+
+- **Skala spasi:** 4, 8, 12, 16, 24, 32, 48, 64 px. Spasi antarkelompok formulir 16 px; antarseksi 24–32 px.
+- **Radius:** `sm` 8 px (kolom, lencana kecil), `md` 12 px (tombol, kartu kecil), `lg` 16 px (kartu besar, dialog), `full` 999 px (lencana pil, avatar).
+- **Tepi:** 1 px `--color-border`; fokus 2 px `--color-focus` + offset 2 px.
+- **Elevasi:** `sm` `0 1px 2px rgba(23,35,29,0.06)` untuk kartu; `md` `0 4px 12px rgba(23,35,29,0.10)` untuk dropdown/lembar bawah; `lg` `0 12px 32px rgba(23,35,29,0.18)` untuk dialog. Tidak memakai bayangan pada tombol.
+- **Ikon:** set ikon garis Lucide (lisensi ISC) disematkan sebagai SVG inline; ukuran 20 px (dalam tombol/kolom) dan 24 px (navigasi/header); tebal garis 1,75 px; ikon tanpa label selalu memiliki `aria-label` atau teks pendamping.
 
 ---
 
-## Appendix
+## 7. Komponen
 
-### References
-- [PRD], [FSD], [TSD], [Figma], [Brand guidelines]
+| Komponen | Tujuan | Varian | Status | Catatan |
+|----------|--------|--------|--------|---------|
+| Tombol | Memicu aksi | Primer, Sekunder, Hantu, Bahaya, Tautan | Default, hover, aktif, fokus, nonaktif, memuat | Tinggi minimum 44 px; label kata kerja; saat memuat menampilkan spinner + teks proses dan mencegah klik ganda |
+| Kolom Isian | Menerima teks/angka/tanggal | Teks, Surel, Kata Sandi (tampil/sembunyi), Angka/Tanggal, Area Teks, Pilihan, Combobox | Default, fokus, terisi, galat, nonaktif, terkunci | Label selalu terlihat; teks bantuan opsional; pesan galat di bawah kolom; penghitung karakter untuk area teks |
+| Pemilih Minat | Memilih 1–3 minat | Kartu centang per minat dalam kelompok rumpun | Default, dipilih, nonaktif (batas tercapai), galat | Penghitung "x/3 dipilih"; memilih minat menampilkan panel motivasi/tujuan/fasilitator; pengelompokan rumpun selalu terlihat |
+| Lencana Status & Rumpun | Menunjukkan status/rumpun | Status, Rumpun | Default | Selalu teks + titik/ikon; tidak mengandalkan warna; label mengikuti peta status |
+| Kartu | Mengelompokkan informasi | Kartu permintaan, kartu pendampingan, kartu metrik, kartu langkah berikutnya | Default, bisa diklik, ditandai | Aksi utama di bagian bawah kartu; area klik tidak tumpang tindih dengan tombol sekunder |
+| Tab | Memisahkan bagian detail pendampingan | Garis bawah (desktop), dapat digulir horizontal (ponsel) | Default, aktif, fokus, nonaktif | Peran ARIA `tablist`/`tab`/`tabpanel`; tab terkunci tetap terlihat |
+| Dialog & Lembar Bawah | Konfirmasi/aksi beralasan | Dialog tengah (tablet/desktop), lembar bawah (ponsel) | Default, memuat, galat | Perangkap fokus, Esc menutup (kecuali saat memproses), fokus kembali ke pemicu; judul dan tombol spesifik |
+| Panel/Laci Filter | Menyaring daftar/dasbor | Lembar bawah (ponsel), panel samping (desktop) | Default, diterapkan | Tombol "Terapkan" dan "Atur ulang"; ringkasan filter aktif tampil di atas daftar |
+| Tabel Data | Menampilkan daftar Admin | Tabel (desktop), kartu daftar (ponsel) | Default, kosong, memuat, galat | Kepala tabel `th scope="col"`; baris dapat diklik ke detail; aksi baris jelas; pagination 20 |
+| Stepper Status | Menunjukkan alur rujukan | Horizontal (desktop), vertikal (ponsel) | Menunggu, diterima, selesai, ditolak, dibatalkan | Setiap langkah memiliki label teks dan status; langkah gagal/dibatalkan memakai ikon berbeda |
+| Pusat Notifikasi & Lonceng | Memberi tahu tindakan | Lonceng dengan jumlah belum dibaca; daftar notifikasi | Kosong, belum dibaca, sudah dibaca, memuat | Pemeriksaan berkala 60 detik; tidak menampilkan toast untuk notifikasi baru; jumlah diumumkan dengan sopan ke pembaca layar |
+| Toast | Umpan balik singkat | Sukses, galat, info | Muncul, hilang | `aria-live="polite"`, hilang otomatis 4 detik; kesalahan formulir tidak hanya lewat toast |
+| Keadaan Kosong | Menjelaskan ketiadaan data | Umum, ajakan aksi | — | Ikon garis, satu kalimat, satu tombol aksi bila relevan |
+| Pagination | Navigasi daftar | Sebelumnya/berikutnya + nomor halaman | Default, nonaktif | Mempertahankan filter di URL |
+| Banner Peringatan | Menyoroti kondisi penting | Info, peringatan, bahaya, terkunci | — | Ikon + judul singkat + teks; tidak menutupi aksi utama |
 
-### Glossary
-- **[Term]:** [Definition]
+- **Kepemilikan komponen:** komponen dibuat sebagai komponen Blade/Livewire yang dapat dipakai ulang di `resources/views/components`; tidak perlu Storybook pada MVP.
+- **Aturan penggunaan ulang:** utamakan komponen yang ada; varian baru harus memiliki alasan dan tidak menggandakan gaya tombol/lencana.
 
-### Changelog
-| Date | Version | Changes | Author |
-|------|---------|---------|--------|
-| [Date] | 0.1 | Initial draft | [Name] |
+---
+
+## 8. Interaksi & Gerak
+
+| Interaksi | Pemicu | Perilaku | Umpan Balik | Durasi / Easing |
+|-----------|--------|----------|-------------|-----------------|
+| Kirim formulir | Pengguna menekan tombol simpan/kirim | Tombol nonaktif + spinner; cegah pengiriman ganda; validasi server | Sukses: toast + pindah/tutup; gagal: ringkasan galat di atas + fokus ke kolom pertama yang salah | Spinner langsung; transisi 150 ms `ease-out` |
+| Validasi kolom | Blur pada kolom format, submit pada semua kolom | Galat format tampil setelah blur; aturan bisnis setelah submit | Teks galat di bawah kolom + `aria-invalid` | 0–150 ms |
+| Buka/tutup dialog | Tekan tombol aksi atau Esc | Perangkap fokus; kunci gulir latar; fokus kembali ke pemicu | Lapisan latar redup; dialog/lembar bawah muncul | 200 ms `ease-out`; 0 ms bila pengguna memilih kurangi gerak |
+| Pindah tab detail pendampingan | Klik/ketuk tab | Muat konten tab di tempat | Indikator memuat halus pada panel; tab aktif bergaris bawah | 150 ms |
+| Terapkan filter | Tekan "Terapkan" di panel/lembar filter | Muat ulang daftar/dasbor dengan skeleton | Ringkasan chip filter muncul; jumlah hasil diperbarui | 150 ms |
+| Notifikasi baru | Pemeriksaan berkala 60 detik | Perbarui angka belum dibaca tanpa mengubah tata letak | Angka berubah; tidak ada bunyi/getar wajib | Segera |
+| Toast | Aksi selesai/gagal ringan | Tampil 4 detik lalu hilang; dapat ditutup | `aria-live="polite"` | 200 ms masuk, 150 ms keluar |
+| Muat halaman/komponen | Navigasi atau aksi | Skeleton untuk konten yang > 300 ms; tombol memuat langsung | Kerangka bentuk sesuai konten | 200 ms |
+
+- **Umpan balik pemuatan:** skeleton untuk kartu/daftar/dasbor; spinner pada tombol untuk aksi; tidak memakai spinner layar penuh untuk aksi cepat.
+- **Transisi halaman:** tanpa animasi slide yang berat; tautan biasa dengan indikator memuat di bilah atas.
+- **Kurangi gerak:** hormati `prefers-reduced-motion: reduce`—nonaktifkan transformasi/transisi dekoratif, pertahankan perubahan status instan.
+- **Ponsel:** gunakan atribut `inputmode`/`type` yang tepat (surel, telepon, angka); hindari gestur khusus sebagai satu-satunya cara.
+
+---
+
+## 9. Konten & Gaya Bahasa
+
+- **Suara & nada:** jelas, ramah, sopan, dan langsung. Gunakan "Anda" secara konsisten; hindari istilah teknis seperti `payload`, `endpoint`, `submit`, kode status mentah, atau "user".
+- **Label & aksi:** diawali kata kerja: "Pilih minat", "Simpan catatan", "Terbitkan rencana", "Buat rujukan", "Tandai selesai", "Unduh CSV".
+- **Peta label status (wajib konsisten di UI):**
+
+| Status internal | Label UI | Gaya lencana |
+|-----------------|----------|--------------|
+| `menunggu` (permintaan/rujukan) | "Menunggu respons" | Peringatan (ikon jam) |
+| `belum_terhubung` | "Belum terhubung" | Netral–peringatan (ikon tautan putus) |
+| `ditolak` | "Ditolak" | Bahaya (ikon silang) |
+| `aktif` | "Aktif" | Sukses (ikon titik/centang) |
+| `dibatalkan` | "Dibatalkan" | Netral (ikon silang) |
+| `selesai` | "Selesai" | Sukses (ikon centang) |
+| `diakhiri` | "Diakhiri" | Netral (ikon bendera) |
+| `draf` | "Draf" | Netral (ikon pensil) |
+| `terbuka` | "Terbuka" | Netral |
+| `tercapai` | "Tercapai" | Sukses |
+| `tidak_tercapai` | "Belum tercapai" | Bahaya |
+| `diterima` (rujukan) | "Diterima" | Info/sukses (ikon centang) |
+
+- **Pesan kesalahan:** sebutkan apa yang terjadi + cara memperbaiki. Contoh:
+  - "Batas 3 minat sudah tercapai. Hapus salah satu minat untuk memilih yang lain."
+  - "Fasilitator yang dipilih sudah penuh. Pilih Fasilitator lain atau gunakan rekomendasi sistem."
+  - "Data sudah berubah. Muat ulang halaman lalu coba lagi."
+  - "Asesmen akhir belum dikirim. Menutup tinjauan akan membuat asesmen akhir tidak dapat diisi." (dialog konfirmasi)
+- **Keadaan kosong:** satu kalimat + satu aksi. Contoh: "Belum ada permintaan baru. Permintaan Kader akan muncul di sini."; "Belum ada minat aktif. Hubungi Admin Perkaderan."; "Semester aktif belum diatur." (tombol "Atur semester" untuk Admin).
+- **Penghitung karakter:** tampil untuk area teks (motivasi 300, tujuan 200, catatan sesi 3000, catatan pendampingan/hasil 1000, refleksi 500); peringatan saat mencapai batas.
+- **Format tanggal & angka:** `18 Des 2026`, waktu `14:30 WIB`; di ponsel gunakan waktu relatif ("2 jam lalu") dengan tanggal lengkap di tooltip/teks sekunder; angka ribuan `1.000`; persentase satu desimal bila perlu.
+- **Lokalisasi:** Bahasa Indonesia saja; arah kiri-ke-kanan; tidak ada konten berbahasa Inggris yang terlihat pengguna (kecuali nama merek seperti WhatsApp/Cloudflare bila disebut).
+
+---
+
+## 10. Aksesibilitas
+
+- **Target standar:** WCAG 2.1 AA.
+- **Papan ketik:** semua kontrol dapat dijangkau dengan Tab dalam urutan logis; tautan "Lewati ke konten utama" di awal halaman; dialog/lembar bawah memerangkap fokus dan dapat ditutup dengan Esc saat tidak sedang memproses; tidak ada perangkap fokus.
+- **Fokus:** cincin fokus 2 px `--color-focus` dengan celah putih 2 px, terlihat di latar terang maupun tombol marun; jangan menghapus `outline` tanpa pengganti.
+- **Pembaca layar:** landmark `header`, `nav`, `main`; setiap kolom formulir memiliki `<label>` yang terhubung; galat dihubungkan dengan `aria-describedby`; ringkasan galat memakai `role="alert"`; toast memakai `aria-live="polite"`; tombol ikon saja memiliki `aria-label`; tab mengikuti pola ARIA; dialog memakai `role="dialog"` + `aria-modal="true"`; judul halaman deskriptif.
+- **Tidak bergantung warna:** status/lencana selalu memuat teks dan ikon; tanda peringatan memuat kalimat; tautan dibedakan dengan garis bawah.
+- **Target sentuh:** minimal 44×44 px dengan jarak minimal 8 px antartarget; bilah bawah menghormati `env(safe-area-inset-bottom)`.
+- **Formulir:** penanda wajib berupa teks; atribut `autocomplete` yang tepat (`name`, `email`, `tel`, `current-password`, `new-password`); `inputmode` sesuai; pesan galat tidak hanya berwarna merah; nilai tidak hilang saat validasi gagal.
+- **Gerak:** hormati `prefers-reduced-motion`; tidak ada kilatan/animasi berulang.
+- **Kontras & zoom:** teks 4,5:1; komponen 3:1; tata letak tetap dapat digunakan pada zoom 200% (reflow tanpa gulir horizontal untuk alur utama).
+- **Pengujian:** navigasi papan ketik saja, NVDA/TalkBack/VoiceOver, pemeriksaan kontras, Lighthouse aksesibilitas, uji 360 px dan 200% zoom.
+
+---
+
+## 11. Responsif & Platform
+
+| Breakpoint | Lebar | Tata Letak | Catatan |
+|------------|-------|------------|---------|
+| Ponsel | 360–767 px | 1 kolom; bilah atas + bilah bawah 4 item; sidebar tersembunyi; tombol aksi lengket di bawah | Margin 16 px; dialog menjadi lembar bawah; tabel Admin menjadi kartu; filter di lembar bawah |
+| Tablet | 768–1023 px | Rel kiri ikon 72 px; konten 1–2 kolom; bilah atas | Margin 24 px; dialog tengah; dua kartu bersisian bila relevan |
+| Desktop | ≥ 1024 px | Sidebar 248 px; bilah atas 64 px; konten maks. 1180 px; 12 kolom | Margin 32 px; tabel data penuh; filter sebaris; dialog tengah |
+
+- **Platform:** web modern; Chrome/Edge/Firefox/Safari dua versi terbaru; Android 10+ dan iOS 15+; lebar minimum 360 px; tidak ada mode luring.
+- **Prioritas konten saat ruang menyempit:** langkah berikutnya/aksi utama selalu tampil lebih dulu; metadata sekunder (tanggal dibuat, ID) masuk ke detail atau teks kecil; tombol sekunder masuk menu "Lainnya".
+- **Perbedaan platform:** tidak ada gestur khusus platform; tombol kembali peramban mempertahankan filter di URL; keyboard fisik didukung di tablet/desktop.
+- **Kinerja visual:** gambar dekoratif minimal; tidak ada foto berat; ikon SVG inline; font lokal subset; skeleton mencegah pergeseran tata letak.
+
+---
+
+## 12. Aset & Serah Terima
+
+- **Sumber desain:** dokumen ini beserta komponen Blade/Livewire; belum ada berkas Figma. Bila nanti dibuat prototipe, tautannya ditambahkan di bagian ini.
+- **Ekspor token:** token warna, spasi, radius, dan tipografi ditulis sebagai variabel CSS di `resources/css/app.css` dan tema Tailwind; nama token sama dengan tabel Bagian 6.
+- **Aset merek (logo IMM Uinsa):** berkas yang diberikan adalah `public/images/logo-imm-uinsa.png` — PNG RGBA 250×125 px (rasio 2:1), sekitar 67% area transparan, wordmark putih, crest berwarna hijau/kuning/merah, profil ICC Google tertanam.
+  - **Penempatan:** hanya di permukaan marun (`--color-primary` `#7A1F2B` atau lebih gelap): sidebar desktop, panel masuk, bilah atas ponsel/landing, dan halaman galat. Lebar tampilan yang disarankan 120–180 px (tinggi 60–90 px). **Jangan menempatkan logo ini di latar putih** karena wordmark putih transparan akan hilang; untuk latar putih gunakan varian marun atau wordmark teks "Sistem Perkaderan Digital IMM Uinsa Surabaya" dengan warna teks/marun.
+  - **Rasio & ruang kosong:** jangan regangkan; pertahankan rasio 2:1; ruang kosong di sekeliling logo minimal 0,5× tinggi logo. Di latar marun tidak perlu kotak putih di belakang logo.
+  - **Warna crest:** biarkan warna resmi crest apa adanya (hijau/kuning/merah) dan jangan diubah menjadi marun tanpa izin; karena ukurannya kecil, crest tidak mendominasi palet. Untuk tampilan dua warna yang ketat, minta versi monokrom resmi IMM Uinsa.
+  - **Aset lanjutan yang diperlukan sebelum rilis:** (1) varian wordmark marun untuk latar putih, (2) berkas SVG atau PNG resolusi tinggi minimal 750×375 px agar tajam di layar Retina (berkas 250×125 px saat ini hanya cukup untuk tampilan ±83 px pada kerapatan 3×), (3) crest-only/monogram persegi untuk favicon (32×32, 180×180, 512×512) dan rel ikon tablet, (4) hapus metadata ICC/APP1 yang tidak perlu sebelum dipublikasikan.
+  - **Wordmark teks:** "Sistem Perkaderan Digital IMM Uinsa Surabaya" dipakai sebagai pengganti sementara di latar putih sampai varian marun tersedia. Tidak memakai aset berlisensi tidak jelas.
+- **Ikon:** Lucide (ISC) sebagai SVG inline; tanpa CDN eksternal.
+- **Font:** Plus Jakarta Sans (lisensi SIL Open Font License) di-host sendiri, subset latin, format WOFF2, `font-display: swap`.
+- **Gambar/ilustrasi:** tidak wajib; keadaan kosong memakai ikon garis dan teks. Pola geometris halus boleh dipakai di halaman masuk sebagai latar dekoratif dengan kontras rendah dan tanpa mengganggu teks.
+- **Peninjauan & persetujuan:** Pemilik Produk/Bidang Perkaderan meninjau layar saat implementasi; umpan balik dicatat di pelacak masalah; kesesuaian akhir dicek terhadap daftar aksesibilitas dan FSD.
+
+---
+
+## 13. Keputusan & Pertanyaan Kunci
+
+### Keputusan Desain
+
+| ID | Keputusan | Alternatif yang Dipertimbangkan | Alasan |
+|----|-----------|----------------------------------|--------|
+| DD-001 | Palet utama merah marun (`#7A1F2B`) + putih dengan aksen marun muda; warna semantik terbatas untuk status; hanya mode terang pada MVP | Hijau–emas; biru–abu netral; mode gelap | Sesuai arahan Pemilik Produk; tombol putih di atas marun memiliki kontras 10,2:1; mode terang menyederhanakan cakupan |
+| DD-002 | Bilah bawah 4 item di ponsel; sidebar di desktop | Menu hamburger di semua ukuran | Navigasi utama terjangkau satu tangan; Admin memakai "Lainnya" untuk menu sekunder |
+| DD-003 | Lencana rumpun berwarna + label teks di setiap kartu minat | Warna saja; tanpa pengelompokan | Rumpun berbeda mudah dipindai tanpa mengorbankan aksesibilitas warna |
+| DD-004 | Kontak Mentor tidak pernah dirender untuk Kader; hanya Fasilitator/Admin yang melihat | Menyembunyikan dengan CSS; menampilkan setelah rujukan diterima | Menegakkan aturan privasi di server dan UI; mengurangi risiko kebocoran |
+| DD-005 | Formulir panjang dipecah per bagian/kartu; orientasi minat bertahap per minat | Satu formulir panjang | Mengurangi beban kognitif di ponsel; pengguna dapat menyelesaikan satu minat demi satu |
+| DD-006 | Label status selalu teks + ikon; peta label baku di Bagian 9 | Hanya warna/label kode internal | Konsisten dan dapat dipahami pembaca layar |
+| DD-007 | Tabel Admin berubah menjadi kartu di ponsel | Gulir horizontal | Alur utama Admin tetap dapat dipakai di ponsel tanpa menggeser tabel lebar |
+| DD-008 | Dokumen ini + komponen Blade/Livewire sebagai sumber desain; tanpa Figma dulu | Menunggu berkas Figma | Hemat waktu dan biaya; token dan komponen langsung dipakai saat implementasi |
+| DD-009 | Logo putih IMM Uinsa hanya ditempatkan di permukaan marun; kerangka aplikasi (sidebar, rel tablet, bilah atas, panel masuk) dibuat marun | Menempatkan logo putih di latar putih; membuat ulang crest | Wordmark putih transparan tidak terbaca di latar putih; latar marun membuat logo resmi terbaca sekaligus memperkuat palet marun–putih |
+
+### Pertanyaan Terbuka
+- [ ] Menyediakan varian logo marun untuk latar putih (atau crest-only) dan berkas SVG/resolusi tinggi; sampai tersedia, logo putih hanya dipakai di permukaan marun dan latar putih memakai wordmark teks. — Penanggung jawab: Pengurus IMM Uinsa Surabaya / Pemohon, sebelum implementasi UI
+
+---
+
+## 14. Ketertelusuran
+
+| Kebutuhan PRD | Bagian / Layar / Keputusan Desain | Referensi FSD |
+|---------------|-----------------------------------|---------------|
+| PR-001 | S-002, S-003, DD-002, DD-005 | FS-001 |
+| PR-002 | S-007, S-008, S-014, komponen dialog alasan & lencana status | FS-002 |
+| PR-003 | S-005, S-008, S-009, DD-005 | FS-003 |
+| PR-004 | S-005, S-008, S-010 | FS-004 |
+| PR-005 | S-005, S-011, S-012, DD-004, DD-006 | FS-005 |
+| PR-006 | S-006, S-008, S-011, S-012, komponen stepper | FS-006 |
+| PR-007 | S-015, S-016, S-017, komponen tabel/kartu Admin | FS-007 |
+| PR-008 | S-004, S-007, S-013, S-018, DD-007 | FS-008 |
+| PR-009 | S-018, komponen lonceng notifikasi, toast, DD-006 | FS-009 |
+| PR-010 | S-020 | FS-010 |
+| PR-011 | Belum dirancang pada MVP | FS-011 |
+
+---
+
+## Lampiran
+
+### Referensi
+- [Dokumen Kebutuhan Produk (PRD)](./PRD.md) v0.5
+- [Dokumen Kebutuhan Bisnis (BRD)](./BRD.md) v0.4
+- [Dokumen Spesifikasi Fungsional (FSD)](./FSD.md) v0.1
+- [Dokumen Spesifikasi Teknis (TSD)](./TSD.md) v0.2
+
+### Glosarium
+- **Token desain:** nilai warna/spasi/tipografi yang dipakai ulang di seluruh antarmuka, ditulis sebagai variabel CSS/tema.
+- **Lembar bawah:** panel yang muncul dari bawah layar ponsel untuk dialog, filter, atau aksi.
+- **Skeleton:** kerangka muat yang mengikuti bentuk konten akhir.
+- **Cincin fokus:** garis penanda fokus papan ketik pada elemen interaktif.
+- **Lencana:** label kecil berbentuk pil untuk status atau rumpun.
+
+### Riwayat Perubahan
+| Tanggal | Versi | Perubahan | Penulis |
+|---------|-------|-----------|---------|
+| 18 Des 2026 | 0.1 | Draf awal desain: prinsip, arsitektur informasi, 20 layar, token warna/tipografi, komponen, interaksi, konten, aksesibilitas, responsif, keputusan, ketertelusuran | Pemilik Produk |
+| 18 Des 2026 | 0.2 | Palet utama diubah menjadi merah marun (#7A1F2B) dan putih; token accent/fokus/peringatan/sukses disesuaikan; lencana rumpun Pengabdi Persyarikatan dan keputusan desain DD-001 diperbarui | Pemilik Produk |
+| 18 Des 2026 | 0.3 | Logo IMM Uinsa ditetapkan sebagai aset acuan; aturan penempatan logo putih di permukaan marun, kebutuhan varian marun/SVG/favicon, kerangka aplikasi marun, dan DD-009 ditambahkan | Pemilik Produk |
