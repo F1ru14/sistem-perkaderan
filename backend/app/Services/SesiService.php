@@ -40,12 +40,11 @@ class SesiService
                 'tanggal_sesi_berikutnya' => $data['tanggal_sesi_berikutnya'] ?? null,
             ]);
 
-            $p->load('minat');
             $this->notifikasi->kirim(
                 $p->kader_id,
                 'sesi_baru',
                 'Catatan sesi baru',
-                "Fasilitator mencatat sesi pendampingan minat {$p->minat->nama}.",
+                'Fasilitator mencatat sesi pendampingan baru.',
                 'pendampingan',
                 $p->id,
                 "sesi_baru:{$sesi->id}",
@@ -95,10 +94,10 @@ class SesiService
             $s = CatatanSesi::whereKey($sesi->id)->lockForUpdate()->firstOrFail();
             $s->load('pendampingan');
             if ($s->pendampingan->kader_id !== $kader->id) {
-                abort(403);
+                abort(403, 'Anda tidak berwenang mengakses halaman ini.');
             }
             if ($s->pendampingan->status !== 'aktif') {
-                throw new StateConflictException('Pendampingan telah selesai/diakhiri. Data hanya dapat dibaca.');
+                throw new StateConflictException('Pendampingan telah diakhiri. Data hanya dapat dibaca.');
             }
 
             return RefleksiSesi::updateOrCreate(

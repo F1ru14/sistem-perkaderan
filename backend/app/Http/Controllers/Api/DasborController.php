@@ -29,43 +29,84 @@ class DasborController extends Controller
         $user = $request->user();
 
         if ($user->role === 'kader') {
-            $pendampingan = Pendampingan::with(['minat', 'fasilitator', 'rencana.tujuan', 'asesmen', 'catatanSesi.refleksi', 'rujukan.mentor'])
+            $relasi = [
+                'kader.kaderProfile', 'fasilitator', 'kaderMinat.minat', 'penugasan',
+                'siklusMinat.kader', 'siklusMinat.kaderMinat', 'siklusMinat.minat.kompetensi',
+                'siklusMinat.asesmen.skor.kompetensi', 'siklusMinat.rujukan.mentor.mentorProfile',
+                'siklusMinat.rujukan.catatanPertemuan', 'siklusMinat.rujukan.riwayat', 'siklusMinat.rujukan.refleksi',
+            ];
+            $daftar = Pendampingan::with($relasi)
                 ->where('kader_id', $user->id)
                 ->orderByDesc('created_at')
-                ->get()
-                ->map(function (Pendampingan $p) {
-                    $res = (new PendampinganResource($p))->resolve();
-                    [$langkah] = $this->dasbor->langkahBerikutnya($p);
+                ->get();
 
-                    return array_merge($res, ['langkah_berikutnya' => $langkah]);
-                })->values()->all();
+            $hasil = $daftar->map(function (Pendampingan $p) {
+                $progres = [
+                    'total' => $p->penugasan->count(),
+                    'diterima' => $p->penugasan->where('status', 'diterima')->count(),
+                    'dikumpulkan' => $p->penugasan->where('status', 'dikumpulkan')->count(),
+                    'revisi' => $p->penugasan->where('status', 'revisi')->count(),
+                    'diberikan' => $p->penugasan->where('status', 'diberikan')->count(),
+                ];
+                $siap = (bool) $p->kader?->kaderProfile?->siap_rujukan;
+                $langkahMap = [];
+                $langkahUtama = '';
+                foreach ($p->siklusMinat as $s) {
+                    [$langkah] = $this->dasbor->langkahBerikutnya($p, $s, $progres, $siap);
+                    $langkahMap[$s->id] = $langkah;
+                    if ($langkahUtama === '' && $s->status === 'aktif') {
+                        $langkahUtama = $langkah;
+                    }
+                }
+                if ($langkahUtama === '' && $p->siklusMinat->isNotEmpty()) {
+                    $langkahUtama = $langkahMap[$p->siklusMinat->first()->id] ?? '';
+                }
+                if ($langkahUtama === '') {
+                    $langkahUtama = match ($p->status) {
+                        'menunggu' => 'Menunggu respons Fasilitator',
+                        'belum_terhubung' => 'Admin sedang menugaskan Fasilitator',
+                        'ditolak' => 'Permintaan ditolak. Ajukan permintaan baru ke Fasilitator lain.',
+                        'dibatalkan' => 'Permintaan dibatalkan. Kamu dapat mengajukan permintaan baru.',
+                        'diakhiri' => 'Pendampingan telah diakhiri.',
+                        default => '',
+                    };
+                }
+
+                return (new PendampinganResource($p, 'kader', ['langkah_map' => $langkahMap, 'langkah_berikutnya' => $langkahUtama]))->resolve();
+            })->values()->all();
 
             return response()->json(['data' => [
                 'peran' => 'kader',
-                'pendampingan' => $pendampingan,
+                'onboarding_selesai' => true,
+                'pendampingan' => $hasil,
                 'ada_minat_aktif' => Minat::where('status', 'aktif')->exists(),
             ]]);
         }
 
         if ($user->role === 'fasilitator') {
-            $permintaan = Pendampingan::with(['minat', 'kader', 'fasilitator', 'rencana.tujuan', 'asesmen', 'rujukan.mentor'])
+            $relasiDasar = [
+                'kader.kaderProfile', 'fasilitator', 'kaderMinat.minat', 'penugasan',
+                'siklusMinat.kader', 'siklusMinat.kaderMinat', 'siklusMinat.minat.kompetensi',
+                'siklusMinat.asesmen.skor.kompetensi', 'siklusMinat.rujukan.mentor.mentorProfile',
+                'siklusMinat.rujukan.catatanPertemuan', 'siklusMinat.rujukan.riwayat', 'siklusMinat.rujukan.refleksi',
+            ];
+            $permintaan = Pendampingan::with($relasiDasar)
                 ->where('fasilitator_id', $user->id)
                 ->where('status', 'menunggu')
                 ->orderBy('created_at')
                 ->get()
-                ->map(fn ($p) => (new PendampinganResource($p))->resolve())->values()->all();
+                ->map(fn ($p) => (new PendampinganResource($p, 'fasilitator'))->resolve())->values()->all();
 
-            $binaan = Pendampingan::with(['minat', 'kader', 'fasilitator', 'rencana.tujuan', 'asesmen', 'catatanSesi', 'rujukan.mentor'])
+            $binaanModel = Pendampingan::with(array_merge($relasiDasar, ['catatanSesi']))
                 ->where('fasilitator_id', $user->id)
                 ->where('status', 'aktif')
                 ->orderBy('created_at')
-                ->get()
-                ->map(function (Pendampingan $p) {
-                    $res = (new PendampinganResource($p))->resolve();
-                    $res['tanda'] = $this->dasbor->tandaPendampingan($p);
+                ->get();
+            $binaan = $binaanModel->map(function (Pendampingan $p) {
+                $tanda = $this->dasbor->tandaPendampingan($p, $p->penugasan, $p->siklusMinat);
 
-                    return $res;
-                })->values()->all();
+                return (new PendampinganResource($p, 'fasilitator', ['tanda' => $tanda]))->resolve();
+            })->values()->all();
 
             return response()->json(['data' => [
                 'peran' => 'fasilitator',
@@ -77,10 +118,10 @@ class DasborController extends Controller
         }
 
         if ($user->role === 'mentor') {
-            $rujukan = RujukanMentor::with(['pendampingan.minat', 'pendampingan.kader', 'mentor', 'tujuan', 'riwayat', 'refleksi'])
-                ->where('mentor_id', $user->id)
-                ->orderByDesc('created_at')
-                ->get()
+            $rujukan = RujukanMentor::with([
+                'siklusMinat.kader', 'siklusMinat.minat', 'siklusMinat.kaderMinat',
+                'siklusMinat.pendampingan', 'mentor', 'catatanPertemuan', 'riwayat', 'refleksi',
+            ])->where('mentor_id', $user->id)->orderByDesc('created_at')->get()
                 ->map(fn ($r) => (new RujukanResource($r, 'mentor'))->resolve());
 
             return response()->json(['data' => [
@@ -122,23 +163,36 @@ class DasborController extends Controller
                 'rujukan_total' => $data['rujukan_total'],
             ],
             'ambang' => [
-                'permintaan_menunggu' => $data['ambang']['permintaan_menunggu']->map(fn ($p) => (new PendampinganResource($p))->resolve())->values()->all(),
-                'permintaan_belum_terhubung' => $data['ambang']['permintaan_belum_terhubung']->map(fn ($p) => (new PendampinganResource($p))->resolve())->values()->all(),
-                'rencana_draf' => $data['ambang']['rencana_draf']->map(fn ($p) => (new PendampinganResource($p))->resolve())->values()->all(),
-                'tanpa_sesi' => $data['ambang']['tanpa_sesi']->map(fn ($p) => (new PendampinganResource($p))->resolve())->values()->all(),
-                'asesmen_awal_terlambat' => $data['ambang']['asesmen_awal_terlambat']->map(fn ($p) => (new PendampinganResource($p))->resolve())->values()->all(),
-                'asesmen_akhir_terlambat' => $data['ambang']['asesmen_akhir_terlambat']->map(fn ($p) => (new PendampinganResource($p))->resolve())->values()->all(),
-                'rujukan_menunggu' => $data['ambang']['rujukan_menunggu']->map(fn ($r) => [
-                    'id' => $r->id,
-                    'status' => $r->status,
-                    'kader' => $r->pendampingan?->kader ? ['id' => $r->pendampingan->kader->id, 'nama' => $r->pendampingan->kader->name] : null,
-                    'minat' => $r->pendampingan?->minat ? ['id' => $r->pendampingan->minat->id, 'nama' => $r->pendampingan->minat->nama] : null,
-                    'mentor' => $r->mentor ? ['id' => $r->mentor->id, 'nama' => $r->mentor->name] : null,
-                    'created_at' => $r->created_at?->toIso8601String(),
+                'permintaan_menunggu' => $data['ambang']['permintaan_menunggu']->map(fn ($p) => (new PendampinganResource($p, 'admin'))->resolve())->values()->all(),
+                'permintaan_belum_terhubung' => $data['ambang']['permintaan_belum_terhubung']->map(fn ($p) => (new PendampinganResource($p, 'admin'))->resolve())->values()->all(),
+                'penugasan_belum_lengkap' => $data['ambang']['penugasan_belum_lengkap']->map(fn ($p) => (new PendampinganResource($p, 'admin'))->resolve())->values()->all(),
+                'penugasan_lewat_tenggat' => $data['ambang']['penugasan_lewat_tenggat']->map(fn ($t) => [
+                    'id' => $t->id,
+                    'pendampingan_id' => $t->pendampingan_id,
+                    'judul' => $t->judul,
+                    'status' => $t->status,
+                    'tenggat' => $t->tenggat?->toDateString(),
+                    'kader' => $t->pendampingan?->kader ? ['id' => $t->pendampingan->kader->id, 'nama' => $t->pendampingan->kader->name] : null,
+                    'minat' => $t->pendampingan?->kaderMinat->pluck('minat.nama')->filter()->join(', '),
                 ])->values()->all(),
+                'penugasan_dikumpulkan' => $data['ambang']['penugasan_dikumpulkan']->map(fn ($t) => [
+                    'id' => $t->id,
+                    'pendampingan_id' => $t->pendampingan_id,
+                    'judul' => $t->judul,
+                    'status' => $t->status,
+                    'tenggat' => $t->tenggat?->toDateString(),
+                    'kader' => $t->pendampingan?->kader ? ['id' => $t->pendampingan->kader->id, 'nama' => $t->pendampingan->kader->name] : null,
+                    'minat' => $t->pendampingan?->kaderMinat->pluck('minat.nama')->filter()->join(', '),
+                ])->values()->all(),
+                'tanpa_sesi' => $data['ambang']['tanpa_sesi']->map(fn ($p) => (new PendampinganResource($p, 'admin'))->resolve())->values()->all(),
+                'asesmen_awal_terlambat' => $data['ambang']['asesmen_awal_terlambat']->map(fn ($s) => $this->ringkasSiklusAmbang($s))->values()->all(),
+                'asesmen_akhir_terlambat' => $data['ambang']['asesmen_akhir_terlambat']->map(fn ($s) => $this->ringkasSiklusAmbang($s))->values()->all(),
+                'rujukan_menunggu' => $data['ambang']['rujukan_menunggu']->map(fn ($r) => $this->ringkasRujukanAmbang($r))->values()->all(),
+                'rujukan_selesai_belum_refleksi' => $data['ambang']['rujukan_selesai_belum_refleksi']->map(fn ($r) => $this->ringkasRujukanAmbang($r))->values()->all(),
                 'akun_dorman' => $data['ambang']['akun_dorman']->map(fn ($u) => [
                     'id' => $u->id,
                     'name' => $u->name,
+                    'username' => $u->username,
                     'email' => $u->email,
                     'role' => $u->role,
                     'status' => $u->status,
@@ -163,12 +217,40 @@ class DasborController extends Controller
             'bulan' => $data['bulan'],
             'indikator' => $this->indikator($data),
             'sumber' => [
-                ['jenis' => 'pendampingan', 'judul' => 'Pendampingan pada periode', 'jumlah' => $data['pendampingan_total']],
+                ['jenis' => 'pendampingan', 'judul' => 'Pendampingan dibuat pada periode', 'jumlah' => $data['pendampingan_total']],
                 ['jenis' => 'rujukan', 'judul' => 'Rujukan Mentor pada periode', 'jumlah' => $data['rujukan_total']],
                 ['jenis' => 'kader_aktif', 'judul' => 'Kader aktif', 'jumlah' => $data['kader_aktif']],
                 ['jenis' => 'kader_terdaftar', 'judul' => 'Kader terdaftar', 'jumlah' => $data['kader_terdaftar']],
             ],
         ]]);
+    }
+
+    private function ringkasSiklusAmbang($s): array
+    {
+        return [
+            'id' => $s->id,
+            'pendampingan_id' => $s->pendampingan_id,
+            'status' => $s->status,
+            'kader' => $s->kader ? ['id' => $s->kader->id, 'nama' => $s->kader->name] : null,
+            'minat' => $s->minat ? ['id' => $s->minat->id, 'nama' => $s->minat->nama] : null,
+            'active_at' => $s->active_at?->toIso8601String(),
+            'review_opened_at' => $s->review_opened_at?->toIso8601String(),
+        ];
+    }
+
+    private function ringkasRujukanAmbang($r): array
+    {
+        $s = $r->siklusMinat;
+
+        return [
+            'id' => $r->id,
+            'status' => $r->status,
+            'pendampingan_id' => $s?->pendampingan_id,
+            'kader' => $s?->kader ? ['id' => $s->kader->id, 'nama' => $s->kader->name] : null,
+            'minat' => $s?->minat ? ['id' => $s->minat->id, 'nama' => $s->minat->nama] : null,
+            'mentor' => $r->mentor ? ['id' => $r->mentor->id, 'nama' => $r->mentor->name] : null,
+            'created_at' => $r->created_at?->toIso8601String(),
+        ];
     }
 
     /** @return array<int, array<string, mixed>> */
@@ -185,7 +267,7 @@ class DasborController extends Controller
         ];
 
         return [
-            $buat('BO-001', 'Rencana disetujui ≤14 hari', $bo['bo001']),
+            $buat('BO-001', '3 penugasan ditetapkan ≤14 hari', $bo['bo001']),
             $buat('BO-002', 'Permintaan diterima ≤7 hari', $bo['bo002']),
             $buat('BO-003', 'Pendampingan dengan ≥2 sesi per bulan', $bo['bo003']),
             $buat('BO-004', 'Kader meningkat ≥1 poin', $bo['bo004']),

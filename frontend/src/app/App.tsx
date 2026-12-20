@@ -1,15 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { lazy, Suspense, useLayoutEffect, useRef } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Layout } from '../components/Layout';
 import { Loading } from '../components/Loading';
 import { RequireAuth, RequireRole } from '../components/RouteGuards';
 import { AuthProvider, useAuth } from '../features/auth/AuthContext';
+import { refreshScrollTriggers, scrollToTop } from '../lib/motion';
 import LandingPage from '../pages/LandingPage';
 import LoginPage from '../pages/LoginPage';
 import RegisterPage from '../pages/RegisterPage';
 
 const ChangePasswordPage = lazy(() => import('../pages/ChangePasswordPage'));
+const LengkapiBiodataPage = lazy(() => import('../pages/LengkapiBiodataPage'));
 const DashboardPage = lazy(() => import('../pages/DashboardPage'));
 const OnboardingPage = lazy(() => import('../pages/OnboardingPage'));
 const PendampinganListPage = lazy(() => import('../pages/PendampinganListPage'));
@@ -30,8 +32,24 @@ function HomeRoute() {
     const { user, loading } = useAuth();
     if (loading) return <Loading teks="Memeriksa sesi…" />;
     if (user?.must_change_password) return <Navigate to="/ganti-kata-sandi" replace />;
+    if (user?.role === 'kader' && !user.profil) return <Navigate to="/lengkapi-biodata" replace />;
+    if (user?.role === 'kader' && !user.onboarding_selesai) return <Navigate to="/onboarding" replace />;
     if (user) return <Navigate to="/dasbor" replace />;
     return <LandingPage />;
+}
+
+function RouteScrollReset() {
+    const { pathname } = useLocation();
+    const prevPath = useRef(pathname);
+
+    useLayoutEffect(() => {
+        if (prevPath.current === pathname) return;
+        prevPath.current = pathname;
+        scrollToTop();
+        refreshScrollTriggers();
+    }, [pathname]);
+
+    return null;
 }
 
 function AppRoutes() {
@@ -44,10 +62,12 @@ function AppRoutes() {
                 <Route path="/ganti-kata-sandi" element={<RequireAuth><ChangePasswordPage /></RequireAuth>} />
                 <Route element={<RequireAuth><Layout /></RequireAuth>}>
                     <Route path="/dasbor" element={<DashboardPage />} />
-                    <Route path="/onboarding/minat" element={<RequireRole roles={['kader']}><OnboardingPage /></RequireRole>} />
+                    <Route path="/lengkapi-biodata" element={<RequireRole roles={['kader']}><LengkapiBiodataPage /></RequireRole>} />
+                    <Route path="/onboarding" element={<RequireRole roles={['kader']}><OnboardingPage /></RequireRole>} />
+                    <Route path="/onboarding/minat" element={<Navigate to="/onboarding" replace />} />
                     <Route path="/pendampingan" element={<RequireRole roles={['kader', 'fasilitator', 'admin']}><PendampinganListPage /></RequireRole>} />
                     <Route path="/pendampingan/:id" element={<RequireRole roles={['kader', 'fasilitator', 'admin']}><PendampinganDetailPage /></RequireRole>} />
-                    <Route path="/pendampingan/:id/asesmen/:jenis" element={<RequireRole roles={['kader', 'fasilitator', 'admin']}><AsesmenPage /></RequireRole>} />
+                    <Route path="/pendampingan/:id/asesmen/:siklusId/:jenis" element={<RequireRole roles={['kader', 'fasilitator', 'admin']}><AsesmenPage /></RequireRole>} />
                     <Route path="/rujukan" element={<RequireRole roles={['mentor']}><RujukanListPage /></RequireRole>} />
                     <Route path="/rujukan/:id" element={<RequireRole roles={['kader', 'fasilitator', 'mentor', 'admin']}><RujukanDetailPage /></RequireRole>} />
                     <Route path="/notifikasi" element={<NotifikasiPage />} />
@@ -81,6 +101,7 @@ export default function App() {
         <QueryClientProvider client={queryClient}>
             <AuthProvider>
                 <BrowserRouter>
+                    <RouteScrollReset />
                     <AppRoutes />
                 </BrowserRouter>
             </AuthProvider>

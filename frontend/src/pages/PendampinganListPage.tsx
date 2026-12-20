@@ -25,14 +25,14 @@ export default function PendampinganListPage() {
         <div className="space-y-4">
             <PageHeader
                 judul={user?.role === 'fasilitator' ? 'Kader Binaan & Riwayat' : 'Pendampingan Saya'}
-                teks="Semua permintaan dan siklus pendampingan Anda."
-                aksi={user?.role === 'kader' ? <Link to="/onboarding/minat" className="btn btn-primary">Pilih minat</Link> : undefined}
+                teks="Semua permintaan dan pendampingan Anda."
+                aksi={user?.role === 'kader' ? <Link to="/onboarding" className="btn btn-primary">Orientasi minat</Link> : undefined}
             />
             <div className="card">
                 <label htmlFor="status-filter" className="label">Filter status</label>
                 <select id="status-filter" className="input max-w-xs" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
                     <option value="">Semua status</option>
-                    {['menunggu', 'belum_terhubung', 'ditolak', 'aktif', 'dibatalkan', 'selesai', 'diakhiri'].map((s) => (
+                    {['menunggu', 'belum_terhubung', 'ditolak', 'aktif', 'dibatalkan', 'diakhiri'].map((s) => (
                         <option key={s} value={s}>{s}</option>
                     ))}
                 </select>
@@ -46,8 +46,12 @@ export default function PendampinganListPage() {
                             <div key={p.id} className="card card-sm flex flex-wrap items-start justify-between gap-3">
                                 <div>
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <span className="font-semibold">{p.minat.nama}</span>
-                                        <RumpunBadge rumpun={p.minat.rumpun} />
+                                        {p.kader_minat.map((km) => (
+                                            <span key={km.id} className="inline-flex flex-wrap items-center gap-1 text-sm">
+                                                <span className="font-semibold">{km.minat?.nama}</span>
+                                                {km.minat && <RumpunBadge rumpun={km.minat.rumpun} />}
+                                            </span>
+                                        ))}
                                         <StatusBadge status={p.status} />
                                     </div>
                                     <p className="muted mt-1">

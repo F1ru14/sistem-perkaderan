@@ -50,7 +50,7 @@ export default function AdminFasilitatorMentorSemesterPage() {
 
     return (
         <div className="space-y-5">
-            <PageHeader judul="Fasilitator, Mentor, & Semester" teks="Atur cakupan/kapasitas Fasilitator, profil Mentor, dan konfigurasi semester." />
+            <PageHeader judul="Fasilitator, Mentor, & Semester" teks="Atur kapasitas Kader aktif Fasilitator, profil Mentor, dan konfigurasi semester." />
             {pesan && <Alert variant="success">{pesan}</Alert>}
             {error && <Alert variant="danger">{error}</Alert>}
             <ErrorList errors={errors} />
@@ -67,8 +67,8 @@ export default function AdminFasilitatorMentorSemesterPage() {
                         <div key={u.id} className="card space-y-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div>
-                                    <p className="font-semibold">{u.name} <span className="muted">({u.email})</span></p>
-                                    <p className="muted">Kapasitas: {u.profil?.kapasitas ?? '-'}</p>
+                                    <p className="font-semibold">{u.name} <span className="muted">(@{u.username})</span></p>
+                                    <p className="muted">Kapasitas: {u.profil?.kapasitas ?? '-'} · Beban Kader aktif: {u.profil?.beban_aktif ?? 0}</p>
                                 </div>
                                 <StatusBadge status={u.status} />
                             </div>
@@ -77,36 +77,17 @@ export default function AdminFasilitatorMentorSemesterPage() {
                                 onSubmit={(e) => {
                                     e.preventDefault();
                                     const fd = new FormData(e.currentTarget);
-                                    aksi.mutate({
-                                        url: `/admin/fasilitator/${u.id}`,
-                                        body: {
-                                            kapasitas: Number(fd.get('kapasitas')),
-                                            cakupan_minat: fd.getAll('cakupan_minat'),
-                                        },
-                                    });
+                                    aksi.mutate({ url: `/admin/fasilitator/${u.id}`, body: { kapasitas: Number(fd.get('kapasitas')) } });
                                 }}
                             >
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                                     <div>
-                                        <label className="label" htmlFor={`kap-${u.id}`}>Kapasitas (1–999)</label>
+                                        <label className="label" htmlFor={`kap-${u.id}`}>Kapasitas Kader aktif (1–999)</label>
                                         <input id={`kap-${u.id}`} name="kapasitas" type="number" min={1} max={999} required className="input" defaultValue={u.profil?.kapasitas ?? 10} />
+                                        <p className="field-hint">Tidak boleh di bawah jumlah Kader aktif. Tidak ada cakupan minat.</p>
                                     </div>
-                                    <fieldset className="md:col-span-2">
-                                        <legend className="label">Cakupan minat (1–2 minat)</legend>
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 max-h-48 overflow-y-auto border border-[var(--color-border)] rounded-lg p-2">
-                                            {(minatList ?? []).map((m) => {
-                                                const checked = (u.profil?.minat ?? []).some((x: { id: string }) => x.id === m.id);
-                                                return (
-                                                    <label key={m.id} className="flex items-center gap-2 text-sm py-1">
-                                                        <input type="checkbox" name="cakupan_minat" value={m.id} defaultChecked={checked} className="w-4 h-4 accent-[var(--color-primary)]" />
-                                                        <span>{m.nama} {m.status !== 'aktif' && <span className="badge badge-neutral">nonaktif</span>}</span>
-                                                    </label>
-                                                );
-                                            })}
-                                        </div>
-                                    </fieldset>
                                 </div>
-                                <button type="submit" className="btn btn-primary btn-sm" disabled={aksi.isPending}>Simpan Fasilitator</button>
+                                <button type="submit" className="btn btn-primary btn-sm" disabled={aksi.isPending}>Simpan kapasitas</button>
                             </form>
                         </div>
                     ))}
@@ -119,7 +100,7 @@ export default function AdminFasilitatorMentorSemesterPage() {
                     {(mentorList?.data ?? []).map((u) => (
                         <div key={u.id} className="card space-y-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                                <p className="font-semibold">{u.name} <span className="muted">({u.email})</span></p>
+                                <p className="font-semibold">{u.name} <span className="muted">(@{u.username})</span></p>
                                 <StatusBadge status={u.status} />
                             </div>
                             <form

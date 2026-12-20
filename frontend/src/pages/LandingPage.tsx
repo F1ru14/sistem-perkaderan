@@ -1,18 +1,21 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
     ArrowUp,
+    ChevronDown,
     Compass,
     GraduationCap,
     Mail,
     MapPin,
     MessageCircle,
     Users,
+    X,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { formatTanggal } from '../lib/format';
-import { RUMPUN_PUBLIK, TOTAL_MINAT_PUBLIK } from '../lib/katalog';
+import { RUMPUN_PUBLIK, TOTAL_MINAT_PUBLIK, type MinatPublik, type RumpunPublik } from '../lib/katalog';
+import { attachSectionSnap, gsap, prefersReducedMotion, refreshScrollTriggers } from '../lib/motion';
 import type { BeritaPublik } from '../lib/types';
 
 const SITUS_IMM = 'https://www.immuinsasby.com/';
@@ -22,17 +25,19 @@ const WHATSAPP_IMM = 'https://whatsapp.com/channel/0029VanUO2dFcow2Gdxqon1h';
 const BATAS_BERITA = 4;
 
 const ALUR = [
-    { judul: 'Daftar dan lengkapi biodata', teks: 'Isi nama, email, NIM, nomor WhatsApp, dan angkatan. Akun Kader langsung aktif setelah biodata valid.' },
-    { judul: 'Pilih 1 sampai 3 minat', teks: 'Pilih minat dari 4 rumpun, tuliskan motivasi dan tujuan awal, lalu pilih Fasilitator atau biarkan sistem merekomendasikan.' },
-    { judul: 'Terhubung dengan Fasilitator', teks: 'Fasilitator menerima permintaan dan mendampingi sesuai minat serta kapasitasnya. Bila belum terhubung, Admin akan menugaskan.' },
-    { judul: 'Susun rencana dan catat sesi', teks: 'Sepakati 1 sampai 3 tujuan pengembangan, catat sesi pendampingan, dan tuliskan refleksi setelah setiap sesi.' },
-    { judul: 'Rujukan Mentor, asesmen, dan tinjauan', teks: 'Fasilitator menjembatani ke Mentor yang relevan, kader mengisi asesmen awal dan akhir, lalu siklus ditutup dengan tinjauan akhir.' },
+    { judul: 'Daftar akun Kader', teks: 'Buat username dan password. Akun Kader langsung aktif tanpa persetujuan Admin.' },
+    { judul: 'Lengkapi biodata', teks: 'Isi nama lengkap, email, NIM, nomor WhatsApp, dan angkatan sebelum masuk ke orientasi minat.' },
+    { judul: 'Pilih minat dan Fasilitator', teks: 'Pilih 1 sampai 3 minat dari 4 rumpun, tulis motivasi dan tujuan awal, lalu pilih satu Fasilitator atau tanpa preferensi.' },
+    { judul: 'Kerjakan 3 penugasan', teks: 'Satu Fasilitator mendampingi seluruh minatmu dan memberi 3 penugasan. Kirim catatan dan tautan bukti, lalu terima atau revisi.' },
+    { judul: 'Rujukan Mentor', teks: 'Setelah siap rujukan, Fasilitator membuat rujukan per siklus minat. Mentor memberi arahan melalui catatan pertemuan yang dapat kamu baca.' },
+    { judul: 'Refleksi dan rencana aksi', teks: 'Setelah rujukan selesai, tulis refleksi dan rencana aksi 1 sampai 3 langkah sebagai tindak lanjut.' },
+    { judul: 'Asesmen dan tinjauan', teks: 'Isi asesmen awal dan akhir tiap siklus, lalu Fasilitator menutup tinjauan. Siklus baru dapat dimulai tanpa mengulang 3 penugasan.' },
 ];
 
 const MANFAAT = [
     { ikon: <Compass size={22} aria-hidden="true" />, judul: 'Berbasis minat', teks: 'Kader memilih 1 sampai 3 minat dari 4 rumpun dan 20 pilihan yang relevan dengan pengembangan dirinya.' },
-    { ikon: <Users size={22} aria-hidden="true" />, judul: 'Pendampingan berkelanjutan', teks: 'Rencana pengembangan, catatan sesi, refleksi, dan asesmen diri tersusun dalam satu siklus yang dapat lintas semester.' },
-    { ikon: <GraduationCap size={22} aria-hidden="true" />, judul: 'Jembatan ke Mentor', teks: 'Fasilitator menjembatani kader kepada Mentor yang sesuai melalui rujukan yang tercatat dan menjaga privasi kontak Mentor.' },
+    { ikon: <Users size={22} aria-hidden="true" />, judul: 'Pendampingan berkelanjutan', teks: '3 penugasan, catatan sesi, refleksi, dan asesmen diri tersusun dalam siklus pendampingan yang dapat lintas semester.' },
+    { ikon: <GraduationCap size={22} aria-hidden="true" />, judul: 'Jembatan ke Mentor', teks: 'Fasilitator menjembatani kader kepada Mentor yang sesuai melalui rujukan per siklus minat dan menjaga privasi kontak Mentor.' },
 ];
 
 const NAVIGASI = [
@@ -40,6 +45,31 @@ const NAVIGASI = [
     ['minat', 'Minat'],
     ['alur', 'Alur'],
     ['berita', 'Berita'],
+    ['faq', 'FAQ'],
+];
+
+const TAB_RUMPUN = [
+    { kode: 'semua', label: `Semua (${TOTAL_MINAT_PUBLIK})` },
+    ...RUMPUN_PUBLIK.map((rumpun) => ({ kode: rumpun.kode, label: `${rumpun.label} (${rumpun.minat.length})` })),
+];
+
+const FAQ = [
+    {
+        tanya: 'Apakah Kader wajib memilih 3 minat sekaligus?',
+        jawaban: 'Tidak. Kader memilih 1 sampai 3 minat dari 4 rumpun dan 20 minat yang tersedia. Satu Fasilitator mendampingi seluruh minatmu; tidak ada batas minat per Fasilitator.',
+    },
+    {
+        tanya: 'Bagaimana jika saya belum tahu ingin memilih Fasilitator siapa?',
+        jawaban: 'Biarkan sistem merekomendasikan Fasilitator aktif dengan beban Kader aktif terendah. Jika belum ada yang memenuhi syarat, permintaan masuk antrean Admin Perkaderan untuk ditugaskan.',
+    },
+    {
+        tanya: 'Berapa lama satu siklus pendampingan berlangsung?',
+        jawaban: 'Siklus minat tidak memiliki tanggal kedaluwarsa tetap dan dapat berlangsung lintas semester. Setiap Kader mengerjakan 3 penugasan, lalu siklus ditutup melalui tinjauan akhir setelah rujukan Mentor selesai, refleksi dan rencana aksi terisi, serta asesmen awal dan akhir dikirim atau dikonfirmasi Fasilitator.',
+    },
+    {
+        tanya: 'Apakah kontak Mentor ditampilkan kepada Kader?',
+        jawaban: 'Tidak. Kontak Mentor tidak pernah ditampilkan di aplikasi untuk Kader. Setelah rujukan diterima Mentor, Fasilitator memberikan kontak tersebut kepada Kader di luar platform.',
+    },
 ];
 
 function InstagramIcon({ className }: { className?: string }) {
@@ -50,10 +80,51 @@ function InstagramIcon({ className }: { className?: string }) {
     );
 }
 
+function AngkaHitung({ nilai }: { nilai: number }) {
+    const ref = useRef<HTMLSpanElement>(null);
+    useLayoutEffect(() => {
+        const el = ref.current;
+        if (!el) return;
+        if (prefersReducedMotion()) {
+            el.textContent = String(nilai);
+            return;
+        }
+        const hitung = { value: 0 };
+        el.textContent = '0';
+        const tween = gsap.to(hitung, {
+            value: nilai,
+            duration: 1.1,
+            ease: 'power2.out',
+            snap: { value: 1 },
+            onUpdate: () => {
+                el.textContent = String(Math.round(hitung.value));
+            },
+        });
+        return () => {
+            tween.kill();
+            el.textContent = String(nilai);
+        };
+    }, [nilai]);
+    return (
+        <span ref={ref} className="inline-block tabular-nums">
+            {nilai}
+        </span>
+    );
+}
+
 export default function LandingPage() {
+    const rootRef = useRef<HTMLDivElement>(null);
+    const prevRumpun = useRef('semua');
+    const tablistRef = useRef<HTMLDivElement>(null);
+    const pemicuMinatRef = useRef<HTMLButtonElement | null>(null);
+    const dialogRef = useRef<HTMLDivElement>(null);
+    const tutupDialogRef = useRef<HTMLButtonElement>(null);
     const [bagianAktif, setBagianAktif] = useState('');
     const [rumpunAktif, setRumpunAktif] = useState('semua');
     const [tampilKeAtas, setTampilKeAtas] = useState(false);
+    const [minatDipilih, setMinatDipilih] = useState<{ rumpun: RumpunPublik; minat: MinatPublik } | null>(null);
+    const [faqTerbuka, setFaqTerbuka] = useState<number | null>(0);
+    const [indikatorTab, setIndikatorTab] = useState({ left: 0, top: 0, width: 0, height: 0 });
 
     useEffect(() => {
         let frame = 0;
@@ -99,6 +170,135 @@ export default function LandingPage() {
         };
     }, []);
 
+    useEffect(() => {
+        if (!rootRef.current) return;
+        return attachSectionSnap(rootRef.current);
+    }, []);
+
+    useLayoutEffect(() => {
+        const ukur = () => {
+            const wadah = tablistRef.current;
+            const aktif = wadah?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]');
+            if (!wadah || !aktif) return;
+            const wadahRect = wadah.getBoundingClientRect();
+            const aktifRect = aktif.getBoundingClientRect();
+            setIndikatorTab({
+                left: aktifRect.left - wadahRect.left,
+                top: aktifRect.top - wadahRect.top,
+                width: aktifRect.width,
+                height: aktifRect.height,
+            });
+        };
+        ukur();
+        const wadah = tablistRef.current;
+        const observer = typeof ResizeObserver !== 'undefined' && wadah ? new ResizeObserver(ukur) : null;
+        if (wadah) observer?.observe(wadah);
+        window.addEventListener('resize', ukur);
+        return () => {
+            observer?.disconnect();
+            window.removeEventListener('resize', ukur);
+        };
+    }, [rumpunAktif]);
+
+    useLayoutEffect(() => {
+        if (prefersReducedMotion() || !rootRef.current) return;
+        const section = rootRef.current.querySelector<HTMLElement>('#alur');
+        const garis = rootRef.current.querySelector<HTMLElement>('[data-alur-progress]');
+        if (!section || !garis) return;
+        const ctx = gsap.context(() => {
+            gsap.fromTo(
+                garis,
+                { scaleY: 0 },
+                {
+                    scaleY: 1,
+                    ease: 'none',
+                    transformOrigin: 'top center',
+                    scrollTrigger: { trigger: section, start: 'top 75%', end: 'bottom 55%', scrub: true },
+                },
+            );
+        }, section);
+        refreshScrollTriggers();
+        return () => ctx.revert();
+    }, []);
+
+    useEffect(() => {
+        if (!minatDipilih) return;
+        const sebelumnya = pemicuMinatRef.current;
+        const dialog = dialogRef.current;
+        tutupDialogRef.current?.focus();
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                setMinatDipilih(null);
+                window.requestAnimationFrame(() => sebelumnya?.focus());
+                return;
+            }
+            if (event.key !== 'Tab' || !dialog) return;
+            const fokus = Array.from(
+                dialog.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])'),
+            );
+            if (fokus.length === 0) return;
+            const pertama = fokus[0];
+            const terakhir = fokus[fokus.length - 1];
+            if (event.shiftKey && document.activeElement === pertama) {
+                event.preventDefault();
+                terakhir.focus();
+            } else if (!event.shiftKey && document.activeElement === terakhir) {
+                event.preventDefault();
+                pertama.focus();
+            }
+        };
+        document.addEventListener('keydown', onKeyDown);
+        const overflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        return () => {
+            document.removeEventListener('keydown', onKeyDown);
+            document.body.style.overflow = overflow;
+        };
+    }, [minatDipilih]);
+
+    useLayoutEffect(() => {
+        if (prefersReducedMotion() || !rootRef.current) return;
+        const ctx = gsap.context(() => {
+            gsap.fromTo(
+                '[data-hero]',
+                { autoAlpha: 0, y: 18 },
+                { autoAlpha: 1, y: 0, duration: 0.65, stagger: 0.08, ease: 'power2.out', clearProps: 'transform' },
+            );
+            gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach((el) => {
+                gsap.fromTo(
+                    el,
+                    { autoAlpha: 0, y: 22 },
+                    {
+                        autoAlpha: 1,
+                        y: 0,
+                        duration: 0.6,
+                        ease: 'power2.out',
+                        clearProps: 'transform',
+                        scrollTrigger: { trigger: el, start: 'top 85%', once: true },
+                    },
+                );
+            });
+            gsap.utils.toArray<HTMLElement>('[data-reveal-list]').forEach((list) => {
+                gsap.fromTo(
+                    list.children,
+                    { autoAlpha: 0, y: 14 },
+                    {
+                        autoAlpha: 1,
+                        y: 0,
+                        duration: 0.5,
+                        stagger: 0.06,
+                        ease: 'power2.out',
+                        clearProps: 'transform',
+                        scrollTrigger: { trigger: list, start: 'top 85%', once: true },
+                    },
+                );
+            });
+        }, rootRef);
+        refreshScrollTriggers();
+        return () => ctx.revert();
+    }, []);
+
     const { data: beritaRes, isLoading: memuatBerita, isError: gagalBerita } = useQuery({
         queryKey: ['berita-publik'],
         queryFn: async () => (await api.get('/berita', { params: { limit: BATAS_BERITA } })).data as { data: BeritaPublik[]; meta: { sumber: string; tersedia: boolean } },
@@ -110,8 +310,77 @@ export default function LandingPage() {
     const rumpunTampil = rumpunAktif === 'semua' ? RUMPUN_PUBLIK : RUMPUN_PUBLIK.filter((rumpun) => rumpun.kode === rumpunAktif);
     const totalMinatTampil = rumpunTampil.reduce((total, rumpun) => total + rumpun.minat.length, 0);
 
+    const bukaDetail = (rumpun: RumpunPublik, minat: MinatPublik, pemicu: HTMLButtonElement) => {
+        pemicuMinatRef.current = pemicu;
+        setMinatDipilih({ rumpun, minat });
+    };
+    const tutupDetail = () => {
+        const pemicu = pemicuMinatRef.current;
+        setMinatDipilih(null);
+        window.requestAnimationFrame(() => pemicu?.focus());
+    };
+    const pindahTab = (index: number) => {
+        const tab = TAB_RUMPUN[(index + TAB_RUMPUN.length) % TAB_RUMPUN.length];
+        setRumpunAktif(tab.kode);
+        requestAnimationFrame(() => document.getElementById(`tab-minat-${tab.kode}`)?.focus());
+    };
+    const onTabKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, index: number) => {
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+            event.preventDefault();
+            pindahTab(index + 1);
+        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            pindahTab(index - 1);
+        } else if (event.key === 'Home') {
+            event.preventDefault();
+            pindahTab(0);
+        } else if (event.key === 'End') {
+            event.preventDefault();
+            pindahTab(TAB_RUMPUN.length - 1);
+        }
+    };
+
+    useLayoutEffect(() => {
+        if (prefersReducedMotion() || berita.length === 0) return;
+        const list = rootRef.current?.querySelector<HTMLElement>('[data-berita-list]');
+        if (!list) return;
+        const ctx = gsap.context(() => {
+            gsap.fromTo(
+                list.children,
+                { autoAlpha: 0, y: 14 },
+                {
+                    autoAlpha: 1,
+                    y: 0,
+                    duration: 0.5,
+                    stagger: 0.06,
+                    ease: 'power2.out',
+                    clearProps: 'transform',
+                    scrollTrigger: { trigger: list, start: 'top 85%', once: true },
+                },
+            );
+        }, rootRef);
+        refreshScrollTriggers();
+        return () => ctx.revert();
+    }, [berita.length]);
+
+    useLayoutEffect(() => {
+        if (prevRumpun.current === rumpunAktif) return;
+        prevRumpun.current = rumpunAktif;
+        if (prefersReducedMotion()) return;
+        const cards = rootRef.current?.querySelectorAll<HTMLElement>('[data-rumpun-card]');
+        if (!cards?.length) return;
+        const tween = gsap.fromTo(
+            cards,
+            { autoAlpha: 0, y: 10 },
+            { autoAlpha: 1, y: 0, duration: 0.35, stagger: 0.04, ease: 'power2.out', overwrite: true, clearProps: 'transform' },
+        );
+        return () => {
+            tween.kill();
+        };
+    }, [rumpunAktif]);
+
     return (
-        <div id="atas" className="bg-motif-light min-h-screen">
+        <div ref={rootRef} id="atas" className="bg-motif-light min-h-screen">
             <a
                 href="#konten"
                 className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-white focus:px-3 focus:py-2 focus:rounded-lg"
@@ -170,12 +439,12 @@ export default function LandingPage() {
             <section className="snap-section-hero bg-motif-dark text-white flex items-center pt-[var(--header-h,64px)]">
                 <div className="mx-auto w-full max-w-[1180px] px-4 md:px-6 lg:px-8 py-8 md:py-12 grid grid-cols-1 lg:grid-cols-5 gap-8 items-center">
                     <div className="lg:col-span-3">
-                        <p className="text-sm text-white/85 mb-2">IMM Uinsa Surabaya</p>
-                        <h1 className="text-3xl md:text-5xl font-bold leading-tight">Platform Digital Perkaderan IMM Uinsa Surabaya</h1>
-                        <p className="mt-4 text-base md:text-lg text-white/90 max-w-2xl leading-relaxed">
+                        <p data-hero className="text-sm text-white/85 mb-2">IMM Uinsa Surabaya</p>
+                        <h1 data-hero className="text-3xl md:text-5xl font-bold leading-tight">Platform Digital Perkaderan IMM Uinsa Surabaya</h1>
+                        <p data-hero className="mt-4 text-base md:text-lg text-white/90 max-w-2xl leading-relaxed">
                             Platform digital perkaderan IMM Uinsa Surabaya: perjalanan berjenjang yang tercatat dan terukur, dari memilih 1 sampai 3 minat dari 4 rumpun, pendampingan bersama Fasilitator, rujukan kepada Mentor, hingga asesmen awal dan akhir serta tinjauan akhir siklus.
                         </p>
-                        <div className="mt-6 flex flex-col sm:flex-row gap-3">
+                        <div data-hero className="mt-6 flex flex-col sm:flex-row gap-3">
                             <Link to="/daftar" className="btn bg-white text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)] no-underline">
                                 Daftar sebagai Kader
                             </Link>
@@ -183,20 +452,22 @@ export default function LandingPage() {
                                 Login
                             </Link>
                         </div>
-                        <p className="mt-3 text-sm text-white/80">Sudah punya akun? Gunakan tombol Login.</p>
+                        <p data-hero className="mt-3 text-sm text-white/80">Sudah punya akun? Gunakan tombol Login.</p>
                     </div>
-                    <div className="lg:col-span-2 rounded-2xl border border-white/20 bg-[var(--color-primary-hover)] p-5">
+                    <div data-hero className="lg:col-span-2 rounded-2xl border border-white/20 bg-[var(--color-primary-hover)] p-5">
                         <p className="text-sm font-semibold text-white/90">Cakupan program</p>
                         <dl className="mt-3 grid grid-cols-2 gap-x-5 gap-y-4">
                             {[
                                 ['4', 'Rumpun minat'],
                                 [String(TOTAL_MINAT_PUBLIK), 'Minat pengembangan'],
-                                ['5', 'Tahap alur pendampingan'],
+                                ['7', 'Tahap alur pendampingan'],
                                 [String(BATAS_BERITA), 'Berita terbaru'],
                             ].map(([angka, label]) => (
                                 <div key={label} className="border-t border-white/20 pt-2 flex flex-col">
                                     <dt className="text-sm text-white/80 order-2 mt-1">{label}</dt>
-                                    <dd className="text-3xl font-bold order-1">{angka}</dd>
+                                    <dd className="text-3xl font-bold order-1">
+                                        <AngkaHitung nilai={Number(angka)} />
+                                    </dd>
                                 </div>
                             ))}
                         </dl>
@@ -207,7 +478,7 @@ export default function LandingPage() {
             <main id="konten">
                 <section id="tentang" className="snap-section flex items-center pt-[var(--header-h,64px)] pb-8 md:pb-12">
                     <div className="mx-auto w-full max-w-[1180px] px-4 md:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
-                        <div className="lg:col-span-5">
+                        <div data-reveal className="lg:col-span-5">
                             <p className="text-sm font-semibold text-[var(--color-primary)]">Tentang program</p>
                             <h2 className="text-2xl md:text-3xl font-bold mt-1">Pengembangan kader yang tercatat dan terarah</h2>
                             <p className="muted mt-3 text-base leading-relaxed">
@@ -215,7 +486,7 @@ export default function LandingPage() {
                             </p>
                         </div>
                         <div className="lg:col-span-7">
-                            <ul className="space-y-0">
+                            <ul data-reveal-list className="space-y-0">
                                 {MANFAAT.map((item, idx) => (
                                     <li key={item.judul} className={`grid grid-cols-[auto_1fr] gap-4 py-4 ${idx === 0 ? '' : 'border-t border-[var(--color-border)]'}`}>
                                         <span className="text-[var(--color-primary)] mt-0.5">{item.ikon}</span>
@@ -232,37 +503,59 @@ export default function LandingPage() {
 
                 <section id="minat" className="snap-section flex flex-col justify-center pt-[var(--header-h,64px)] pb-3 md:pb-4 bg-white border-y border-[var(--color-border)]">
                     <div className="mx-auto w-full max-w-[1180px] px-4 md:px-6 lg:px-8 space-y-2">
-                        <div className="max-w-3xl">
+                        <div data-reveal className="max-w-3xl">
                             <p className="text-sm font-semibold text-[var(--color-primary)]">Katalog minat</p>
                             <h2 className="text-2xl md:text-3xl font-bold mt-1">4 Rumpun, {TOTAL_MINAT_PUBLIK} Minat Pengembangan</h2>
                             <p className="muted mt-3 text-base">
                                 Setiap minat memiliki kompetensi target yang menjadi dasar pendampingan dan asesmen diri. Pilih minat yang paling sesuai dengan tujuan pengembangan Anda.
                             </p>
                         </div>
-                        <div className="flex flex-wrap gap-2" role="group" aria-label="Saring minat berdasarkan rumpun">
-                            {[['semua', `Semua (${TOTAL_MINAT_PUBLIK})`], ...RUMPUN_PUBLIK.map((rumpun) => [rumpun.kode, `${rumpun.label} (${rumpun.minat.length})`])].map(([kode, label]) => {
-                                const aktif = rumpunAktif === kode;
-                                return (
-                                    <button
-                                        key={kode}
-                                        type="button"
-                                        aria-pressed={aktif}
-                                        onClick={() => setRumpunAktif(kode)}
-                                        className={`min-h-11 rounded-lg border px-3 text-sm font-semibold transition-colors ${aktif ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-white' : 'border-[var(--color-border)] bg-white text-[var(--color-text)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]'}`}
-                                    >
-                                        {label}
-                                    </button>
-                                );
-                            })}
+                        <div data-reveal>
+                            <div ref={tablistRef} className="relative inline-flex max-w-full flex-wrap gap-2 rounded-xl bg-[var(--color-surface-muted)] p-1" role="tablist" aria-label="Saring minat berdasarkan rumpun">
+                                <span
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute left-0 top-0 rounded-lg bg-[var(--color-primary)] shadow-sm transition-all duration-300 ease-out"
+                                    style={{
+                                        transform: `translate(${indikatorTab.left}px, ${indikatorTab.top}px)`,
+                                        width: indikatorTab.width,
+                                        height: indikatorTab.height,
+                                    }}
+                                />
+                                {TAB_RUMPUN.map((tab, index) => {
+                                    const aktif = rumpunAktif === tab.kode;
+                                    return (
+                                        <button
+                                            key={tab.kode}
+                                            id={`tab-minat-${tab.kode}`}
+                                            type="button"
+                                            role="tab"
+                                            aria-selected={aktif}
+                                            aria-controls="panel-minat"
+                                            tabIndex={aktif ? 0 : -1}
+                                            onClick={() => setRumpunAktif(tab.kode)}
+                                            onKeyDown={(event) => onTabKeyDown(event, index)}
+                                            className={`relative z-10 min-h-11 rounded-lg px-3 text-sm font-semibold transition-colors ${aktif ? 'text-white' : 'text-[var(--color-text)] hover:text-[var(--color-primary)]'}`}
+                                        >
+                                            {tab.label}
+                                        </button>
+                                    );
+                                })}
+                            </div>
                         </div>
                         <p className="muted" role="status" aria-live="polite">
                             {rumpunAktif === 'semua'
                                 ? `Menampilkan semua ${TOTAL_MINAT_PUBLIK} minat.`
                                 : `Menampilkan ${totalMinatTampil} minat ${RUMPUN_PUBLIK.find((rumpun) => rumpun.kode === rumpunAktif)?.label ?? ''} dari ${TOTAL_MINAT_PUBLIK} minat.`}
                         </p>
-                        <div className={`grid grid-cols-1 gap-4 ${rumpunTampil.length === 1 ? 'md:max-w-3xl' : 'sm:grid-cols-2 lg:grid-cols-4'}`}>
+                        <div
+                            id="panel-minat"
+                            role="tabpanel"
+                            aria-labelledby={`tab-minat-${rumpunAktif}`}
+                            data-reveal
+                            className={`grid grid-cols-1 gap-4 ${rumpunTampil.length === 1 ? 'md:max-w-3xl' : 'sm:grid-cols-2 lg:grid-cols-4'}`}
+                        >
                             {rumpunTampil.map((rumpun) => (
-                                <div key={rumpun.kode} className="card space-y-3 p-3">
+                                <div key={rumpun.kode} data-rumpun-card className="card space-y-3 p-3">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <h3 className="text-lg font-bold">{rumpun.label}</h3>
                                         <span className={`badge rumpun-${rumpun.kode}`}>{rumpun.minat.length} minat</span>
@@ -270,8 +563,15 @@ export default function LandingPage() {
                                     <ul className="space-y-1.5">
                                         {rumpun.minat.map((m) => (
                                             <li key={m.nama} data-testid="minat-item" className="border-t border-[var(--color-border)] pt-2 first:border-t-0 first:pt-0">
-                                                <p className="font-semibold text-sm">{m.nama}</p>
-                                                <p className={`muted mt-0.5 ${rumpunTampil.length > 1 ? 'line-clamp-1' : ''}`} title={m.deskripsi}>{m.deskripsi}</p>
+                                                <button
+                                                    type="button"
+                                                    aria-haspopup="dialog"
+                                                    onClick={(event) => bukaDetail(rumpun, m, event.currentTarget)}
+                                                    className="block min-h-11 w-full text-left hover:text-[var(--color-primary)]"
+                                                >
+                                                    <span className="block font-semibold text-sm">{m.nama}</span>
+                                                    <span className={`muted mt-0.5 ${rumpunTampil.length > 1 ? 'line-clamp-1' : 'block'}`}>{m.deskripsi}</span>
+                                                </button>
                                             </li>
                                         ))}
                                     </ul>
@@ -283,30 +583,34 @@ export default function LandingPage() {
 
                 <section id="alur" className="snap-section flex items-center pt-[var(--header-h,64px)] pb-8 md:pb-12">
                     <div className="mx-auto w-full max-w-[1180px] px-4 md:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
-                        <div className="lg:col-span-4">
+                        <div data-reveal className="lg:col-span-4">
                             <p className="text-sm font-semibold text-[var(--color-primary)]">Alur pendampingan</p>
-                            <h2 className="text-2xl md:text-3xl font-bold mt-1">Lima langkah dari pendaftaran hingga tinjauan akhir</h2>
+                            <h2 className="text-2xl md:text-3xl font-bold mt-1">Tujuh langkah dari pendaftaran hingga tinjauan akhir</h2>
                             <p className="muted mt-3">Setiap tahap tercatat di platform agar kader dan Fasilitator mengetahui langkah berikutnya.</p>
                         </div>
-                        <ol className="lg:col-span-8">
-                            {ALUR.map((langkah, idx) => (
-                                <li key={langkah.judul} className={`grid grid-cols-[auto_1fr] gap-4 py-4 ${idx === 0 ? '' : 'border-t border-[var(--color-border)]'}`}>
-                                    <span className="text-2xl font-bold text-[var(--color-primary)] leading-none pt-0.5" aria-hidden="true">
-                                        {String(idx + 1).padStart(2, '0')}
-                                    </span>
-                                    <div>
-                                        <h3 className="font-bold text-lg">{langkah.judul}</h3>
-                                        <p className="muted mt-1">{langkah.teks}</p>
-                                    </div>
-                                </li>
-                            ))}
-                        </ol>
+                        <div className="relative lg:col-span-8 pl-5">
+                            <span aria-hidden="true" className="absolute bottom-3 left-0 top-3 w-0.5 rounded-full bg-[var(--color-border)]" />
+                            <span data-alur-progress aria-hidden="true" className="absolute bottom-3 left-0 top-3 w-0.5 origin-top rounded-full bg-[var(--color-primary)]" />
+                            <ol data-reveal-list>
+                                {ALUR.map((langkah, idx) => (
+                                    <li key={langkah.judul} className={`grid grid-cols-[auto_1fr] gap-4 py-4 ${idx === 0 ? '' : 'border-t border-[var(--color-border)]'}`}>
+                                        <span className="text-2xl font-bold text-[var(--color-primary)] leading-none pt-0.5" aria-hidden="true">
+                                            {String(idx + 1).padStart(2, '0')}
+                                        </span>
+                                        <div>
+                                            <h3 className="font-bold text-lg">{langkah.judul}</h3>
+                                            <p className="muted mt-1">{langkah.teks}</p>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ol>
+                        </div>
                     </div>
                 </section>
 
                 <section id="berita" className="snap-section flex flex-col justify-center pt-[var(--header-h,64px)] pb-6 md:pb-8 bg-[var(--color-bg-milk)] border-y border-[var(--color-border)]">
                     <div className="mx-auto w-full max-w-[1180px] px-4 md:px-6 lg:px-8">
-                        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+                        <div data-reveal className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
                             <div className="max-w-3xl">
                                 <p className="text-sm font-semibold text-[var(--color-primary)]">Berita</p>
                                 <h2 className="text-2xl md:text-3xl font-bold mt-1">Berita terbaru dari IMM Uinsa Surabaya</h2>
@@ -320,7 +624,7 @@ export default function LandingPage() {
                             {memuatBerita ? (
                                 <div role="status" aria-live="polite" className="space-y-4">
                                     <p className="muted">Memuat berita terbaru dari situs IMM Uinsa Surabaya...</p>
-                                    <div aria-hidden="true" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-6">
+                                    <div aria-hidden="true" className="grid animate-pulse grid-cols-1 gap-x-5 gap-y-6 motion-reduce:animate-none sm:grid-cols-2 lg:grid-cols-4">
                                         {[0, 1, 2, 3].map((item) => (
                                             <div key={item} className="border-t border-[var(--color-border)] pt-4 space-y-3">
                                                 <div className="h-3 w-1/3 rounded bg-[var(--color-surface-muted)]" />
@@ -346,7 +650,7 @@ export default function LandingPage() {
                                     </a>
                                 </div>
                             ) : (
-                                <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-6">
+                                <ul data-berita-list className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-6">
                                     {berita.map((item) => (
                                         <li key={item.tautan} className="flex">
                                             <a
@@ -384,12 +688,53 @@ export default function LandingPage() {
                     </div>
                 </section>
 
+                <section id="faq" className="snap-section flex items-center pt-[var(--header-h,64px)] pb-8 md:pb-12">
+                    <div className="mx-auto w-full max-w-[1180px] px-4 md:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+                        <div data-reveal className="lg:col-span-4">
+                            <p className="text-sm font-semibold text-[var(--color-primary)]">FAQ</p>
+                            <h2 className="text-2xl md:text-3xl font-bold mt-1">Pertanyaan yang sering diajukan</h2>
+                            <p className="muted mt-3">Ringkasan hal praktis sebelum mendaftar sebagai Kader.</p>
+                        </div>
+                        <div data-reveal-list className="lg:col-span-8 border-t border-[var(--color-border)]">
+                            {FAQ.map((item, idx) => {
+                                const terbuka = faqTerbuka === idx;
+                                return (
+                                    <div key={item.tanya} className="border-b border-[var(--color-border)]">
+                                        <h3>
+                                            <button
+                                                type="button"
+                                                id={`faq-tombol-${idx}`}
+                                                aria-expanded={terbuka}
+                                                aria-controls={`faq-panel-${idx}`}
+                                                onClick={() => setFaqTerbuka(terbuka ? null : idx)}
+                                                className="flex min-h-11 w-full items-center justify-between gap-4 py-3 text-left font-semibold hover:text-[var(--color-primary)]"
+                                            >
+                                                <span>{item.tanya}</span>
+                                                <ChevronDown
+                                                    size={18}
+                                                    aria-hidden="true"
+                                                    className={`shrink-0 text-[var(--color-primary)] transition-transform duration-200 ${terbuka ? 'rotate-180' : ''}`}
+                                                />
+                                            </button>
+                                        </h3>
+                                        {terbuka && (
+                                            <div id={`faq-panel-${idx}`} role="region" aria-labelledby={`faq-tombol-${idx}`} className="pb-4 pr-8">
+                                                <p className="muted leading-relaxed">{item.jawaban}</p>
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </section>
+
             </main>
 
             <div className="snap-section flex flex-col pt-[var(--header-h,64px)]">
                 <section className="flex flex-1 items-center py-4 md:py-6">
                     <div className="mx-auto w-full max-w-[1180px] px-4 md:px-6 lg:px-8">
-                        <div className="rounded-2xl bg-[var(--color-primary)] text-white p-5 md:p-8 flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+                        <div data-reveal className="rounded-2xl bg-[var(--color-primary)] text-white p-5 md:p-8 flex flex-col md:flex-row md:items-center md:justify-between gap-5">
                             <div>
                                 <h2 className="text-2xl md:text-3xl font-bold">Mulai pengembangan diri sebagai Kader</h2>
                                 <p className="text-white/85 mt-2 max-w-2xl">Daftar sebagai Kader, pilih minat yang ingin kamu kembangkan, dan mulai pendampingan bersama Fasilitator.</p>
@@ -406,8 +751,17 @@ export default function LandingPage() {
                     </div>
                 </section>
 
-                <footer className="bg-[var(--color-primary)] text-white border-t border-white/15">
-                    <div className="mx-auto max-w-[1180px] px-4 md:px-6 lg:px-8 py-5 md:py-6">
+                <footer className="relative overflow-hidden bg-[var(--color-primary)] text-white border-t border-white/15">
+                    <img
+                        src="/images/logo-imm-uinsa.png"
+                        alt=""
+                        aria-hidden="true"
+                        width={250}
+                        height={125}
+                        loading="lazy"
+                        className="pointer-events-none absolute -bottom-4 -right-3 w-44 select-none opacity-[0.04] md:w-64"
+                    />
+                    <div className="relative z-10 mx-auto max-w-[1180px] px-4 md:px-6 lg:px-8 py-5 md:py-6">
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8">
                             <div className="lg:col-span-4">
                                 <p className="text-base font-bold text-white">Platform Digital Perkaderan</p>
@@ -424,6 +778,7 @@ export default function LandingPage() {
                                         ['#minat', 'Katalog minat'],
                                         ['#alur', 'Alur pendampingan'],
                                         ['#berita', 'Berita terbaru'],
+                                        ['#faq', 'FAQ'],
                                     ].map(([href, label]) => (
                                         <li key={href}>
                                             <a href={href} className="min-h-11 inline-flex items-center no-underline text-sm text-white/85 hover:text-white">
@@ -498,6 +853,58 @@ export default function LandingPage() {
                 >
                     <ArrowUp size={20} aria-hidden="true" />
                 </a>
+            )}
+
+            {minatDipilih && (
+                <div
+                    className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-0 md:items-center md:p-6"
+                    data-lenis-prevent
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget) tutupDetail();
+                    }}
+                >
+                    <div
+                        ref={dialogRef}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="judul-detail-minat"
+                        className="max-h-[85svh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-5 shadow-lg md:rounded-2xl md:p-6"
+                    >
+                        <div className="flex items-start justify-between gap-3">
+                            <div>
+                                <span className={`badge rumpun-${minatDipilih.rumpun.kode}`}>{minatDipilih.rumpun.label}</span>
+                                <h2 id="judul-detail-minat" className="mt-2 text-xl font-bold">{minatDipilih.minat.nama}</h2>
+                            </div>
+                            <button
+                                ref={tutupDialogRef}
+                                type="button"
+                                onClick={tutupDetail}
+                                aria-label="Tutup detail minat"
+                                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--color-text-muted)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-primary)]"
+                            >
+                                <X size={20} aria-hidden="true" />
+                            </button>
+                        </div>
+                        <p className="muted mt-2">{minatDipilih.minat.deskripsi}</p>
+                        <h3 className="mt-4 font-bold">Kompetensi target</h3>
+                        <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm">
+                            {minatDipilih.minat.kompetensi.map((kompetensi) => (
+                                <li key={kompetensi}>{kompetensi}</li>
+                            ))}
+                        </ul>
+                        <p className="muted mt-4 text-sm">
+                            Kompetensi ini menjadi dasar asesmen awal dan akhir siklus pendampingan bersama Fasilitator dan rujukan kepada Mentor.
+                        </p>
+                        <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+                            <Link to="/daftar" className="btn btn-primary justify-center" onClick={tutupDetail}>
+                                Daftar dan pilih minat ini
+                            </Link>
+                            <button type="button" className="btn btn-secondary justify-center" onClick={tutupDetail}>
+                                Tutup
+                            </button>
+                        </div>
+                    </div>
+                </div>
             )}
         </div>
     );

@@ -35,25 +35,15 @@
 @layer base {
     html {
         background: var(--color-bg);
-        scroll-snap-type: y proximity;
     }
 
-    @media (prefers-reduced-motion: no-preference) {
-        html {
-            scroll-behavior: smooth;
-        }
+    html.lenis,
+    html.lenis body {
+        height: auto;
     }
 
-    @media (prefers-reduced-motion: reduce) {
-        html {
-            scroll-snap-type: none;
-        }
-    }
-
-    @media (min-width: 1024px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
-        html {
-            scroll-snap-type: y mandatory;
-        }
+    .lenis.lenis-smooth iframe {
+        pointer-events: none;
     }
 
     body {
@@ -109,15 +99,8 @@
         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='88' viewBox='0 0 88 88'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.09' stroke-width='1'%3E%3Cpath d='M44 10 78 44 44 78 10 44Z'/%3E%3Crect x='21' y='21' width='46' height='46'/%3E%3Cpath d='M0 0 14 0 0 14Z M88 0 74 0 88 14Z M0 88 14 88 0 74Z M88 88 74 88 88 74Z'/%3E%3C/g%3E%3C/svg%3E");
         background-size: 88px 88px;
     }
-    .snap-section {
-        scroll-snap-align: start;
-        scroll-snap-stop: always;
-        min-height: 100vh;
-        min-height: 100svh;
-    }
+    .snap-section,
     .snap-section-hero {
-        scroll-snap-align: start;
-        scroll-snap-stop: always;
         min-height: 100vh;
         min-height: 100svh;
     }
@@ -161,8 +144,11 @@
         border: 1px solid transparent;
         cursor: pointer;
         text-decoration: none;
-        transition: background-color 150ms ease-out, color 150ms ease-out;
+        transition: background-color 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out, transform 150ms ease-out;
         background: transparent;
+    }
+    .btn:active:not(:disabled) {
+        transform: translateY(1px);
     }
     .btn:disabled {
         opacity: 0.55;
@@ -222,6 +208,10 @@
     }
     textarea.input {
         min-height: 88px;
+    }
+    .input::placeholder {
+        color: var(--color-text-muted);
+        opacity: 1;
     }
     .input:disabled,
     .input[readonly] {
@@ -333,6 +323,7 @@
         background: transparent;
         cursor: pointer;
         text-align: left;
+        transition: background-color 150ms ease-out, color 150ms ease-out;
     }
     .nav-link:hover {
         background: rgba(255, 255, 255, 0.12);
@@ -382,6 +373,7 @@
         border-left: 0;
         border-right: 0;
         cursor: pointer;
+        transition: color 150ms ease-out, border-color 150ms ease-out;
     }
     .tabs a.active,
     .tabs button.active {

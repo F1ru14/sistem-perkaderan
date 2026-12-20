@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { LogOut } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Alert } from '../components/Alert';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAuth } from '../features/auth/AuthContext';
@@ -16,12 +16,14 @@ export default function ProfilPage() {
     const [form, setForm] = useState({ current_password: '', password: '', password_confirmation: '' });
     const { data: minatKader } = useQuery({
         queryKey: ['kader-minat'],
-        enabled: user?.role === 'kader',
+        enabled: user?.role === 'kader' && Boolean(user.onboarding_selesai),
         queryFn: async () => {
             const res = await api.get('/pendampingan', { params: { per_page: 100 } });
             const map = new Map<string, { id: string; nama: string; rumpun: string; rumpun_label: string }>();
-            for (const p of res.data.data as Array<{ minat: { id: string; nama: string; rumpun: string; rumpun_label: string } }>) {
-                map.set(p.minat.id, p.minat);
+            for (const p of res.data.data as Array<{ kader_minat?: Array<{ minat: { id: string; nama: string; rumpun: string; rumpun_label: string } }> }>) {
+                for (const km of p.kader_minat ?? []) {
+                    if (km.minat) map.set(km.minat.id, km.minat);
+                }
             }
             return [...map.values()];
         },
@@ -53,7 +55,8 @@ export default function ProfilPage() {
                 <h2 className="text-2xl font-bold">Profil</h2>
                 <dl className="text-sm space-y-2">
                     <div><dt className="muted">Nama</dt><dd className="font-semibold">{user.name}</dd></div>
-                    <div><dt className="muted">Email</dt><dd>{user.email}</dd></div>
+                    <div><dt className="muted">Username</dt><dd>{user.username}</dd></div>
+                    <div><dt className="muted">Email</dt><dd>{user.email ?? '-'}</dd></div>
                     <div><dt className="muted">Peran</dt><dd>{PERAN_LABEL[user.role]}</dd></div>
                     <div><dt className="muted">Status akun</dt><dd><StatusBadge status={user.status} /></dd></div>
                     {user.role === 'kader' && user.profil && (
@@ -61,12 +64,16 @@ export default function ProfilPage() {
                             <div><dt className="muted">NIM</dt><dd>{user.profil.nim}</dd></div>
                             <div><dt className="muted">Angkatan</dt><dd>{user.profil.angkatan}</dd></div>
                             <div><dt className="muted">WhatsApp</dt><dd>{user.profil.whatsapp}</dd></div>
+                            <div><dt className="muted">Status rujukan</dt><dd>{user.profil.siap_rujukan ? 'Siap rujukan' : 'Belum siap rujukan'}</dd></div>
                         </>
                     )}
                 </dl>
                 {user.role === 'kader' && (
                     <div>
-                        <h3 className="font-semibold text-sm mb-1">Minat &amp; rumpun</h3>
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                            <h3 className="font-semibold text-sm">Minat &amp; rumpun</h3>
+                            <Link to="/lengkapi-biodata" className="btn btn-secondary btn-sm">Ubah biodata</Link>
+                        </div>
                         {!minatKader || minatKader.length === 0 ? (
                             <p className="muted">Belum memilih minat.</p>
                         ) : (
@@ -81,12 +88,8 @@ export default function ProfilPage() {
                 {user.role === 'fasilitator' && user.profil && (
                     <div>
                         <p className="text-sm"><strong>Kapasitas:</strong> {user.profil.kapasitas}</p>
-                        <p className="text-sm font-semibold mt-1">Minat yang dibina</p>
-                        <ul className="space-y-1 text-sm">
-                            {(user.profil.minat ?? []).map((m: { id: string; nama: string; rumpun: string; rumpun_label: string }) => (
-                                <li key={m.id}>{m.nama} <span className={`badge rumpun-${m.rumpun}`}>{m.rumpun_label}</span></li>
-                            ))}
-                        </ul>
+                        <p className="text-sm"><strong>Beban Kader aktif:</strong> {user.profil.beban_aktif ?? 0}/{user.profil.kapasitas}</p>
+                        <p className="muted text-sm mt-1">Fasilitator mendampingi seluruh minat Kader tanpa batasan cakupan minat.</p>
                     </div>
                 )}
                 {user.role === 'mentor' && user.profil && (

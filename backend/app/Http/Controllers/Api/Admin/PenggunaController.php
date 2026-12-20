@@ -39,7 +39,7 @@ class PenggunaController extends Controller
             'dorman.in' => 'Filter tidak valid.',
         ]);
 
-        $q = User::with(['kaderProfile', 'facilitatorProfile', 'mentorProfile', 'minatFasilitator', 'minatMentor'])
+        $q = User::with(['kaderProfile', 'facilitatorProfile', 'mentorProfile', 'minatMentor'])
             ->orderByDesc('created_at');
         if (! empty($data['role'])) {
             $q->where('role', $data['role']);
@@ -53,7 +53,7 @@ class PenggunaController extends Controller
         }
         if (! empty($data['q'])) {
             $cari = '%'.$data['q'].'%';
-            $q->where(fn ($x) => $x->where('name', 'like', $cari)->orWhere('email', 'like', $cari));
+            $q->where(fn ($x) => $x->where('name', 'like', $cari)->orWhere('username', 'like', $cari)->orWhere('email', 'like', $cari));
         }
         $paginator = $q->paginate((int) ($data['per_page'] ?? 20));
 
@@ -72,16 +72,21 @@ class PenggunaController extends Controller
     {
         $request->merge([
             'name' => trim((string) $request->input('name')),
+            'username' => Validasi::normalisasiUsername((string) $request->input('username')),
             'email' => Validasi::normalisasiSurel((string) $request->input('email')),
         ]);
         $data = $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:100'],
+            'username' => ['required', 'string', 'regex:/^[a-z0-9._-]{3,30}$/', 'unique:users,username'],
             'email' => ['required', 'email', 'max:254', 'unique:users,email'],
             'role' => ['required', Rule::in(['fasilitator', 'mentor', 'admin'])],
         ], [
             'name.required' => 'Nama lengkap wajib diisi (3–100 karakter).',
             'name.min' => 'Nama lengkap wajib diisi (3–100 karakter).',
             'name.max' => 'Nama lengkap wajib diisi (3–100 karakter).',
+            'username.required' => 'Username wajib diisi (3–30 karakter: huruf, angka, titik, garis bawah, atau tanda hubung).',
+            'username.regex' => 'Username harus 3–30 karakter dan hanya memuat huruf, angka, titik, garis bawah, atau tanda hubung.',
+            'username.unique' => 'Username sudah digunakan.',
             'email.required' => 'Format email tidak valid.',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email sudah terdaftar.',
@@ -93,6 +98,7 @@ class PenggunaController extends Controller
         $user = DB::transaction(function () use ($data, $sandi, $request) {
             $user = User::create([
                 'name' => $data['name'],
+                'username' => $data['username'],
                 'email' => $data['email'],
                 'password' => $sandi,
                 'role' => $data['role'],
@@ -222,7 +228,7 @@ class PenggunaController extends Controller
         $page = (int) ($data['page'] ?? 1);
         $total = $semua->count();
         $items = $semua->forPage($page, $perPage)->values();
-        $items->each(fn ($u) => $u->load(['kaderProfile', 'facilitatorProfile', 'mentorProfile', 'minatFasilitator', 'minatMentor']));
+        $items->each(fn ($u) => $u->load(['kaderProfile', 'facilitatorProfile', 'mentorProfile', 'minatMentor']));
 
         return response()->json([
             'data' => $items->map(fn ($u) => (new AdminUserResource($u))->resolve())->values()->all(),
@@ -276,7 +282,7 @@ class PenggunaController extends Controller
 
     private function muat(User $user): User
     {
-        return $user->fresh()->load(['kaderProfile', 'facilitatorProfile', 'mentorProfile', 'minatFasilitator', 'minatMentor']);
+        return $user->fresh()->load(['kaderProfile', 'facilitatorProfile', 'mentorProfile', 'minatMentor']);
     }
 
     /** @return array<int, string> */

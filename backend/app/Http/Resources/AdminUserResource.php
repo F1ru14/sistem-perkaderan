@@ -12,6 +12,7 @@ class AdminUserResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
+            'username' => $this->username,
             'email' => $this->email,
             'role' => $this->role,
             'status' => $this->status,
@@ -19,6 +20,7 @@ class AdminUserResource extends JsonResource
             'last_login_at' => $this->last_login_at?->toIso8601String(),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
+            'onboarding_selesai' => $this->onboardingSelesai(),
             'profil' => $this->profil(),
         ];
     }
@@ -30,12 +32,13 @@ class AdminUserResource extends JsonResource
                 'nim' => $this->kaderProfile->nim,
                 'whatsapp' => $this->kaderProfile->whatsapp,
                 'angkatan' => $this->kaderProfile->angkatan,
+                'siap_rujukan' => (bool) $this->kaderProfile->siap_rujukan,
             ];
         }
         if ($this->role === 'fasilitator' && $this->facilitatorProfile) {
             return [
                 'kapasitas' => $this->facilitatorProfile->kapasitas,
-                'minat' => $this->minatFasilitator->map(fn ($m) => (new MinatRingkasResource($m))->resolve())->values()->all(),
+                'beban_aktif' => $this->pendampinganSebagaiFasilitator()->where('status', 'aktif')->count(),
             ];
         }
         if ($this->role === 'mentor' && $this->mentorProfile) {

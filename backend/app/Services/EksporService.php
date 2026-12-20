@@ -2,11 +2,13 @@
 
 namespace App\Services;
 
+use App\Models\CatatanPertemuanMentor;
 use App\Models\CatatanSesi;
 use App\Models\Pendampingan;
+use App\Models\PenugasanKader;
 use App\Models\RujukanMentor;
 use App\Models\Semester;
-use App\Models\TujuanPengembangan;
+use App\Models\SiklusMinat;
 use App\Models\User;
 use App\Support\Waktu;
 use Carbon\Carbon;
@@ -15,7 +17,7 @@ use Illuminate\Validation\ValidationException;
 
 class EksporService
 {
-    public const DATASET = ['akun', 'pendampingan', 'rencana', 'sesi', 'rujukan', 'asesmen'];
+    public const DATASET = ['akun', 'pendampingan', 'penugasan', 'sesi', 'rujukan', 'pertemuan', 'asesmen'];
 
     public function __construct(private DasborService $dasbor) {}
 
@@ -29,9 +31,10 @@ class EksporService
         [$judul, $baris] = match ($dataset) {
             'akun' => $this->akun($f),
             'pendampingan' => $this->pendampingan($f),
-            'rencana' => $this->rencana($f),
+            'penugasan' => $this->penugasan($f),
             'sesi' => $this->sesi($f),
             'rujukan' => $this->rujukan($f),
+            'pertemuan' => $this->pertemuan($f),
             'asesmen' => $this->asesmen($f),
         };
 
@@ -47,6 +50,14 @@ class EksporService
 
     private function batas(array $f): ?array
     {
+        if (! empty($f['periode_mulai']) || ! empty($f['periode_selesai'])) {
+            $mulaiStr = $f['periode_mulai'] ?? '2000-01-01';
+            $selesaiStr = $f['periode_selesai'] ?? Waktu::today()->toDateString();
+            $mulai = Carbon::parse($mulaiStr.' 00:00:00', Waktu::TZ)->setTimezone('UTC');
+            $selesai = Carbon::parse($selesaiStr.' 23:59:59', Waktu::TZ)->setTimezone('UTC');
+
+            return [$mulai, $selesai, $mulaiStr, $selesaiStr];
+        }
         if (empty($f['semester_id'])) {
             return null;
         }
@@ -67,14 +78,15 @@ class EksporService
 
     private function akun(array $f): array
     {
-        $judul = ['nama', 'surel', 'peran', 'status', 'tanggal_daftar', 'terakhir_masuk', 'nim', 'angkatan'];
+        $judul = ['nama', 'username', 'email', 'peran', 'status', 'tanggal_daftar', 'terakhir_masuk', 'nim', 'angkatan'];
         $q = User::with(['kaderProfile', 'facilitatorProfile', 'mentorProfile'])->orderBy('name');
         if ($batas = $this->batas($f)) {
             $q->whereBetween('created_at', [$batas[0], $batas[1]]);
         }
         $rows = $q->get()->map(fn (User $u) => [
             $u->name,
-            $u->email,
+            $u->username,
+            $u->email ?? '',
             $u->role,
             $u->status,
             Waktu::waktu($u->created_at),
@@ -88,66 +100,65 @@ class EksporService
 
     private function pendampingan(array $f): array
     {
-        $judul = ['kader', 'minat', 'rumpun', 'fasilitator', 'status', 'tanggal_dibuat', 'tanggal_aktif', 'tanggal_selesai'];
-        $q = Pendampingan::with(['kader', 'minat', 'fasilitator'])->orderByDesc('created_at');
+        $judul = ['kader', 'fasilitator', 'status', 'tanggal_dibuat', 'tanggal_aktif', 'tanggal_selesai', 'jumlah_minat'];
+        $q = Pendampingan::with(['kader', 'fasilitator', 'kaderMinat'])->orderByDesc('created_at');
         $this->filterPendampingan($q, $f);
         if ($batas = $this->batas($f)) {
             $q->whereBetween('created_at', [$batas[0], $batas[1]]);
         }
         $rows = $q->get()->map(fn (Pendampingan $p) => [
             $p->kader->name,
-            $p->minat->nama,
-            $p->minat->rumpunLabel(),
             $p->fasilitator?->name ?? '',
             $p->status,
             Waktu::waktu($p->created_at),
             $p->active_at ? Waktu::waktu($p->active_at) : '',
             $p->closed_at ? Waktu::waktu($p->closed_at) : '',
+            $p->kaderMinat->count(),
         ])->all();
 
         return [$judul, $rows];
     }
 
-    private function rencana(array $f): array
+    private function penugasan(array $f): array
     {
-        $judul = ['kader', 'minat', 'judul_tujuan', 'indikator_keberhasilan', 'tanggal_target', 'status_tujuan', 'status_rencana'];
-        $q = TujuanPengembangan::with(['rencana.pendampingan.kader', 'rencana.pendampingan.minat'])->orderBy('created_at');
-        $q->whereHas('rencana.pendampingan', function ($p) use ($f) {
+        $judul = ['kader', 'pendampingan', 'judul', 'status', 'tenggat', 'catatan_kader', 'tautan_bukti', 'umpan_balik'];
+        $q = PenugasanKader::with(['pendampingan.kader'])->orderBy('created_at');
+        $q->whereHas('pendampingan', function ($p) use ($f) {
             $this->filterPendampingan($p, $f);
             if ($batas = $this->batas($f)) {
                 $p->whereBetween('created_at', [$batas[0], $batas[1]]);
             }
         });
-        $rows = $q->get()->map(function (TujuanPengembangan $t) {
-            $p = $t->rencana->pendampingan;
-
-            return [
-                $p->kader->name,
-                $p->minat->nama,
-                $t->judul,
-                $t->indikator_keberhasilan,
-                $t->tanggal_target->toDateString(),
-                $t->status,
-                $t->rencana->status,
-            ];
-        })->all();
+        $rows = $q->get()->map(fn (PenugasanKader $t) => [
+            $t->pendampingan->kader->name,
+            $t->pendampingan_id,
+            $t->judul,
+            $t->status,
+            $t->tenggat?->toDateString(),
+            $t->catatan_kader ?? '',
+            $t->tautan_bukti ?? '',
+            $t->umpan_balik ?? '',
+        ])->all();
 
         return [$judul, $rows];
     }
 
     private function sesi(array $f): array
     {
-        $judul = ['kader', 'minat', 'tanggal_sesi', 'moda', 'topik', 'tindak_lanjut'];
-        $q = CatatanSesi::with(['pendampingan.kader', 'pendampingan.minat'])->orderByDesc('tanggal_sesi');
+        $judul = ['pendampingan', 'kader', 'tanggal_sesi', 'moda', 'topik', 'tindak_lanjut'];
+        $q = CatatanSesi::with(['pendampingan.kader'])->orderByDesc('tanggal_sesi');
         $q->whereHas('pendampingan', function ($p) use ($f) {
             $this->filterPendampingan($p, $f);
             if ($batas = $this->batas($f)) {
-                $p->whereBetween('tanggal_sesi', [$batas[2], $batas[3]]);
+                $p->whereBetween('created_at', [$batas[0], $batas[1]]);
             }
         });
+        if ($batas = $this->batas($f)) {
+            $q->whereBetween('tanggal_sesi', [$batas[2], $batas[3]]);
+        }
         $rows = $q->get()->map(fn (CatatanSesi $s) => [
+            $s->pendampingan_id,
             $s->pendampingan->kader->name,
-            $s->pendampingan->minat->nama,
             $s->tanggal_sesi->toDateString(),
             $s->moda,
             $s->topik,
@@ -159,10 +170,20 @@ class EksporService
 
     private function rujukan(array $f): array
     {
-        $judul = ['kader', 'minat', 'mentor', 'status', 'kontak_mentor', 'catatan_hasil', 'tanggal_dibuat'];
-        $q = RujukanMentor::with(['pendampingan.kader', 'pendampingan.minat', 'mentor.mentorProfile'])->orderByDesc('created_at');
+        $judul = ['kader', 'minat', 'siklus', 'mentor', 'status', 'kontak_mentor', 'catatan_hasil', 'tanggal_dibuat'];
+        $q = RujukanMentor::with(['siklusMinat.kader', 'siklusMinat.minat', 'siklusMinat.pendampingan', 'mentor.mentorProfile'])->orderByDesc('created_at');
         if (! empty($f['rumpun']) || ! empty($f['minat_id']) || ! empty($f['fasilitator_id'])) {
-            $q->whereHas('pendampingan', fn ($p) => $this->filterPendampingan($p, $f));
+            $q->whereHas('siklusMinat.pendampingan', fn ($p) => $this->filterPendampingan($p, $f));
+        }
+        if (! empty($f['rumpun']) || ! empty($f['minat_id'])) {
+            $q->whereHas('siklusMinat.minat', function ($m) use ($f) {
+                if (! empty($f['rumpun'])) {
+                    $m->where('rumpun', $f['rumpun']);
+                }
+                if (! empty($f['minat_id'])) {
+                    $m->where('id', $f['minat_id']);
+                }
+            });
         }
         if (! empty($f['mentor_id'])) {
             $q->where('mentor_id', $f['mentor_id']);
@@ -175,8 +196,9 @@ class EksporService
             $kontak = array_filter([$profil?->contact_email, $profil?->contact_whatsapp]);
 
             return [
-                $r->pendampingan->kader->name,
-                $r->pendampingan->minat->nama,
+                $r->siklusMinat->kader->name,
+                $r->siklusMinat->minat->nama,
+                $r->siklus_minat_id,
                 $r->mentor->name,
                 $r->status,
                 implode(' / ', $kontak),
@@ -188,29 +210,66 @@ class EksporService
         return [$judul, $rows];
     }
 
+    private function pertemuan(array $f): array
+    {
+        $judul = ['rujukan', 'kader', 'mentor', 'tanggal_pertemuan', 'catatan', 'tanggal_pertemuan_berikutnya'];
+        $q = CatatanPertemuanMentor::with(['rujukan.siklusMinat.kader', 'rujukan.siklusMinat.minat', 'rujukan.siklusMinat.pendampingan', 'rujukan.mentor'])->orderByDesc('tanggal_pertemuan');
+        if (! empty($f['rumpun']) || ! empty($f['minat_id']) || ! empty($f['fasilitator_id'])) {
+            $q->whereHas('rujukan.siklusMinat.pendampingan', fn ($p) => $this->filterPendampingan($p, $f));
+        }
+        if (! empty($f['mentor_id'])) {
+            $q->whereHas('rujukan', fn ($r) => $r->where('mentor_id', $f['mentor_id']));
+        }
+        if ($batas = $this->batas($f)) {
+            $q->whereBetween('tanggal_pertemuan', [$batas[2], $batas[3]]);
+        }
+        $rows = $q->get()->map(fn (CatatanPertemuanMentor $c) => [
+            $c->rujukan_id,
+            $c->rujukan->siklusMinat->kader->name,
+            $c->rujukan->mentor->name,
+            $c->tanggal_pertemuan->toDateString(),
+            $c->catatan,
+            $c->tanggal_pertemuan_berikutnya?->toDateString() ?? '',
+        ])->all();
+
+        return [$judul, $rows];
+    }
+
     private function asesmen(array $f): array
     {
-        $judul = ['kader', 'minat', 'kompetensi', 'skor_awal', 'skor_akhir', 'selisih'];
-        $q = Pendampingan::with(['kader', 'minat.kompetensi', 'asesmen.skor'])->orderBy('created_at');
-        $this->filterPendampingan($q, $f);
+        $judul = ['kader', 'minat', 'siklus', 'kompetensi', 'skor_awal', 'skor_akhir', 'selisih'];
+        $q = SiklusMinat::with(['kader', 'minat.kompetensi', 'asesmen.skor', 'pendampingan.kaderMinat'])->orderBy('created_at');
+        if (! empty($f['rumpun']) || ! empty($f['minat_id'])) {
+            $q->whereHas('minat', function ($m) use ($f) {
+                if (! empty($f['rumpun'])) {
+                    $m->where('rumpun', $f['rumpun']);
+                }
+                if (! empty($f['minat_id'])) {
+                    $m->where('id', $f['minat_id']);
+                }
+            });
+        }
+        if (! empty($f['fasilitator_id']) || ! empty($f['mentor_id'])) {
+            $q->whereHas('pendampingan', fn ($p) => $this->filterPendampingan($p, $f));
+        }
         if ($batas = $this->batas($f)) {
             $q->whereBetween('created_at', [$batas[0], $batas[1]]);
         }
         $rows = [];
-        foreach ($q->get() as $p) {
-            $asesmen = $p->asesmen->keyBy('jenis');
+        foreach ($q->get() as $s) {
+            $asesmen = $s->asesmen->keyBy('jenis');
             if (! $asesmen->has('awal') || ! $asesmen->has('akhir')) {
                 continue;
             }
             $awal = $asesmen['awal']->skor->pluck('skor', 'kompetensi_id');
             $akhir = $asesmen['akhir']->skor->pluck('skor', 'kompetensi_id');
-            foreach ($p->minat->kompetensi as $k) {
+            foreach ($s->minat->kompetensi as $k) {
                 if (! $awal->has($k->id) || ! $akhir->has($k->id)) {
                     continue;
                 }
                 $a = (int) $awal[$k->id];
                 $b = (int) $akhir[$k->id];
-                $rows[] = [$p->kader->name, $p->minat->nama, $k->nama, $a, $b, $b - $a];
+                $rows[] = [$s->kader->name, $s->minat->nama, $s->id, $k->nama, $a, $b, $b - $a];
             }
         }
 

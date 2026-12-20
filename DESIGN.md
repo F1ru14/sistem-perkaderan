@@ -2,11 +2,11 @@
 
 > **Proyek:** Platform Digital Perkaderan IMM Uinsa Surabaya  
 > **Dokumen:** Dokumen Desain (UI/UX)  
-> **Versi:** 0.23 (Draf)  
+> **Versi:** 0.28 (Draf)  
 > **Status:** Draf  
 > **Pemilik:** Bidang Perkaderan, IMM Uinsa Surabaya (Pemilik Produk)  
-> **Terakhir Diperbarui:** 18 Desember 2026  
-> **Terkait:** [PRD](./PRD.md) v0.7, [BRD](./BRD.md) v0.6, [FSD](./FSD.md) v0.11, [TSD](./TSD.md) v0.5
+> **Terakhir Diperbarui:** 20 Desember 2026  
+> **Terkait:** [PRD](./PRD.md) v0.10, [BRD](./BRD.md) v0.8, [FSD](./FSD.md) v0.14, [TSD](./TSD.md) v0.7
 
 ---
 
@@ -19,16 +19,17 @@ Antarmuka frontend React + Vite + TypeScript yang mengutamakan ponsel untuk Kade
 
 **Tujuan Desain**
 - Pengunjung dapat memahami program melalui halaman informasi publik sebelum masuk atau mendaftar sebagai Kader.
-- Kader dapat mendaftar, memilih 1–3 minat, dan memahami status permintaannya tanpa bertanya ke Admin.
-- Fasilitator dapat mencatat sesi dari ponsel dalam waktu kurang dari dua menit dan melihat kader mana yang perlu ditindaklanjuti.
-- Mentor melihat konteks kader yang cukup untuk membantu tanpa menerima data yang tidak perlu.
-- Admin dapat melihat hambatan, menangani antrean, dan melaporkan capaian dengan cepat.
+- Kader dapat mendaftar, melengkapi biodata, memilih 1–3 minat dan satu Fasilitator, lalu memahami status pendampingan, 3 penugasan, dan siklus minatnya tanpa bertanya ke Admin.
+- Fasilitator dapat melihat beban Kader aktif terhadap kapasitas, meninjau 3 penugasan per Kader, mencatat sesi lintas minat, dan membuat rujukan dari ponsel dengan cepat.
+- Mentor melihat konteks kader yang cukup untuk membantu tanpa menerima data yang tidak perlu, serta dapat mencatat beberapa pertemuan sebelum menutup rujukan.
+- Admin dapat melihat hambatan, menangani antrean, mengakhiri pendampingan aktif dengan alasan, dan melaporkan capaian dengan cepat.
 - Semua teks, label status, dan pesan kesalahan menggunakan Bahasa Indonesia yang jelas.
 
 **Batasan & Bukan Tujuan**
 - Hanya mode terang pada MVP; mode gelap dipertimbangkan kemudian melalui token warna yang sama.
 - Tidak ada aplikasi seluler khusus; antarmuka web responsif mulai lebar 360 px.
-- Tidak ada unggah berkas, obrolan internal, panggilan video, atau pembayaran.
+- Tidak ada unggah berkas (bukti penugasan berupa catatan dan tautan opsional), obrolan internal, panggilan video, atau pembayaran.
+- Catatan pertemuan Mentor bukan ruang obrolan dan tidak memiliki catatan internal tersembunyi; seluruh catatan dapat dibaca Kader.
 - Belum ada berkas desain terpisah (Figma); dokumen ini dan komponen React + Tailwind di `frontend/` menjadi acuan implementasi.
 - Logo IMM Uinsa sudah tersedia (`frontend/public/images/logo-imm-uinsa.png`, 250×125 px, PNG transparan, wordmark putih) dan dipakai pada permukaan marun: header landing, panel masuk/daftar, sidebar desktop, dan bilah atas ponsel. Varian wordmark marun untuk latar putih, berkas resolusi tinggi/SVG, serta tanda crest untuk favicon masih diperlukan.
 
@@ -49,10 +50,10 @@ Antarmuka frontend React + Vite + TypeScript yang mengutamakan ponsel untuk Kade
 
 | Peran | Kebutuhan Utama dari UI | Konteks Penggunaan | Implikasi Desain |
 |-------|-------------------------|--------------------|------------------|
-| Kader | Mendaftar cepat, memilih 1–3 minat, melihat langkah berikutnya, menulis refleksi/asesmen, memantau status rujukan | Ponsel, di sela kuliah dan kegiatan; koneksi 4G | Navigasi bawah 4 item; kartu langkah berikutnya; formulir bertahap; tidak ada kontak Mentor di layar Kader |
-| Fasilitator | Melihat permintaan baru, menerima/menolak, mengelola binaan per rumpun/minat, mencatat sesi & rujukan dengan cepat | Ponsel atau komputer, waktu terbatas sebagai relawan | Beranda berisi antrean & tanda prioritas; aksi cepat (Terima, Catat sesi, Buat rujukan); format ringkas |
-| Mentor | Melihat rujukan masuk dengan konteks kader, menerima/menolak, menulis catatan & hasil | Ponsel atau komputer saat menerima rujukan | Satu halaman rujukan berisi semua konteks yang diperlukan; formulir singkat; tanpa data NIM/WhatsApp Kader |
-| Admin Perkaderan | Memantau dasbor, menangani antrean, mengelola akun/katalog/Mentor, memutuskan akun dorman, mengekspor laporan | Komputer atau ponsel; peninjauan mingguan/bulanan | Sidebar di desktop; tabel menjadi kartu di ponsel; filter di lembar bawah; ringkasan bulanan hanya-baca |
+| Kader | Mendaftar cepat, melengkapi biodata, memilih 1–3 minat & satu Fasilitator, mengerjakan 3 penugasan, membaca catatan pertemuan Mentor, menulis refleksi/rencana aksi dan asesmen per siklus | Ponsel, di sela kuliah dan kegiatan; koneksi 4G | Navigasi bawah 4 item; kartu langkah berikutnya; formulir bertahap; tidak ada kontak Mentor di layar Kader |
+| Fasilitator | Melihat permintaan baru, menerima/menolak, mengelola 3 penugasan per Kader lintas minat, mencatat sesi, membuat rujukan Mentor, membuka/menutup tinjauan siklus | Ponsel atau komputer, waktu terbatas sebagai relawan | Beranda berisi antrean & tanda prioritas; aksi cepat (Terima, Tambah penugasan, Catat sesi, Buat rujukan); progres penugasan "x/3" |
+| Mentor | Melihat rujukan masuk dengan konteks kader, menerima/menolak, menulis beberapa catatan pertemuan & catatan hasil | Ponsel atau komputer saat menerima rujukan | Satu halaman rujukan berisi semua konteks yang diperlukan; formulir singkat; tanpa data NIM/WhatsApp Kader |
+| Admin Perkaderan | Memantau dasbor, menangani antrean, mengelola akun/katalog/Mentor/kapasitas Fasilitator, mengakhiri pendampingan aktif, memutuskan akun dorman, mengekspor laporan | Komputer atau ponsel; peninjauan mingguan/bulanan | Sidebar di desktop; tabel menjadi kartu di ponsel; filter di lembar bawah; ringkasan bulanan hanya-baca |
 
 ---
 
@@ -61,8 +62,8 @@ Antarmuka frontend React + Vite + TypeScript yang mengutamakan ponsel untuk Kade
 ### Peta Situs / Navigasi
 
 - **Publik:** Halaman Informasi Publik (`/`); Masuk (`/masuk`); Daftar Kader (`/daftar`, khusus calon Kader). Pengguna yang sudah masuk dan membuka `/` diarahkan ke dasbor perannya.
-- **Kader:** Orientasi Minat → Beranda → Pendampingan (daftar & detail: Ringkasan, Rencana, Sesi, Rujukan, Asesmen) → Notifikasi → Profil.
-- **Fasilitator:** Beranda (permintaan + binaan) → Ruang Kerja Pendampingan → Notifikasi → Profil.
+- **Kader:** Orientasi Minat → Beranda → Pendampingan (daftar & detail: Ringkasan, Penugasan, Sesi, Siklus Minat/Rujukan, Asesmen) → Notifikasi → Profil.
+- **Fasilitator:** Beranda (permintaan + binaan lintas minat) → Ruang Kerja Pendampingan → Notifikasi → Profil.
 - **Mentor:** Beranda (rujukan menunggu, berjalan, riwayat) → Detail Rujukan → Notifikasi → Profil.
 - **Admin Perkaderan:** Dasbor; Antrean Pencocokan; Pengguna & Akun Dorman; Katalog Minat & Kompetensi; Fasilitator, Mentor, & Semester; Ekspor Laporan; Notifikasi; Profil.
 
@@ -79,11 +80,11 @@ Antarmuka frontend React + Vite + TypeScript yang mengutamakan ponsel untuk Kade
 ### Alur Utama
 
 0. **Pengunjung membuka halaman informasi publik:** `/` menampilkan identitas program, ringkasan manfaat, 4 rumpun dan 20 minat, alur pendampingan, berita terbaru dari situs resmi IMM Uinsa Surabaya → pengunjung menekan "Masuk" (`/masuk`) atau "Daftar sebagai Kader" (`/daftar`).
-1. **Kader mendaftar dan memilih minat:** Daftar (biodata) → Orientasi Minat (pilih 1–3 dari 20, lihat rumpun otomatis, isi motivasi & tujuan awal, pilih Fasilitator/tanpa preferensi) → Konfirmasi status per minat. Bila `belum_terhubung`, tampil pesan bahwa Admin akan menugaskan Fasilitator.
-2. **Fasilitator menerima dan mendampingi:** Terima permintaan → Rencana `draf` dan asesmen awal → Terbitkan rencana → Catat sesi → Kader menulis refleksi.
-3. **Rujukan Mentor:** Fasilitator membuat rujukan (centang persetujuan kader) → status `menunggu` di sisi Mentor → Mentor menerima/menolak → bila diterima, Fasilitator memberikan kontak Mentor kepada Kader di luar aplikasi → Mentor menulis catatan & hasil → Kader melihat status dan hasil tanpa kontak Mentor.
-4. **Penutupan siklus:** Fasilitator membuka tinjauan akhir siklus → Kader mengisi asesmen akhir → Fasilitator menulis komentar dan menutup tinjauan → pendampingan dan rencana `selesai`; Kader dapat memulai siklus baru untuk minat yang sama.
-5. **Admin menangani pengecualian:** Dasbor menyoroti antrean dan tanda ambang → Admin menugaskan/mengalihkan/membatalkan → memutuskan akun dorman → meninjau ringkasan bulanan → mengekspor laporan bila perlu.
+1. **Kader mendaftar dan menyelesaikan onboarding:** Daftar (username + password) → login → Lengkapi Biodata → Orientasi Minat (pilih 1–3 minat, lihat rumpun otomatis, isi motivasi & 1–3 tujuan awal, pilih tepat satu Fasilitator aktif berkapasitas tersedia atau "Tanpa preferensi") → Konfirmasi status permintaan `menunggu`/`belum_terhubung`; dasbor terbuka setelah onboarding dikirim. Satu permintaan pendampingan per Kader.
+2. **Fasilitator menerima dan memberi 3 penugasan:** Terima permintaan → pendampingan `aktif`, satu siklus minat `aktif` untuk tiap minat Kader → beri tepat 3 penugasan (penghitung x/3) → Kader mengirim catatan + tautan bukti opsional → Fasilitator menerima atau meminta revisi → setelah ketiganya diterima, Kader `siap_rujukan`.
+3. **Rujukan Mentor pada siklus minat:** Fasilitator membuat rujukan (centang persetujuan Kader) → status `menunggu` di sisi Mentor → Mentor menerima/menolak → bila diterima, Fasilitator memberikan kontak Mentor kepada Kader di luar aplikasi → Mentor menambah beberapa catatan pertemuan yang dapat dibaca Kader → Mentor menutup rujukan dengan catatan hasil setelah ada minimal satu catatan pertemuan → Kader menulis refleksi dan rencana aksi 1–3 langkah.
+4. **Penutupan siklus & siklus baru:** Fasilitator membuka tinjauan akhir siklus setelah asesmen awal terkirim, Kader `siap_rujukan`, dan minimal satu rujukan `selesai` pada siklus itu telah direfleksikan → Kader mengisi asesmen akhir → Fasilitator menulis komentar dan menutup tinjauan → siklus `selesai`; Kader dapat memulai siklus baru untuk minat yang sama dengan asesmen awal baru tanpa mengulang 3 penugasan.
+5. **Admin menangani pengecualian:** Dasbor menyoroti antrean dan tanda ambang → Admin menugaskan/mengalihkan/membatalkan permintaan → mengakhiri pendampingan aktif dengan alasan (pendampingan `diakhiri`, seluruh siklus aktif `diakhiri`, rujukan terbuka dibatalkan, catatan terkunci) → memutuskan akun dorman → meninjau ringkasan bulanan → mengekspor laporan bila perlu.
 
 ---
 
@@ -93,7 +94,7 @@ Antarmuka frontend React + Vite + TypeScript yang mengutamakan ponsel untuk Kade
 - **Kisi:** ponsel 4 kolom (margin 16 px, gutter 16 px); tablet 8 kolom (margin 24 px, gutter 20 px); desktop 12 kolom (margin 32 px, gutter 24 px, konten maks. 1180 px).
 - **Hierarki:** judul halaman → satu aksi utama (tombol primer) → konten utama; metadata dan aksi sekunder di bawah atau di menu "Lainnya".
 - **Ritme spasi:** kelipatan 4 px; jarak antarseksi 24 px di ponsel, 32 px di desktop; jarak antarkartu 12–16 px.
-- **Aksi di ponsel:** bilah aksi lengket di bawah untuk aksi utama formulir (mis. "Simpan catatan", "Terbitkan rencana"); hindari dua tombol primer bersamaan.
+- **Aksi di ponsel:** bilah aksi lengket di bawah untuk aksi utama formulir (mis. "Simpan catatan", "Simpan penugasan"); hindari dua tombol primer bersamaan.
 - **Tabel Admin:** tabel di desktop; di ponsel berubah menjadi daftar kartu dengan 2–3 informasi kunci dan tombol "Lihat detail"; tidak memaksa gulir horizontal untuk alur utama.
 - **Konten panjang:** tab untuk detail pendampingan; bagian yang dapat dilipat hanya untuk riwayat sekunder; pagination 20 baris.
 
@@ -101,35 +102,38 @@ Antarmuka frontend React + Vite + TypeScript yang mengutamakan ponsel untuk Kade
 
 | ID Layar | Layar | Tujuan | Elemen Kunci | Status Tercakup |
 |----------|-------|--------|--------------|-----------------|
-| S-000 | Halaman Informasi Publik (Landing) | Memperkenalkan program sebelum pengunjung masuk atau mendaftar | Hero marun dengan logo putih IMM Uinsa, judul "Platform Digital Perkaderan IMM Uinsa Surabaya", ringkasan, tombol "Login" dan "Daftar sebagai Kader"; bagian tentang/manfaat; 4 rumpun tetap dan 20 minat (kartu/lencana rumpun); alur pendampingan 5 langkah; berita terbaru dari situs resmi IMM Uinsa Surabaya dalam 4 kolom satu baris (gambar di atas, lalu tanggal, judul marun yang menjadi gelap saat hover, ringkasan dengan tautan "Lihat selengkapnya" ke artikel asli); footer | Default, memuat singkat, memuat berita, berita kosong/gagal muat (pesan + tautan situs resmi), pengguna sudah masuk (redirect ke dasbor/ganti sandi), responsif 360 px |
-| S-001 | Masuk | Autentikasi semua peran | Surel, kata sandi (tombol tampil/sembunyi), tombol "Masuk", tautan "Daftar sebagai Kader", teks bantuan "Akun Fasilitator/Mentor/Admin dibuat oleh Admin; lupa kata sandi hubungi Admin" | Memuat, kesalahan validasi, kesalahan kredensial, sukses (diarahkan ke ganti sandi bila wajib) |
-| S-002 | Daftar Kader | Kader mengisi biodata dan membuat akun | Nama lengkap, surel, kata sandi + konfirmasi, NIM, nomor WhatsApp, angkatan; info "Akun langsung aktif setelah biodata valid"; tombol "Daftar & pilih minat" | Memuat, error per kolom, sukses → S-003 |
-| S-003 | Orientasi Minat | Kader memilih 1–3 minat dan mengisi konteks | Daftar 20 minat dikelompokkan 4 rumpun; penghitung "x/3 dipilih"; panel per minat: motivasi, 1–3 tujuan awal, pilih Fasilitator (nama, beban) atau "Tanpa preferensi"; catatan "Minat ketiga dengan Fasilitator sama dibatasi" | Memuat, kosong (belum ada minat aktif), validasi, konflik pilihan Fasilitator, sukses (daftar status) |
-| S-004 | Beranda Kader | Menunjukkan langkah berikutnya | Kartu per minat: nama minat + lencana rumpun, status, langkah berikutnya (asesmen awal, lengkapi rencana, tulis refleksi, asesmen akhir), progres tujuan; kartu rujukan; ajakan "Pilih minat" bila belum onboarding | Memuat, kosong, sebagian (belum pilih minat), selesai siklus |
-| S-005 | Pendampingan Kader | Daftar & detail pendampingan per minat | Tab Ringkasan, Rencana, Sesi, Rujukan, Asesmen; header minat + rumpun + status + nama Fasilitator; linimasa sesi; kotak refleksi; tautan ke rujukan | Memuat, kosong, terkunci (selesai/diakhiri), error muat |
-| S-006 | Asesmen Diri | Kader mengisi asesmen awal/akhir | Penjelasan skala 1–5 dengan jangkar (1 pemula, 3 mampu dengan arahan, 5 percaya diri & mampu membimbing); kontrol 1–5 per kompetensi; komentar opsional (penghitung karakter); info tenggat & status terkunci; perbandingan awal–akhir setelah tinjauan ditutup | Memuat, belum tersedia, terlambat, terkirim (bisa disunting), terkunci, perbandingan tersedia |
-| S-007 | Beranda Fasilitator | Antrean permintaan & kader binaan | Kartu beban "x/kapasitas"; daftar permintaan `menunggu` dengan tombol Terima/Tolak; kelompok binaan per rumpun/minat; lencana tanda: rencana draf >14 hari, asesmen terlambat, tanpa sesi >30 hari, rujukan menunggu >3 hari kerja | Memuat, kosong, error aksi, konflik 409, sukses aksi |
-| S-008 | Ruang Kerja Pendampingan | Fasilitator mengelola satu pendampingan | Header kader + minat + rumpun + status; tombol cepat Catat sesi, Buat rujukan; tab Ringkasan, Rencana, Sesi, Rujukan, Asesmen; tombol "Buka tinjauan akhir siklus" (jika syarat terpenuhi) | Memuat, aktif, terkunci, tinjauan terbuka, selesai/diakhiri |
-| S-009 | Formulir Rencana & Tujuan | Menyusun, menyunting, menerbitkan rencana | Daftar 1–3 tujuan (judul, indikator, tanggal target); tambah/hapus saat draf; dialog konfirmasi terbitkan; mode terkunci setelah terbit; alasan perubahan tanggal | Memuat, draf kosong, validasi, konfirmasi, terkunci |
-| S-010 | Formulir Catatan Sesi | Mencatat/menyunting sesi dan refleksi | Tanggal sesi, moda (Luring/Daring) sebagai pilihan tersegmen, topik, catatan pembahasan, tindak lanjut, tanggal sesi berikutnya (opsional); penanda "Disunting"; area refleksi Kader di halaman detail sesi | Memuat, validasi, sukses, tersunting, terkunci, error |
-| S-011 | Rujukan Mentor — Fasilitator & Kader | Membuat dan melihat rujukan | Form Fasilitator: pilih Mentor (nama, minat, kontak), alasan/kebutuhan, tujuan terkait, catatan untuk Mentor, centang persetujuan kader; daftar rujukan; detail dengan stepper status; aksi batal untuk Fasilitator. Tampilan Kader: status, nama Mentor, catatan hasil, refleksi; **tanpa kolom kontak Mentor** | Memuat, kosong, validasi, konfirmasi batal, status terminal, error |
-| S-012 | Beranda & Detail Rujukan — Mentor | Mentor merespons dan menindaklanjuti rujukan | Daftar rujukan menunggu/berjalan/riwayat; detail konteks kader (nama, minat & rumpun, motivasi, tujuan, alasan, catatan Fasilitator) tanpa NIM/WA; tombol Terima/Tolak; setelah diterima: kolom catatan pendampingan, tombol "Tandai selesai" + catatan hasil | Memuat, kosong, validasi, sukses, riwayat, error |
-| S-013 | Dasbor Admin | Memantau program | Pemilih semester + filter (rumpun, minat, Fasilitator, Mentor); kartu indikator BO-001–BO-006; daftar prioritas (antrean, draf >14 hari, sesi >30 hari, rujukan >3 hari kerja, akun dorman); tabel per rumpun/minat/Fasilitator; ringkasan bulanan hanya-baca | Memuat, semester belum diatur, kosong, angka "—", error parsial |
-| S-014 | Antrean Pencocokan | Admin menangani permintaan | Daftar permintaan dengan status dan umur; filter status/rumpun/minat; panel detail; pemilih Fasilitator memenuhi syarat; aksi Tugaskan, Alihkan, Batalkan (dialog alasan) | Memuat, kosong, validasi, konflik 409, sukses |
-| S-015 | Pengguna & Akun Dorman | Admin mengelola akun, peran, dan keputusan dorman | Tabel/kartu pengguna (nama, surel, peran, status, terakhir masuk); filter peran/status; tombol Buat akun (non-Kader), Reset sandi, Nonaktifkan/Aktifkan; seksi "Akun dorman" dengan tombol "Nonaktifkan", "Biarkan aktif", "Aktifkan kembali"; dialog menampilkan sandi sementara sekali | Memuat, kosong, validasi, dialog sandi sementara, daftar penghalang, konfirmasi, sukses |
+| S-000 | Halaman Informasi Publik (Landing) | Memperkenalkan program sebelum pengunjung masuk atau mendaftar | Hero marun dengan logo putih IMM Uinsa, judul "Platform Digital Perkaderan IMM Uinsa Surabaya", ringkasan, tombol "Login" dan "Daftar sebagai Kader"; bagian tentang/manfaat; 4 rumpun tetap dan 20 minat (kartu/lencana rumpun); alur pendampingan 7 langkah (daftar → lengkapi biodata → pilih minat dan Fasilitator → 3 penugasan → rujukan Mentor → refleksi → asesmen/tinjauan); berita terbaru dari situs resmi IMM Uinsa Surabaya dalam 4 kolom satu baris (gambar di atas, lalu tanggal, judul marun yang menjadi gelap saat hover, ringkasan dengan tautan "Lihat selengkapnya" ke artikel asli); footer | Default, memuat singkat, memuat berita, berita kosong/gagal muat (pesan + tautan situs resmi), pengguna sudah masuk (redirect ke dasbor/ganti sandi), responsif 360 px |
+| S-001 | Login | Autentikasi semua peran | Username, password (tombol tampil/sembunyi), tombol "Login", tautan "Daftar sebagai Kader", teks bantuan "Akun Fasilitator/Mentor/Admin dibuat oleh Admin; lupa password hubungi Admin" | Memuat, kesalahan validasi, kesalahan kredensial, sukses (diarahkan ke lengkapi biodata/onboarding bila profil Kader belum lengkap, ke dasbor bila onboarding selesai, atau ke ganti password bila wajib) |
+| S-002 | Daftar Kader | Kader membuat akun minimum untuk login | Username, password + konfirmasi; info "Cukup buat username dan password. Biodata lain diisi setelah masuk."; tombol "Daftar & buat akun" | Memuat, error per kolom, sukses → S-002A Lengkapi Biodata |
+| S-002A | Lengkapi Biodata Kader | Kader melengkapi biodata setelah masuk | Nama lengkap, email, NIM, nomor WhatsApp, angkatan; prefill data bila sudah ada; tombol "Simpan biodata & pilih minat" atau "Simpan perubahan" | Memuat, validasi per kolom, sukses → S-003 atau kembali ke profil |
+| S-003 | Orientasi Minat | Kader memilih 1–3 minat, mengisi konteks, dan memilih satu Fasilitator | Daftar 20 minat dikelompokkan 4 rumpun; penghitung "x/3 dipilih"; panel per minat: motivasi, 1–3 tujuan awal; pemilih tepat satu Fasilitator aktif dengan nama dan beban Kader aktif/kapasitas, atau "Tanpa preferensi"; info "Satu Fasilitator mendampingi seluruh minatmu; tidak ada batas minat per Fasilitator" | Memuat, kosong (belum ada minat aktif), belum ada Fasilitator tersedia (arahkan ke "Tanpa preferensi"), validasi, konflik pilihan Fasilitator, sukses (daftar status `menunggu`/`belum_terhubung`) |
+| S-004 | Beranda Kader | Menunjukkan langkah berikutnya | Kartu per siklus minat: nama minat + lencana rumpun, status siklus (`aktif`/`selesai`/`diakhiri`), status rujukan (tanpa kontak Mentor), langkah berikutnya (asesmen awal, kerjakan/kirim penugasan, kirim ulang revisi, isi refleksi & rencana aksi setelah rujukan selesai, asesmen akhir, mulai siklus baru), progres 3 penugasan "x/3 diterima" dan lencana "Siap rujukan"; ajakan melengkapi onboarding bila belum selesai | Memuat, kosong, sebagian (belum pilih minat), selesai siklus, tombol "Mulai siklus baru" |
+| S-005 | Pendampingan Kader | Daftar & detail satu pendampingan Kader–Fasilitator (bukan per minat) | Tab Ringkasan, Penugasan, Sesi, Siklus Minat/Rujukan, Asesmen; header nama Fasilitator + status pendampingan; kartu seluruh minat & siklus minatnya; linimasa sesi; tautan rujukan; status terkunci bila pendampingan `diakhiri` | Memuat, kosong, siklus selesai/diakhiri (hanya-baca + tombol "Mulai siklus baru" bila pendampingan masih aktif), error muat |
+| S-006 | Asesmen Diri | Kader mengisi asesmen awal/akhir per siklus minat | Penjelasan skala 1–5 dengan jangkar (1 pemula, 3 mampu dengan arahan, 5 percaya diri & mampu membimbing); kontrol 1–5 per kompetensi minat; komentar opsional (penghitung karakter); info tenggat 7/14 hari & status terkunci; asesmen akhir hanya tersedia setelah tinjauan akhir siklus dibuka; perbandingan awal–akhir setelah tinjauan ditutup | Memuat, belum tersedia, terlambat, terkirim (bisa disunting 7 hari), terkunci, perbandingan tersedia |
+| S-007 | Beranda Fasilitator | Antrean permintaan & kader binaan lintas minat | Kartu beban "x/kapasitas" Kader aktif; daftar permintaan `menunggu` dengan tombol Terima/Tolak; daftar binaan (tidak dikelompokkan per rumpun/minat; tiap kartu menampilkan minat/rumpun); progres "x/3 diterima"; lencana tanda: 3 penugasan belum lengkap >14 hari, penugasan lewat tenggat, penugasan dikumpulkan menunggu tinjauan, asesmen awal/akhir terlambat, tanpa sesi >30 hari, rujukan menunggu >3 hari kerja, rujukan selesai belum direfleksikan | Memuat, kosong, error aksi, konflik 409, sukses aksi |
+| S-008 | Ruang Kerja Pendampingan | Fasilitator mengelola satu pendampingan Kader | Header kader + seluruh minat/rumpun + status pendampingan + profil singkat; tombol cepat Tambah penugasan, Catat sesi, Buat rujukan; tab Ringkasan, Penugasan, Sesi, Siklus Minat/Rujukan, Asesmen; penghitung "x/3 penugasan" dan penanda "Siap rujukan"; tombol "Buka tinjauan akhir siklus" (nonaktif dengan syarat yang kurang) | Memuat, aktif, terkunci, tinjauan terbuka, siklus selesai/diakhiri |
+| S-009 | Rencana Pengembangan: 3 Penugasan Kader | Fasilitator memberi & meninjau; Kader mengirim hasil | Penghitung "x/3 penugasan"; Fasilitator: judul, instruksi, hasil diharapkan, tenggat, sunting/hapus hanya saat `diberikan`; Kader: catatan hasil + tautan bukti opsional (tanpa unggah berkas), kirim/sunting ulang saat `revisi`; tombol Terima atau Minta revisi dengan umpan balik; riwayat perubahan; penanda "Siap rujukan" setelah ketiga penugasan diterima | Memuat, kosong, validasi, konfirmasi hapus, terkunci setelah dikirim/diterima, konflik 409, siap_rujukan |
+| S-010 | Formulir Catatan Sesi | Mencatat/menyunting sesi dan refleksi | Tanggal sesi, moda (Luring/Daring) sebagai pilihan tersegmen, topik, catatan pembahasan, tindak lanjut, tanggal sesi berikutnya (opsional); penanda "Disunting"; area refleksi Kader di halaman detail sesi; melekat pada pendampingan (lintas minat) | Memuat, validasi, sukses, tersunting, terkunci, error |
+| S-011 | Rujukan Mentor — Fasilitator & Kader | Membuat (setelah siap_rujukan) dan melihat rujukan per siklus minat | Form Fasilitator: pilih Mentor (nama, minat keahlian, kontak hanya untuk Fasilitator/Admin), alasan/kebutuhan, catatan untuk Mentor (opsional), centang persetujuan Kader; tombol nonaktif dengan pesan "Selesaikan 3 penugasan terlebih dahulu." bila belum `siap_rujukan`; daftar rujukan per siklus; detail dengan stepper status dan **semua catatan pertemuan Mentor** + catatan hasil; aksi batal untuk Fasilitator. Tampilan Kader: status, nama Mentor, seluruh catatan pertemuan, catatan hasil, form **refleksi & rencana aksi 1–3 langkah** setelah rujukan `selesai`; **tanpa kolom kontak Mentor** | Memuat, kosong, belum siap rujukan, belum ada Mentor aktif sesuai minat, validasi, konfirmasi batal, status terminal, error |
+| S-012 | Beranda & Detail Rujukan — Mentor | Mentor merespons dan menindaklanjuti rujukan | Daftar rujukan menunggu/berjalan/riwayat; detail konteks kader (nama, minat & rumpun, motivasi, tujuan awal, alasan, catatan Fasilitator) tanpa NIM/WA; tombol Terima/Tolak dengan alasan; setelah diterima: linimasa **beberapa catatan pertemuan** (tanggal, catatan, tanggal berikutnya opsional; sunting tanpa hapus) dan tombol "Tandai selesai" + catatan hasil (hanya aktif bila minimal 1 catatan pertemuan) | Memuat, kosong, validasi, sukses, riwayat, tanpa catatan pertemuan saat menutup, error |
+| S-013 | Dasbor Admin | Memantau program | Pemilih semester + filter (rumpun, minat, Fasilitator, Mentor); kartu indikator BO-001–BO-006; daftar prioritas (permintaan menunggu >3 hari/belum terhubung >7 hari, 3 penugasan belum lengkap >14 hari, penugasan lewat tenggat, penugasan dikumpulkan, sesi >30 hari, asesmen terlambat, rujukan >3 hari kerja, rujukan selesai belum direfleksikan, akun dorman); tabel per rumpun/minat/Fasilitator; ringkasan bulanan hanya-baca | Memuat, semester belum diatur, kosong, angka "—", error parsial |
+| S-014 | Antrean Pencocokan | Admin menangani permintaan & pendampingan | Daftar permintaan pendampingan per Kader dengan status dan umur; filter status/rumpun/minat; panel detail minat/rumpun & kapasitas Fasilitator; pemilih Fasilitator memenuhi syarat (kapasitas Kader aktif tersedia); aksi Tugaskan, Alihkan, Batalkan, Akhiri pendampingan (dialog alasan) | Memuat, kosong, validasi, konflik 409, sukses |
+| S-015 | Pengguna & Akun Dorman | Admin mengelola akun, peran, dan keputusan dorman | Tabel/kartu pengguna (nama, username, email, peran, status, terakhir masuk); filter peran/status; tombol Buat akun (non-Kader, dengan username, nama, email, peran), Reset password, Nonaktifkan/Aktifkan; seksi "Akun dorman" dengan tombol "Nonaktifkan", "Biarkan aktif", "Aktifkan kembali"; dialog menampilkan password sementara sekali | Memuat, kosong, validasi, dialog password sementara, daftar penghalang, konfirmasi, sukses |
 | S-016 | Katalog Minat & Kompetensi | Mengelola 4 rumpun, 20 minat, kompetensi | Daftar minat per rumpun; lencana Aktif/Nonaktif; form nama, deskripsi, rumpun, 3–5 kompetensi; indikator syarat aktif (Mentor aktif); konfirmasi nonaktifkan; tanpa aksi hapus untuk minat yang sudah dirujuk | Memuat, kosong, validasi, sukses, nonaktif |
-| S-017 | Fasilitator, Mentor, & Semester | Mengelola data pendukung | Tab/section Fasilitator (cakupan 1–2 minat, kapasitas), Mentor (minat keahlian, kontak, organisasi, biografi, status), Semester (nama, tanggal mulai/selesai, aktifkan) | Memuat, validasi batas, konfirmasi, sukses, error |
+| S-017 | Fasilitator, Mentor, & Semester | Mengelola data pendukung | Tab/section Fasilitator (kapasitas Kader aktif 1–999, tanpa cakupan minat), Mentor (minat keahlian, kontak, organisasi, biografi, status), Semester (nama, tanggal mulai/selesai, aktifkan) | Memuat, validasi batas, konfirmasi, sukses, error |
 | S-018 | Pusat Notifikasi | Semua notifikasi dalam aplikasi | Daftar notifikasi terbaru dengan ikon jenis, penanda belum dibaca, judul, waktu relatif, tautan ke rekaman; tombol "Tandai semua sudah dibaca"; pagination | Memuat, kosong, error muat, sukses tandai dibaca |
-| S-019 | Profil & Ganti Kata Sandi | Profil pengguna dan keamanan | Kartu identitas (nama, peran, surel, minat/rumpun untuk Kader/Fasilitator); form ganti kata sandi (sandi saat ini, baru, konfirmasi; indikator kekuatan); info "Reset kata sandi melalui Admin" | Wajib ganti sandi (tanpa navigasi lain), validasi, sukses, error |
-| S-020 | Ekspor Laporan | Mengunduh CSV (P1) | Pilihan dataset (akun, pendampingan, rencana, sesi, rujukan, asesmen), semester, rumpun, minat, Fasilitator, Mentor; tombol "Unduh CSV"; info khusus Admin | Memuat, validasi, kosong (unduh hanya judul kolom), sukses, error |
+| S-019 | Profil & Ganti Password | Profil pengguna dan keamanan | Kartu identitas (nama, username, peran, email, minat/rumpun untuk Kader, kapasitas/beban untuk Fasilitator; tombol "Ubah biodata" untuk Kader); form ganti password (password saat ini, baru, konfirmasi); info "Reset password melalui Admin" | Wajib ganti password (tanpa navigasi lain), validasi, sukses, error |
+| S-020 | Ekspor Laporan | Mengunduh CSV (P1) | Pilihan dataset (akun, pendampingan, penugasan, sesi, rujukan, pertemuan, asesmen), semester, rumpun, minat, Fasilitator, Mentor; tombol "Unduh CSV"; info khusus Admin | Memuat, validasi, kosong (unduh hanya judul kolom), sukses, error |
 
 ### Catatan Tata Letak Tambahan
-- **S-000 Halaman Informasi Publik:** latar halaman dan hero memakai motif geometris khatam (bintang delapan) tipis sebagai identitas keislaman/kemahasiswaan IMM dengan kontras rendah agar teks tetap terbaca; panel di atasnya (Cakupan program, kartu, banner CTA) memakai latar solid agar motif tidak tembus. Setiap bagian utama (hero, Tentang, Minat, Alur, Berita, serta CTA dan footer) mengisi satu layar penuh `100svh` dengan scroll snap (`mandatory` pada desktop yang memadai, `proximity` pada viewport kecil/pendek; nonaktif saat `prefers-reduced-motion: reduce`). Header melekat di atas (sticky) saat halaman digulir dan navigasi bagian pada ponsel membungkus tanpa scroll horizontal; tautan navigasi menandai bagian aktif saat digulir dan menggulir halus bila pengguna tidak memilih kurangi gerak. Hero berlatar marun `--color-primary` dengan logo putih IMM Uinsa (jangan di latar putih), judul, ringkasan, dan dua tombol CTA "Login" (sekunder) dan "Daftar sebagai Kader" (primer) yang terlihat di layar pertama; urutan bagian setelah hero: Tentang/Manfaat → 4 Rumpun & 20 Minat → Alur Pendampingan → Berita → Footer. Bagian Katalog Minat memiliki tombol saring "Semua" dan 4 rumpun dengan status jumlah minat yang ditampilkan; tampilan Semua memakai grid 4 kolom di desktop dengan deskripsi ringkas satu baris, dan memilih satu rumpun menampilkan deskripsi lengkap. Bagian Berita berlatar `--color-bg-milk` (putih susu) dan menampilkan 4 kartu berita dalam 4 kolom satu baris di desktop (2 kolom di tablet, 1 kolom di ponsel); setiap kartu menampilkan gambar 16:9 di bagian atas bila tersedia, lalu tanggal, judul berwarna marun yang berubah menjadi warna teks utama saat hover, dan ringkasan yang diakhiri teks "Lihat selengkapnya" tanpa garis bawah yang menaut ke artikel asli di situs resmi pada tab baru. Keadaan memuat, kosong, dan gagal muat ditampilkan di dalam bagian Berita tanpa menggeser tombol CTA; saat kosong/gagal sediakan tautan ke situs resmi. Footer multi-kolom berlatar marun memuat identitas program, tautan jelajah bagian, akses Kader (Daftar/Login), dan kanal resmi (alamat Jl. Pabrik Kulit III/25 Surabaya, Jawa Timur 60237; Instagram dengan logo Instagram resmi; email `imm.uinsa@gmail.com`; saluran WhatsApp) dengan ikon, serta baris hak cipta. Tombol panah kembali ke atas melayang di kanan bawah dan muncul setelah halaman digulir ke bawah. Navigasi publik minimal berisi tautan jangkar bagian dan tombol Login/Daftar; tanpa data pribadi atau kontak Mentor. Di ponsel tombol CTA tersusun vertikal/penuh dan tetap mudah dijangkau satu tangan.
-- **S-003 Orientasi Minat:** setiap kartu minat menampilkan nama rumpun sebagai lencana; ketika 3 minat dipilih, kartu lain menampilkan keadaan nonaktif dengan penjelasan "Maksimal 3 minat".
-- **S-005/S-008 Detail Pendampingan:** tab utama tidak berpindah halaman; konten dimuat di tempat dengan indikator memuat. Saat pendampingan `selesai`/`diakhiri`, semua kontrol penyuntingan hilang dan diganti banner "Pendampingan telah selesai/diakhiri. Data hanya dapat dibaca."
-- **S-011 Rujukan:** untuk Kader, blok kontak Mentor tidak dikirim backend dalam JSON (Resource hanya memuat status, nama Mentor, dan catatan hasil); bukan sekadar `display:none` di React. Fasilitator melihat kontak Mentor pada daftar Mentor dan detail rujukan.
-- **Dialog alasan:** penolakan, pembatalan, pengalihan, dan pengakhiran memakai dialog/lembar bawah dengan kolom alasan wajib (5–500 karakter) dan penghitung karakter; tombol konfirmasi berlabel spesifik ("Tolak permintaan", "Batalkan rujukan", dst.).
-- **Tanda peringatan:** tampil sebagai banner tipis di atas konten atau lencana pada kartu daftar, selalu dengan teks (mis. "Tanpa sesi 32 hari").
+- **S-000 Halaman Informasi Publik:** latar halaman dan hero memakai motif geometris khatam (bintang delapan) tipis sebagai identitas keislaman/kemahasiswaan IMM dengan kontras rendah agar teks tetap terbaca; panel di atasnya (Cakupan program, kartu, banner CTA) memakai latar solid agar motif tidak tembus. Setiap bagian utama (hero, Tentang, Minat, Alur, Berita, serta CTA dan footer) mengisi satu layar penuh `100svh` dengan scroll snap (`mandatory` pada desktop yang memadai, `proximity` pada viewport kecil/pendek; nonaktif saat `prefers-reduced-motion: reduce`). Header melekat di atas (sticky) saat halaman digulir dan navigasi bagian pada ponsel membungkus tanpa scroll horizontal; tautan navigasi menandai bagian aktif saat digulir dan menggulir halus bila pengguna tidak memilih kurangi gerak. Panel Cakupan program memakai animasi count-up GSAP saat halaman dimuat (langsung menampilkan nilai akhir pada `prefers-reduced-motion: reduce`), skeleton Berita memakai `animate-pulse` yang dinonaktifkan saat kurangi gerak, dan footer memiliki watermark logo IMM tipis 4% di kanan bawah. Hero berlatar marun `--color-primary` dengan logo putih IMM Uinsa (jangan di latar putih), judul, ringkasan, dan dua tombol CTA "Login" (sekunder) dan "Daftar sebagai Kader" (primer) yang terlihat di layar pertama; urutan bagian setelah hero: Tentang/Manfaat → 4 Rumpun & 20 Minat → Alur Pendampingan → Berita → FAQ → Footer. Bagian Katalog Minat memakai tab rumpun dengan indikator pill geser dan status jumlah minat; tampilan Semua memakai grid 4 kolom di desktop dengan deskripsi ringkas satu baris, memilih satu rumpun menampilkan deskripsi lengkap, dan mengklik item minat membuka dialog detail berisi kompetensi target. Bagian Alur Pendampingan memiliki garis vertikal progres yang terisi mengikuti scroll. Bagian Berita berlatar `--color-bg-milk` (putih susu) dan menampilkan 4 kartu berita dalam 4 kolom satu baris di desktop (2 kolom di tablet, 1 kolom di ponsel); setiap kartu menampilkan gambar 16:9 di bagian atas bila tersedia, lalu tanggal, judul berwarna marun yang berubah menjadi warna teks utama saat hover, dan ringkasan yang diakhiri teks "Lihat selengkapnya" tanpa garis bawah yang menaut ke artikel asli di situs resmi pada tab baru. Bagian FAQ menampilkan 4 pertanyaan produk dalam accordion sebelum blok CTA/footer. Keadaan memuat, kosong, dan gagal muat ditampilkan di dalam bagian Berita tanpa menggeser tombol CTA; saat kosong/gagal sediakan tautan ke situs resmi. Footer multi-kolom berlatar marun memuat identitas program, tautan jelajah bagian, akses Kader (Daftar/Login), dan kanal resmi (alamat Jl. Pabrik Kulit III/25 Surabaya, Jawa Timur 60237; Instagram dengan logo Instagram resmi; email `imm.uinsa@gmail.com`; saluran WhatsApp) dengan ikon, serta baris hak cipta. Tombol panah kembali ke atas melayang di kanan bawah dan muncul setelah halaman digulir ke bawah. Navigasi publik minimal berisi tautan jangkar bagian dan tombol Login/Daftar; tanpa data pribadi atau kontak Mentor. Di ponsel tombol CTA tersusun vertikal/penuh dan tetap mudah dijangkau satu tangan.
+- **S-003 Orientasi Minat:** setiap kartu minat menampilkan nama rumpun sebagai lencana; ketika 3 minat dipilih, kartu lain menampilkan keadaan nonaktif dengan penjelasan "Maksimal 3 minat"; pemilih Fasilitator menampilkan nama dan beban "x/kapasitas" tanpa filter atau pembatasan minat/rumpun, dengan opsi "Tanpa preferensi".
+- **S-001 Login / S-002 Daftar Kader / S-002A Lengkapi Biodata:** panel marun memakai motif khatam; logo, label, judul, dan kartu formulir dianimasikan masuk dengan GSAP saat halaman dibuka, sementara scroll halus memakai Lenis global. Animasi dilewati saat `prefers-reduced-motion: reduce`. Login memakai username; setelah login Kader diarahkan ke Lengkapi Biodata bila biodata belum lengkap, ke Orientasi Minat bila minat/Fasilitator belum dipilih, atau ke dasbor bila onboarding selesai. Pendaftaran hanya meminta username, password, dan konfirmasi password; biodata lain diisi pada layar Lengkapi Biodata setelah masuk sebelum memilih minat.
+- **S-005/S-008 Detail Pendampingan:** tab utama tidak berpindah halaman; konten dimuat di tempat dengan indikator memuat. Saat pendampingan `diakhiri`, semua kontrol penyuntingan hilang dan diganti banner "Pendampingan telah diakhiri. Data hanya dapat dibaca." Siklus minat `selesai`/`diakhiri` ditampilkan hanya-baca; Kader melihat tombol "Mulai siklus baru" per minat selama pendampingan `aktif`.
+- **S-011 Rujukan:** untuk Kader, blok kontak Mentor tidak dikirim backend dalam JSON (Resource hanya memuat status, nama Mentor, seluruh catatan pertemuan, catatan hasil, dan refleksi/rencana aksi miliknya); bukan sekadar `display:none` di React. Fasilitator saat ini dan Admin melihat kontak Mentor pada daftar Mentor dan detail rujukan; Mentor melihat kontaknya sendiri. Tombol "Buat rujukan" nonaktif sampai Kader `siap_rujukan` dan siklus minat `aktif`; seluruh catatan pertemuan tampil terbuka tanpa catatan internal.
+- **Penugasan & catatan pertemuan:** daftar 3 penugasan menampilkan penghitung "x/3", status, tenggat, dan umpan balik; catatan pertemuan Mentor tampil sebagai linimasa multi-item yang dapat dibaca Kader tanpa kolom internal; refleksi dan rencana aksi diedit sebagai daftar 1–3 langkah dengan tombol tambah/hapus langkah.
+- **Dialog alasan:** penolakan, pembatalan, pengalihan, pengakhiran, dan permintaan revisi memakai dialog/lembar bawah dengan kolom alasan/umpan balik wajib (5–500 karakter) dan penghitung karakter; tombol konfirmasi berlabel spesifik ("Tolak permintaan", "Minta revisi", "Batalkan rujukan", "Akhiri pendampingan", dst.).
+- **Tanda peringatan:** tampil sebagai banner tipis di atas konten atau lencana pada kartu daftar, selalu dengan teks (mis. "3 penugasan belum lengkap", "Penugasan lewat tenggat", "Tanpa sesi 32 hari").
 
 ---
 
@@ -207,10 +211,12 @@ Antarmuka frontend React + Vite + TypeScript yang mengutamakan ponsel untuk Kade
 |----------|--------|--------|--------|---------|
 | Tombol | Memicu aksi | Primer, Sekunder, Hantu, Bahaya, Tautan | Default, hover, aktif, fokus, nonaktif, memuat | Tinggi minimum 44 px; label kata kerja; saat memuat menampilkan spinner + teks proses dan mencegah klik ganda |
 | Kolom Isian | Menerima teks/angka/tanggal | Teks, Surel, Kata Sandi (tampil/sembunyi), Angka/Tanggal, Area Teks, Pilihan, Combobox | Default, fokus, terisi, galat, nonaktif, terkunci | Label selalu terlihat; teks bantuan opsional; pesan galat di bawah kolom; penghitung karakter untuk area teks |
-| Pemilih Minat | Memilih 1–3 minat | Kartu centang per minat dalam kelompok rumpun | Default, dipilih, nonaktif (batas tercapai), galat | Penghitung "x/3 dipilih"; memilih minat menampilkan panel motivasi/tujuan/fasilitator; pengelompokan rumpun selalu terlihat |
+| Pemilih Minat | Memilih 1–3 minat | Kartu centang per minat dalam kelompok rumpun | Default, dipilih, nonaktif (batas tercapai), galat | Penghitung "x/3 dipilih"; memilih minat menampilkan panel motivasi/tujuan awal; pengelompokan rumpun selalu terlihat; tidak ada pemilihan cakupan Fasilitator per minat |
 | Lencana Status & Rumpun | Menunjukkan status/rumpun | Status, Rumpun | Default | Selalu teks + titik/ikon; tidak mengandalkan warna; label mengikuti peta status |
 | Kartu | Mengelompokkan informasi | Kartu permintaan, kartu pendampingan, kartu metrik, kartu langkah berikutnya | Default, bisa diklik, ditandai | Aksi utama di bagian bawah kartu; area klik tidak tumpang tindih dengan tombol sekunder |
-| Tab | Memisahkan bagian detail pendampingan | Garis bawah (desktop), dapat digulir horizontal (ponsel) | Default, aktif, fokus, nonaktif | Peran ARIA `tablist`/`tab`/`tabpanel`; tab terkunci tetap terlihat |
+| Kartu Penugasan Kader | Menampilkan status penugasan & tenggat | Ringkas (daftar), lengkap (detail) | Diberikan, dikumpulkan, revisi, diterima, lewat tenggat | Penghitung "x/3"; tenggat lewat ditandai teks + ikon; aksi Kader/Fasilitator mengikuti status |
+| Linimasa Catatan Pertemuan | Menampilkan beberapa catatan pertemuan Mentor | Varian baca (Kader/Fasilitator/Admin), varian kelola (Mentor saat rujukan diterima) | Kosong, terisi, tersunting, terkunci | Urut tanggal pertemuan; seluruh catatan terlihat oleh Kader, Fasilitator, dan Admin; tanpa catatan internal; tidak ada tombol hapus |
+| Tab | Memisahkan Ringkasan, Penugasan, Sesi, Siklus Minat/Rujukan, dan Asesmen pada detail pendampingan | Garis bawah (desktop), dapat digulir horizontal (ponsel) | Default, aktif, fokus, nonaktif | Peran ARIA `tablist`/`tab`/`tabpanel`; tab terkunci tetap terlihat |
 | Dialog & Lembar Bawah | Konfirmasi/aksi beralasan | Dialog tengah (tablet/desktop), lembar bawah (ponsel) | Default, memuat, galat | Perangkap fokus, Esc menutup (kecuali saat memproses), fokus kembali ke pemicu; judul dan tombol spesifik |
 | Panel/Laci Filter | Menyaring daftar/dasbor | Lembar bawah (ponsel), panel samping (desktop) | Default, diterapkan | Tombol "Terapkan" dan "Atur ulang"; ringkasan filter aktif tampil di atas daftar |
 | Tabel Data | Menampilkan daftar Admin | Tabel (desktop), kartu daftar (ponsel) | Default, kosong, memuat, galat | Kepala tabel `th scope="col"`; baris dapat diklik ke detail; aksi baris jelas; pagination 20 |
@@ -249,31 +255,35 @@ Antarmuka frontend React + Vite + TypeScript yang mengutamakan ponsel untuk Kade
 ## 9. Konten & Gaya Bahasa
 
 - **Suara & nada:** jelas, ramah, sopan, dan langsung. Gunakan "Anda" secara konsisten; hindari istilah teknis seperti `payload`, `endpoint`, `submit`, kode status mentah, atau "user".
-- **Label & aksi:** diawali kata kerja: "Pilih minat", "Simpan catatan", "Terbitkan rencana", "Buat rujukan", "Tandai selesai", "Unduh CSV".
+- **Label & aksi:** diawali kata kerja: "Pilih minat", "Simpan catatan", "Tambah penugasan", "Kirim penugasan", "Buat rujukan", "Tandai selesai", "Unduh CSV".
 - **Peta label status (wajib konsisten di UI):**
 
 | Status internal | Label UI | Gaya lencana |
 |-----------------|----------|--------------|
 | `menunggu` (permintaan/rujukan) | "Menunggu respons" | Peringatan (ikon jam) |
 | `belum_terhubung` | "Belum terhubung" | Netral–peringatan (ikon tautan putus) |
+| `diberikan` | "Diberikan" | Netral (ikon daftar) |
+| `dikumpulkan` | "Dikumpulkan" | Info (ikon kirim) |
+| `revisi` | "Perlu revisi" | Peringatan (ikon pensil) |
+| `diterima` (penugasan/rujukan) | "Diterima" | Sukses (ikon centang) |
 | `ditolak` | "Ditolak" | Bahaya (ikon silang) |
-| `aktif` | "Aktif" | Sukses (ikon titik/centang) |
+| `aktif` (pendampingan/siklus/akun) | "Aktif" | Sukses (ikon titik/centang) |
 | `dibatalkan` | "Dibatalkan" | Netral (ikon silang) |
-| `selesai` | "Selesai" | Sukses (ikon centang) |
-| `diakhiri` | "Diakhiri" | Netral (ikon bendera) |
-| `draf` | "Draf" | Netral (ikon pensil) |
-| `terbuka` | "Terbuka" | Netral |
-| `tercapai` | "Tercapai" | Sukses |
-| `tidak_tercapai` | "Belum tercapai" | Bahaya |
-| `diterima` (rujukan) | "Diterima" | Info/sukses (ikon centang) |
+| `selesai` (siklus/rujukan) | "Selesai" | Sukses (ikon centang) |
+| `diakhiri` (pendampingan/siklus) | "Diakhiri" | Netral (ikon bendera) |
+| `nonaktif` (akun/minat) | "Nonaktif" | Netral (ikon garis miring) |
+| `siap_rujukan` (penanda, bukan status) | "Siap rujukan" | Sukses (ikon centang) |
 
 - **Pesan kesalahan:** sebutkan apa yang terjadi + cara memperbaiki. Contoh:
   - "Batas 3 minat sudah tercapai. Hapus salah satu minat untuk memilih yang lain."
-  - "Fasilitator yang dipilih sudah penuh. Pilih Fasilitator lain atau gunakan rekomendasi sistem."
+  - "Fasilitator yang dipilih sudah tidak tersedia. Pilih Fasilitator lain atau gunakan rekomendasi sistem."
+  - "Maksimal 3 penugasan per Kader."
+  - "Selesaikan 3 penugasan terlebih dahulu."
+  - "Tambahkan minimal satu catatan pertemuan sebelum menutup rujukan."
   - "Data sudah berubah. Muat ulang halaman lalu coba lagi."
   - "Asesmen akhir belum dikirim. Menutup tinjauan akan membuat asesmen akhir tidak dapat diisi." (dialog konfirmasi)
-- **Keadaan kosong:** satu kalimat + satu aksi. Contoh: "Belum ada permintaan baru. Permintaan Kader akan muncul di sini."; "Belum ada minat aktif. Hubungi Admin Perkaderan."; "Semester aktif belum diatur." (tombol "Atur semester" untuk Admin).
-- **Penghitung karakter:** tampil untuk area teks (motivasi 300, tujuan 200, catatan sesi 3000, catatan pendampingan/hasil 1000, refleksi 500); peringatan saat mencapai batas.
+- **Keadaan kosong:** satu kalimat + satu aksi. Contoh: "Belum ada permintaan baru. Permintaan Kader akan muncul di sini."; "Belum ada penugasan. Fasilitator akan memberikan 3 penugasan."; "Belum ada catatan pertemuan."; "Belum ada rujukan Mentor."; "Belum ada minat aktif. Hubungi Admin Perkaderan."; "Semester aktif belum diatur." (tombol "Atur semester" untuk Admin).
+- **Penghitung karakter:** tampil untuk area teks (motivasi 300, tujuan awal 200, judul penugasan 120, instruksi/catatan Kader/catatan pertemuan/catatan hasil 1000, hasil diharapkan 300, catatan pembahasan sesi 3000, tautan bukti/umpan balik/alasan/refleksi 500, tindakan rencana aksi 200); peringatan saat mencapai batas.
 - **Format tanggal & angka:** `18 Des 2026`, waktu `14:30 WIB`; di ponsel gunakan waktu relatif ("2 jam lalu") dengan tanggal lengkap di tooltip/teks sekunder; angka ribuan `1.000`; persentase satu desimal bila perlu.
 - **Lokalisasi:** Bahasa Indonesia saja; arah kiri-ke-kanan; tidak ada konten berbahasa Inggris yang terlihat pengguna (kecuali nama merek seperti WhatsApp/Cloudflare bila disebut).
 
@@ -342,6 +352,7 @@ Antarmuka frontend React + Vite + TypeScript yang mengutamakan ponsel untuk Kade
 | DD-007 | Tabel Admin berubah menjadi kartu di ponsel | Gulir horizontal | Alur utama Admin tetap dapat dipakai di ponsel tanpa menggeser tabel lebar |
 | DD-008 | Dokumen ini + komponen React/Tailwind di `frontend/` sebagai sumber desain; tanpa Figma dulu | Menunggu berkas Figma | Hemat waktu dan biaya; token dan komponen langsung dipakai saat implementasi frontend |
 | DD-009 | Logo putih IMM Uinsa hanya ditempatkan di permukaan marun; kerangka aplikasi (sidebar, rel tablet, bilah atas, panel masuk) dibuat marun | Menempatkan logo putih di latar putih; membuat ulang crest | Wordmark putih transparan tidak terbaca di latar putih; latar marun membuat logo resmi terbaca sekaligus memperkuat palet marun–putih |
+| DD-010 | Tiga penugasan ditampilkan sebagai daftar progresif "x/3" dengan status dan tenggat; rujukan menampilkan linimasa semua catatan pertemuan Mentor; refleksi & rencana aksi berupa 1–3 langkah | Formulir rencana tujuan bebas; catatan pertemuan tunggal/tersembunyi; refleksi satu kolom | Membuat progres Kader dan Fasilitator terukur; seluruh catatan pertemuan memang hak baca Kader; rencana aksi terarah |
 
 ### Pertanyaan Terbuka
 - [ ] Menyediakan varian logo marun untuk latar putih (atau crest-only) dan berkas SVG/resolusi tinggi; sampai tersedia, logo putih hanya dipakai di permukaan marun dan latar putih memakai wordmark teks. — Penanggung jawab: Pengurus IMM Uinsa Surabaya / Pemohon, sebelum implementasi UI
@@ -354,10 +365,10 @@ Antarmuka frontend React + Vite + TypeScript yang mengutamakan ponsel untuk Kade
 |---------------|-----------------------------------|---------------|
 | PR-001 | S-002, S-003, DD-002, DD-005 | FS-001 |
 | PR-002 | S-007, S-008, S-014, komponen dialog alasan & lencana status | FS-002 |
-| PR-003 | S-005, S-008, S-009, DD-005 | FS-003 |
+| PR-003 | S-005, S-008, S-009, DD-005, DD-010 | FS-003 |
 | PR-004 | S-005, S-008, S-010 | FS-004 |
-| PR-005 | S-005, S-011, S-012, DD-004, DD-006 | FS-005 |
-| PR-006 | S-006, S-008, S-011, S-012, komponen stepper | FS-006 |
+| PR-005 | S-005, S-011, S-012, DD-004, DD-006, DD-010 | FS-005 |
+| PR-006 | S-004, S-006, S-008 | FS-006 |
 | PR-007 | S-015, S-016, S-017, komponen tabel/kartu Admin | FS-007 |
 | PR-008 | S-004, S-007, S-013, S-018, DD-007 | FS-008 |
 | PR-009 | S-018, komponen lonceng notifikasi, toast, DD-006 | FS-009 |
@@ -370,10 +381,10 @@ Antarmuka frontend React + Vite + TypeScript yang mengutamakan ponsel untuk Kade
 ## Lampiran
 
 ### Referensi
-- [Dokumen Kebutuhan Produk (PRD)](./PRD.md) v0.7
-- [Dokumen Kebutuhan Bisnis (BRD)](./BRD.md) v0.6
-- [Dokumen Spesifikasi Fungsional (FSD)](./FSD.md) v0.11
-- [Dokumen Spesifikasi Teknis (TSD)](./TSD.md) v0.5
+- [Dokumen Kebutuhan Produk (PRD)](./PRD.md) v0.10
+- [Dokumen Kebutuhan Bisnis (BRD)](./BRD.md) v0.8
+- [Dokumen Spesifikasi Fungsional (FSD)](./FSD.md) v0.14
+- [Dokumen Spesifikasi Teknis (TSD)](./TSD.md) v0.7
 
 ### Glosarium
 - **Token desain:** nilai warna/spasi/tipografi yang dipakai ulang di seluruh antarmuka, ditulis sebagai variabel CSS/tema.
@@ -408,3 +419,8 @@ Antarmuka frontend React + Vite + TypeScript yang mengutamakan ponsel untuk Kade
 | 18 Des 2026 | 0.21 | Menambahkan alamat, email, tautan Instagram, dan saluran WhatsApp resmi dengan ikon pada kolom Informasi & Kanal Resmi footer | Pemilik Produk |
 | 18 Des 2026 | 0.22 | Menghapus tautan situs resmi dan catatan privasi dari footer, menghapus teks pembaca layar pada tautan eksternal, serta mengganti tautan "Kembali ke atas" menjadi tombol panah melayang yang muncul setelah scroll | Pemilik Produk |
 | 18 Des 2026 | 0.23 | Mengganti nama aplikasi menjadi "Platform Digital Perkaderan IMM Uinsa Surabaya", menjadikan footer berlatar marun, dan memakai logo Instagram resmi pada tautan Instagram | Pemilik Produk |
+| 18 Des 2026 | 0.24 | Menambahkan tab rumpun dengan pill geser, dialog detail kompetensi minat, garis progres alur, dan accordion FAQ pada S-000; memperbarui catatan tata letak | Pemilik Produk |
+| 18 Des 2026 | 0.25 | Menambahkan count-up angka Cakupan program, `animate-pulse` pada skeleton berita, dan watermark logo IMM tipis di footer | Pemilik Produk |
+| 18 Des 2026 | 0.26 | Menerapkan motif khatam dan animasi masuk GSAP pada halaman Login dan Daftar Kader dengan dukungan Lenis global | Pemilik Produk |
+| 20 Des 2026 | 0.27 | Mengubah S-001 login memakai username, S-002 daftar hanya username/password, menambah S-002A Lengkapi Biodata, serta memperbarui S-015/S-019 untuk username | Pemilik Produk |
+| 20 Des 2026 | 0.28 | Opsi B: onboarding dengan satu Fasilitator per Kader tanpa cakupan minat; Rencana Pengembangan menjadi 3 penugasan Kader (S-009); detail pendampingan Kader-level; rujukan per siklus minat dengan beberapa catatan pertemuan, refleksi & rencana aksi; syarat buka/tutup tinjauan dan siklus baru tanpa mengulang penugasan; pembaruan label status, teks bantuan, dasbor, komponen, keputusan desain, ketertelusuran, glosarium, dan riwayat | Pemilik Produk |

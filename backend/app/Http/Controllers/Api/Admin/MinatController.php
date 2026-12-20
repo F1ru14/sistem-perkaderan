@@ -19,7 +19,7 @@ class MinatController extends Controller
     public function index()
     {
         $minat = Minat::with(['kompetensi', 'mentors' => fn ($q) => $q->where('users.status', 'aktif')])
-            ->withCount('pendampingan')
+            ->withCount(['siklusMinat', 'kaderMinat'])
             ->orderByRaw("FIELD(rumpun, 'entrepreneur','politisi','akademisi','pengabdi_persyarikatan')")
             ->orderBy('nama')
             ->get();
@@ -81,13 +81,13 @@ class MinatController extends Controller
             }
         }
 
-        $punyaPendampingan = $minat->pendampingan()->exists();
-        if ($kompetensiBaru !== null && $punyaPendampingan) {
+        $punyaSiklus = $minat->siklusMinat()->exists();
+        if ($kompetensiBaru !== null && $punyaSiklus) {
             $lama = $minat->kompetensi->pluck('nama')->sort()->values()->all();
             $baru = collect($kompetensiBaru)->pluck('nama')->sort()->values()->all();
             if ($lama !== $baru) {
                 throw ValidationException::withMessages([
-                    'kompetensi' => 'Daftar kompetensi tidak dapat ditambah/dihapus setelah minat memiliki pendampingan.',
+                    'kompetensi' => 'Daftar kompetensi tidak dapat ditambah/dihapus setelah minat memiliki siklus minat.',
                 ]);
             }
         }
@@ -138,7 +138,7 @@ class MinatController extends Controller
     private function muat(Minat $minat): array
     {
         $minat = Minat::with(['kompetensi', 'mentors' => fn ($q) => $q->where('users.status', 'aktif')])
-            ->withCount('pendampingan')
+            ->withCount(['siklusMinat', 'kaderMinat'])
             ->findOrFail($minat->id);
 
         return (new MinatAdminResource($minat))->resolve();

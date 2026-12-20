@@ -158,7 +158,7 @@ export default function AdminMinatPage() {
                                         </div>
                                         <p className="muted mt-1">{m.deskripsi}</p>
                                         <p className="muted mt-1">Kompetensi: {(m.kompetensi ?? []).map((k) => k.nama).join('; ')}</p>
-                                        <p className="muted mt-1">Mentor aktif: {m.mentor_aktif_count ?? 0} · Dirujuk {m.pendampingan_count ?? 0} kali</p>
+                                        <p className="muted mt-1">Mentor aktif: {m.mentor_aktif_count ?? 0} · Siklus minat: {m.siklus_minat_count ?? 0}</p>
                                     </div>
                                     <button type="button" className="btn btn-secondary btn-sm" onClick={() => mulaiEdit(m)}>Sunting</button>
                                 </div>

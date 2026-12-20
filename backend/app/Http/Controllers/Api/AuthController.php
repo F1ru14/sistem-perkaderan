@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -23,6 +24,90 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
+        $request->merge([
+            'username' => Validasi::normalisasiUsername((string) $request->input('username')),
+        ]);
+
+        $data = $request->validate([
+            'username' => ['required', 'string', 'regex:/^[a-z0-9._-]{3,30}$/', 'unique:users,username'],
+            'password' => ['required', 'string', 'confirmed', function ($attribute, $value, $fail) {
+                if (! Validasi::sandiKuat((string) $value)) {
+                    $fail('Password harus 8–72 karakter dan memuat huruf serta angka.');
+                }
+            }],
+        ], [
+            'username.required' => 'Username wajib diisi (3–30 karakter: huruf, angka, titik, garis bawah, atau tanda hubung).',
+            'username.regex' => 'Username harus 3–30 karakter dan hanya memuat huruf, angka, titik, garis bawah, atau tanda hubung.',
+            'username.unique' => 'Username sudah digunakan.',
+            'password.required' => 'Password harus 8–72 karakter dan memuat huruf serta angka.',
+            'password.confirmed' => 'Konfirmasi password tidak sama.',
+        ]);
+
+        $user = User::create([
+            'name' => $data['username'],
+            'username' => $data['username'],
+            'email' => null,
+            'password' => $data['password'],
+            'role' => 'kader',
+            'status' => 'aktif',
+            'must_change_password' => false,
+            'last_login_at' => now(),
+        ]);
+
+        Auth::guard('web')->login($user);
+        $request->session()->regenerate();
+        $this->notifikasi->keAdmin(
+            'kader_baru',
+            'Kader baru mendaftar',
+            "{$user->username} baru saja mendaftar sebagai Kader.",
+            'pengguna',
+            $user->id,
+            "kader_baru:{$user->id}",
+        );
+
+        return response()->json([
+            'data' => ['user' => (new UserResource($this->muatRelasi($user)))->resolve()],
+        ], 201);
+    }
+
+    public function login(Request $request)
+    {
+        $request->merge(['username' => Validasi::normalisasiUsername((string) $request->input('username'))]);
+        $data = $request->validate([
+            'username' => ['required', 'string', 'max:30'],
+            'password' => ['required', 'string'],
+        ], [
+            'username.required' => 'Username wajib diisi.',
+            'password.required' => 'Password wajib diisi.',
+        ]);
+
+        $kunci = 'login:'.sha1(mb_strtolower($data['username']).'|'.$request->ip());
+        if (RateLimiter::tooManyAttempts($kunci, 5)) {
+            throw new ApiException(429, 'RATE_LIMITED', 'Terlalu banyak percobaan masuk. Coba lagi dalam beberapa menit.');
+        }
+
+        $user = User::where('username', $data['username'])->first();
+        if (! $user || ! Hash::check($data['password'], $user->password)) {
+            RateLimiter::hit($kunci, 60);
+            throw new ApiException(401, 'INVALID_CREDENTIALS', 'Username atau password tidak sesuai.');
+        }
+        if (! $user->isActive()) {
+            throw new ApiException(403, 'FORBIDDEN', 'Akun Anda nonaktif. Hubungi Admin Perkaderan.');
+        }
+
+        RateLimiter::clear($kunci);
+        Auth::guard('web')->login($user);
+        $request->session()->regenerate();
+        $user->forceFill(['last_login_at' => now()])->save();
+
+        return response()->json([
+            'data' => ['user' => (new UserResource($this->muatRelasi($user)))->resolve()],
+        ]);
+    }
+
+    public function lengkapiBiodata(Request $request)
+    {
+        $user = $request->user();
         $request->merge([
             'name' => trim((string) $request->input('name')),
             'email' => Validasi::normalisasiSurel((string) $request->input('email')),
@@ -33,13 +118,8 @@ class AuthController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:100'],
-            'email' => ['required', 'email', 'max:254', 'unique:users,email'],
-            'password' => ['required', 'string', 'confirmed', function ($attribute, $value, $fail) {
-                if (! Validasi::sandiKuat((string) $value)) {
-                    $fail('Password harus 8–72 karakter dan memuat huruf serta angka.');
-                }
-            }],
-            'nim' => ['required', 'regex:/^[A-Za-z0-9]{5,30}$/', 'unique:kader_profiles,nim'],
+            'email' => ['required', 'email', 'max:254', Rule::unique('users', 'email')->ignore($user->id)],
+            'nim' => ['required', 'regex:/^[A-Za-z0-9]{5,30}$/', Rule::unique('kader_profiles', 'nim')->ignore($user->id, 'user_id')],
             'whatsapp' => ['required', function ($attribute, $value, $fail) {
                 if (Validasi::normalisasiWa((string) $value) === null) {
                     $fail('Nomor WhatsApp tidak valid. Gunakan format 08… atau 628….');
@@ -54,8 +134,6 @@ class AuthController extends Controller
             'email.email' => 'Format email tidak valid.',
             'email.max' => 'Format email tidak valid.',
             'email.unique' => 'Email sudah terdaftar.',
-            'password.required' => 'Password harus 8–72 karakter dan memuat huruf serta angka.',
-            'password.confirmed' => 'Konfirmasi password tidak sama.',
             'nim.required' => 'NIM harus 5–30 karakter alfanumerik.',
             'nim.regex' => 'NIM harus 5–30 karakter alfanumerik.',
             'nim.unique' => 'NIM sudah terdaftar.',
@@ -66,75 +144,23 @@ class AuthController extends Controller
         ]);
 
         $wa = Validasi::normalisasiWa($data['whatsapp']);
-        $user = DB::transaction(function () use ($data, $wa) {
-            $user = User::create([
+        DB::transaction(function () use ($user, $data, $wa) {
+            $user->update([
                 'name' => $data['name'],
                 'email' => $data['email'],
-                'password' => $data['password'],
-                'role' => 'kader',
-                'status' => 'aktif',
-                'must_change_password' => false,
-                'last_login_at' => now(),
             ]);
-            KaderProfile::create([
-                'user_id' => $user->id,
-                'nim' => $data['nim'],
-                'whatsapp' => $wa,
-                'angkatan' => (int) $data['angkatan'],
-            ]);
-
-            return $user;
+            KaderProfile::updateOrCreate(
+                ['user_id' => $user->id],
+                [
+                    'nim' => $data['nim'],
+                    'whatsapp' => $wa,
+                    'angkatan' => (int) $data['angkatan'],
+                ],
+            );
         });
 
-        Auth::guard('web')->login($user);
-        $request->session()->regenerate();
-        $this->notifikasi->keAdmin(
-            'kader_baru',
-            'Kader baru mendaftar',
-            "{$user->name} baru saja mendaftar sebagai Kader.",
-            'pengguna',
-            $user->id,
-            "kader_baru:{$user->id}",
-        );
-
         return response()->json([
-            'data' => ['user' => (new UserResource($this->muatRelasi($user)))->resolve()],
-        ], 201);
-    }
-
-    public function login(Request $request)
-    {
-        $request->merge(['email' => Validasi::normalisasiSurel((string) $request->input('email'))]);
-        $data = $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
-        ], [
-            'email.required' => 'Format email tidak valid.',
-            'email.email' => 'Format email tidak valid.',
-            'password.required' => 'Password wajib diisi.',
-        ]);
-
-        $kunci = 'login:'.sha1(mb_strtolower($data['email']).'|'.$request->ip());
-        if (RateLimiter::tooManyAttempts($kunci, 5)) {
-            throw new ApiException(429, 'RATE_LIMITED', 'Terlalu banyak percobaan masuk. Coba lagi dalam beberapa menit.');
-        }
-
-        $user = User::where('email', $data['email'])->first();
-        if (! $user || ! Hash::check($data['password'], $user->password)) {
-            RateLimiter::hit($kunci, 60);
-            throw new ApiException(401, 'INVALID_CREDENTIALS', 'Email atau password tidak sesuai.');
-        }
-        if (! $user->isActive()) {
-            throw new ApiException(403, 'FORBIDDEN', 'Akun Anda nonaktif. Hubungi Admin Perkaderan.');
-        }
-
-        RateLimiter::clear($kunci);
-        Auth::guard('web')->login($user);
-        $request->session()->regenerate();
-        $user->forceFill(['last_login_at' => now()])->save();
-
-        return response()->json([
-            'data' => ['user' => (new UserResource($this->muatRelasi($user)))->resolve()],
+            'data' => (new UserResource($this->muatRelasi($user->fresh())))->resolve(),
         ]);
     }
 
@@ -184,6 +210,6 @@ class AuthController extends Controller
 
     private function muatRelasi(User $user): User
     {
-        return $user->load(['kaderProfile', 'facilitatorProfile', 'mentorProfile', 'minatFasilitator', 'minatMentor']);
+        return $user->load(['kaderProfile', 'facilitatorProfile', 'mentorProfile', 'minatMentor']);
     }
 }

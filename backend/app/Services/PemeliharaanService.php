@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\Pendampingan;
+use App\Models\PenugasanKader;
 use App\Models\RujukanMentor;
+use App\Models\SiklusMinat;
 use App\Models\User;
 use App\Support\Waktu;
 use Illuminate\Support\Collection;
@@ -13,40 +15,41 @@ class PemeliharaanService
     public function __construct(private NotifikasiService $notifikasi) {}
 
     /**
-     * @return array{
-     *   permintaan_menunggu: Collection,
-     *   permintaan_belum_terhubung: Collection,
-     *   rencana_draf: Collection,
-     *   tanpa_sesi: Collection,
-     *   rujukan_menunggu: Collection,
-     *   asesmen_awal_terlambat: Collection,
-     *   asesmen_akhir_terlambat: Collection,
-     *   akun_dorman: Collection
-     * }
+     * @return array<string, Collection>
      */
     public function daftarAmbang(): array
     {
-        $permintaanMenunggu = Pendampingan::with(['kader', 'minat'])
+        $permintaanMenunggu = Pendampingan::with(['kader', 'kaderMinat.minat'])
             ->where('status', 'menunggu')
             ->get()
             ->filter(fn (Pendampingan $p) => Waktu::hariKalender($p->created_at) > 3)
             ->values();
 
-        $belumTerhubung = Pendampingan::with(['kader', 'minat'])
+        $belumTerhubung = Pendampingan::with(['kader', 'kaderMinat.minat'])
             ->where('status', 'belum_terhubung')
             ->get()
             ->filter(fn (Pendampingan $p) => Waktu::hariKalender($p->created_at) > 7)
             ->values();
 
-        $rencanaDraf = Pendampingan::with(['kader', 'minat', 'fasilitator'])
+        $penugasanBelumLengkap = Pendampingan::with(['kader', 'kaderMinat.minat', 'fasilitator', 'penugasan'])
             ->where('status', 'aktif')
             ->whereNotNull('active_at')
-            ->whereHas('rencana', fn ($q) => $q->where('status', 'draf'))
             ->get()
-            ->filter(fn (Pendampingan $p) => Waktu::hariKalender($p->active_at) > 14)
+            ->filter(fn (Pendampingan $p) => $p->penugasan->count() < 3 && Waktu::hariKalender($p->active_at) > 14)
             ->values();
 
-        $tanpaSesi = Pendampingan::with(['kader', 'minat', 'fasilitator', 'catatanSesi'])
+        $penugasanLewatTenggat = PenugasanKader::with(['pendampingan.kader', 'pendampingan.kaderMinat.minat'])
+            ->where('status', '!=', 'diterima')
+            ->get()
+            ->filter(fn (PenugasanKader $t) => $t->lewatTenggat())
+            ->values();
+
+        $penugasanDikumpulkan = PenugasanKader::with(['pendampingan.kader', 'pendampingan.kaderMinat.minat'])
+            ->where('status', 'dikumpulkan')
+            ->get()
+            ->values();
+
+        $tanpaSesi = Pendampingan::with(['kader', 'kaderMinat.minat', 'fasilitator', 'catatanSesi'])
             ->where('status', 'aktif')
             ->whereNotNull('active_at')
             ->get()
@@ -57,26 +60,30 @@ class PemeliharaanService
             })
             ->values();
 
-        $rujukanMenunggu = RujukanMentor::with(['pendampingan.kader', 'pendampingan.minat', 'mentor'])
+        $asesmenAwalTerlambat = SiklusMinat::with(['pendampingan.kader', 'pendampingan.fasilitator', 'kader', 'minat', 'asesmen'])
+            ->where('status', 'aktif')
+            ->get()
+            ->filter(fn (SiklusMinat $s) => $s->active_at && ! $s->asesmen->contains('jenis', 'awal') && Waktu::hariKalender($s->active_at) > 7)
+            ->values();
+
+        $asesmenAkhirTerlambat = SiklusMinat::with(['pendampingan.kader', 'pendampingan.fasilitator', 'kader', 'minat', 'asesmen'])
+            ->where('status', 'aktif')
+            ->whereNotNull('review_opened_at')
+            ->get()
+            ->filter(fn (SiklusMinat $s) => ! $s->asesmen->contains('jenis', 'akhir') && Waktu::hariKalender($s->review_opened_at) > 14)
+            ->values();
+
+        $rujukanMenunggu = RujukanMentor::with(['siklusMinat.kader', 'siklusMinat.minat', 'siklusMinat.pendampingan', 'mentor'])
             ->where('status', 'menunggu')
             ->get()
             ->filter(fn (RujukanMentor $r) => Waktu::hariKerja($r->created_at) > 3)
             ->values();
 
-        $asesmenAwalTerlambat = Pendampingan::with(['kader', 'minat', 'fasilitator'])
-            ->where('status', 'aktif')
-            ->whereNotNull('active_at')
-            ->whereDoesntHave('asesmen', fn ($q) => $q->where('jenis', 'awal'))
+        $rujukanSelesaiBelumRefleksi = RujukanMentor::with(['siklusMinat.pendampingan', 'siklusMinat.kader', 'siklusMinat.minat', 'refleksi'])
+            ->where('status', 'selesai')
+            ->whereHas('siklusMinat', fn ($q) => $q->where('status', 'aktif'))
             ->get()
-            ->filter(fn (Pendampingan $p) => Waktu::hariKalender($p->active_at) > 7)
-            ->values();
-
-        $asesmenAkhirTerlambat = Pendampingan::with(['kader', 'minat', 'fasilitator'])
-            ->where('status', 'aktif')
-            ->whereNotNull('review_opened_at')
-            ->whereDoesntHave('asesmen', fn ($q) => $q->where('jenis', 'akhir'))
-            ->get()
-            ->filter(fn (Pendampingan $p) => Waktu::hariKalender($p->review_opened_at) > 14)
+            ->filter(fn (RujukanMentor $r) => ! $r->refleksi || empty($r->refleksi->rencana_aksi))
             ->values();
 
         $hariIni = Waktu::today();
@@ -92,11 +99,14 @@ class PemeliharaanService
         return [
             'permintaan_menunggu' => $permintaanMenunggu,
             'permintaan_belum_terhubung' => $belumTerhubung,
-            'rencana_draf' => $rencanaDraf,
+            'penugasan_belum_lengkap' => $penugasanBelumLengkap,
+            'penugasan_lewat_tenggat' => $penugasanLewatTenggat,
+            'penugasan_dikumpulkan' => $penugasanDikumpulkan,
             'tanpa_sesi' => $tanpaSesi,
-            'rujukan_menunggu' => $rujukanMenunggu,
             'asesmen_awal_terlambat' => $asesmenAwalTerlambat,
             'asesmen_akhir_terlambat' => $asesmenAkhirTerlambat,
+            'rujukan_menunggu' => $rujukanMenunggu,
+            'rujukan_selesai_belum_refleksi' => $rujukanSelesaiBelumRefleksi,
             'akun_dorman' => $akunDorman,
         ];
     }
@@ -108,10 +118,11 @@ class PemeliharaanService
         $jumlah = [];
 
         foreach ($daftar['permintaan_menunggu'] as $p) {
+            $nama = $p->kaderMinat->pluck('minat.nama')->filter()->join(', ');
             $this->notifikasi->keAdmin(
                 'ambang_permintaan_menunggu',
                 'Permintaan menunggu >3 hari',
-                "Permintaan {$p->kader->name} untuk minat {$p->minat->nama} belum direspons lebih dari 3 hari.",
+                "Permintaan {$p->kader->name} untuk minat {$nama} belum direspons lebih dari 3 hari.",
                 'pendampingan',
                 $p->id,
                 "ambang_permintaan_menunggu:{$p->id}:{$p->created_at->timestamp}",
@@ -120,10 +131,11 @@ class PemeliharaanService
         }
 
         foreach ($daftar['permintaan_belum_terhubung'] as $p) {
+            $nama = $p->kaderMinat->pluck('minat.nama')->filter()->join(', ');
             $this->notifikasi->keAdmin(
                 'ambang_belum_terhubung',
                 'Permintaan belum terhubung >7 hari',
-                "Permintaan {$p->kader->name} untuk minat {$p->minat->nama} belum memiliki Fasilitator lebih dari 7 hari.",
+                "Permintaan {$p->kader->name} untuk minat {$nama} belum memiliki Fasilitator lebih dari 7 hari.",
                 'pendampingan',
                 $p->id,
                 "ambang_belum_terhubung:{$p->id}:{$p->created_at->timestamp}",
@@ -131,24 +143,38 @@ class PemeliharaanService
             $jumlah['permintaan_belum_terhubung'] = ($jumlah['permintaan_belum_terhubung'] ?? 0) + 1;
         }
 
-        foreach ($daftar['rencana_draf'] as $p) {
+        foreach ($daftar['penugasan_belum_lengkap'] as $p) {
+            $nama = $p->kaderMinat->pluck('minat.nama')->filter()->join(', ');
             $this->notifikasi->keAdmin(
-                'ambang_rencana_draf',
-                'Rencana belum diterbitkan >14 hari',
-                "Rencana pengembangan {$p->kader->name} minat {$p->minat->nama} masih draf lebih dari 14 hari.",
+                'ambang_penugasan_belum_lengkap',
+                '3 penugasan belum lengkap >14 hari',
+                "Pendampingan {$p->kader->name} minat {$nama} belum memiliki 3 penugasan lebih dari 14 hari.",
                 'pendampingan',
                 $p->id,
-                "ambang_rencana_draf:{$p->id}:{$p->active_at->timestamp}",
+                "ambang_penugasan_belum_lengkap:{$p->id}:{$p->active_at->timestamp}",
             );
-            $jumlah['rencana_draf'] = ($jumlah['rencana_draf'] ?? 0) + 1;
+            $jumlah['penugasan_belum_lengkap'] = ($jumlah['penugasan_belum_lengkap'] ?? 0) + 1;
+        }
+
+        foreach ($daftar['penugasan_lewat_tenggat'] as $t) {
+            $this->notifikasi->keAdmin(
+                'ambang_penugasan_lewat_tenggat',
+                'Penugasan lewat tenggat',
+                "Penugasan {$t->pendampingan->kader->name}: {$t->judul} lewat tenggat.",
+                'pendampingan',
+                $t->pendampingan_id,
+                "ambang_penugasan_lewat_tenggat:{$t->id}:{$t->tenggat->toDateString()}",
+            );
+            $jumlah['penugasan_lewat_tenggat'] = ($jumlah['penugasan_lewat_tenggat'] ?? 0) + 1;
         }
 
         foreach ($daftar['tanpa_sesi'] as $p) {
             $acuan = $p->catatanSesi->max('tanggal_sesi') ?? $p->active_at;
+            $nama = $p->kaderMinat->pluck('minat.nama')->filter()->join(', ');
             $this->notifikasi->keAdmin(
                 'ambang_tanpa_sesi',
                 'Pendampingan tanpa sesi >30 hari',
-                "Pendampingan {$p->kader->name} minat {$p->minat->nama} belum memiliki catatan sesi lebih dari 30 hari.",
+                "Pendampingan {$p->kader->name} minat {$nama} belum memiliki catatan sesi lebih dari 30 hari.",
                 'pendampingan',
                 $p->id,
                 "ambang_tanpa_sesi:{$p->id}:".Waktu::wib($acuan)->toDateString(),
@@ -160,7 +186,7 @@ class PemeliharaanService
             $this->notifikasi->keAdmin(
                 'ambang_rujukan_menunggu',
                 'Rujukan Mentor menunggu >3 hari kerja',
-                "Rujukan {$r->pendampingan->kader->name} minat {$r->pendampingan->minat->nama} kepada {$r->mentor->name} belum direspons.",
+                "Rujukan {$r->siklusMinat->kader->name} minat {$r->siklusMinat->minat->nama} kepada {$r->mentor->name} belum direspons.",
                 'rujukan',
                 $r->id,
                 "ambang_rujukan_menunggu:{$r->id}:{$r->created_at->timestamp}",

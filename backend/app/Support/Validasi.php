@@ -9,6 +9,16 @@ class Validasi
         return mb_strtolower(trim($email));
     }
 
+    public static function normalisasiUsername(string $username): string
+    {
+        return mb_strtolower(trim($username));
+    }
+
+    public static function usernameValid(string $username): bool
+    {
+        return preg_match('/^[a-z0-9._-]{3,30}$/', $username) === 1;
+    }
+
     public static function normalisasiWa(?string $nomor): ?string
     {
         if ($nomor === null) {
@@ -32,7 +42,7 @@ class Validasi
             return null;
         }
 
-        if (! preg_match('/^628\d{7,11}$/', $digit)) {
+        if (! preg_match('/^628\d{7,12}$/', $digit)) {
             return null;
         }
 

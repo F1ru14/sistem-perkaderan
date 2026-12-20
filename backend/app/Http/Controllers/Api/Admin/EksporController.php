@@ -29,6 +29,8 @@ class EksporController extends Controller
             'minat_id' => ['nullable', 'uuid', 'exists:minat,id'],
             'fasilitator_id' => ['nullable', 'uuid', 'exists:users,id'],
             'mentor_id' => ['nullable', 'uuid', 'exists:users,id'],
+            'periode_mulai' => ['nullable', 'date_format:Y-m-d'],
+            'periode_selesai' => ['nullable', 'date_format:Y-m-d'],
         ], [
             'semester_id.uuid' => 'Filter tidak valid.',
             'semester_id.exists' => 'Filter tidak valid.',
@@ -39,7 +41,13 @@ class EksporController extends Controller
             'fasilitator_id.exists' => 'Filter tidak valid.',
             'mentor_id.uuid' => 'Filter tidak valid.',
             'mentor_id.exists' => 'Filter tidak valid.',
+            'periode_mulai.date_format' => 'Rentang periode tidak valid.',
+            'periode_selesai.date_format' => 'Rentang periode tidak valid.',
         ]);
+
+        if (! empty($data['periode_mulai']) && ! empty($data['periode_selesai']) && $data['periode_mulai'] > $data['periode_selesai']) {
+            throw ValidationException::withMessages(['periode_mulai' => 'Rentang periode tidak valid.']);
+        }
 
         if (! empty($data['rumpun']) && ! empty($data['minat_id'])) {
             $m = Minat::find($data['minat_id']);

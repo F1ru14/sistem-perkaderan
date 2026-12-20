@@ -8,20 +8,26 @@ import { RumpunBadge } from '../components/RumpunBadge';
 import { StatusBadge } from '../components/StatusBadge';
 import { api, errorMessage, fieldErrors } from '../lib/api';
 import { formatTanggal } from '../lib/format';
-import type { Paginated, PendampinganDetail, PendampinganSummary } from '../lib/types';
+import { RUMPUN_LABEL } from '../lib/labels';
+import type { Minat, Paginated, PendampinganDetail, PendampinganSummary } from '../lib/types';
 
 export default function AdminAntreanPage() {
     const qc = useQueryClient();
     const [page, setPage] = useState(1);
-    const [status, setStatus] = useState('');
+    const [filter, setFilter] = useState<Record<string, string>>({});
+    const [formFilter, setFormFilter] = useState<Record<string, string>>({});
     const [selected, setSelected] = useState<string | null>(null);
     const [pesan, setPesan] = useState('');
     const [error, setError] = useState('');
     const [errors, setErrors] = useState<Record<string, string>>({});
 
     const { data, isLoading } = useQuery({
-        queryKey: ['admin', 'antrean', page, status],
-        queryFn: async () => (await api.get('/pendampingan', { params: { page, status: status || undefined } })).data as Paginated<PendampinganSummary>,
+        queryKey: ['admin', 'antrean', page, filter],
+        queryFn: async () => (await api.get('/pendampingan', { params: { page, ...filter } })).data as Paginated<PendampinganSummary>,
+    });
+    const { data: minatList } = useQuery({
+        queryKey: ['admin', 'minat'],
+        queryFn: async () => (await api.get('/admin/minat')).data.data as Minat[],
     });
     const { data: detail } = useQuery({
         queryKey: ['pendampingan', selected],
@@ -50,13 +56,34 @@ export default function AdminAntreanPage() {
             {pesan && <Alert variant="success">{pesan}</Alert>}
             {error && <Alert variant="danger">{error}</Alert>}
             <ErrorList errors={errors} />
-            <div className="card">
-                <label htmlFor="status" className="label">Filter status</label>
-                <select id="status" className="input max-w-xs" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); setSelected(null); }}>
-                    <option value="">Semua status</option>
-                    {['menunggu', 'belum_terhubung', 'ditolak', 'aktif', 'dibatalkan', 'selesai', 'diakhiri'].map((s) => <option key={s} value={s}>{s}</option>)}
-                </select>
-            </div>
+            <form
+                className="card grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
+                onSubmit={(e) => { e.preventDefault(); setFilter(Object.fromEntries(Object.entries(formFilter).filter(([, v]) => v !== ''))); setPage(1); setSelected(null); }}
+            >
+                <div>
+                    <label htmlFor="status" className="label">Status</label>
+                    <select id="status" className="input" value={formFilter.status ?? ''} onChange={(e) => setFormFilter({ ...formFilter, status: e.target.value })}>
+                        <option value="">Semua status</option>
+                        {['menunggu', 'belum_terhubung', 'ditolak', 'aktif', 'dibatalkan', 'diakhiri'].map((s) => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                </div>
+                <div>
+                    <label htmlFor="rumpun" className="label">Rumpun</label>
+                    <select id="rumpun" className="input" value={formFilter.rumpun ?? ''} onChange={(e) => setFormFilter({ ...formFilter, rumpun: e.target.value })}>
+                        <option value="">Semua rumpun</option>
+                        {Object.entries(RUMPUN_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                    </select>
+                </div>
+                <div>
+                    <label htmlFor="minat_id" className="label">Minat</label>
+                    <select id="minat_id" className="input" value={formFilter.minat_id ?? ''} onChange={(e) => setFormFilter({ ...formFilter, minat_id: e.target.value })}>
+                        <option value="">Semua minat</option>
+                        {(minatList ?? []).map((m) => <option key={m.id} value={m.id}>{m.nama}</option>)}
+                    </select>
+                </div>
+                <button type="submit" className="btn btn-primary">Terapkan filter</button>
+            </form>
+
             {daftar.length === 0 ? (
                 <EmptyState judul="Tidak ada permintaan yang menunggu tindakan" />
             ) : (
@@ -70,7 +97,15 @@ export default function AdminAntreanPage() {
                                             <span className="font-semibold">{p.kader?.nama}</span>
                                             <StatusBadge status={p.status} />
                                         </div>
-                                        <p className="muted mt-1">{p.minat.nama} · <RumpunBadge rumpun={p.minat.rumpun} /> · Dibuat {formatTanggal(p.created_at)}</p>
+                                        <div className="flex flex-wrap items-center gap-2 mt-1">
+                                            {p.kader_minat.map((km) => (
+                                                <span key={km.id} className="inline-flex items-center gap-1 text-sm">
+                                                    <span>{km.minat?.nama}</span>
+                                                    {km.minat && <RumpunBadge rumpun={km.minat.rumpun} />}
+                                                </span>
+                                            ))}
+                                            <span className="muted">· Dibuat {formatTanggal(p.created_at)}</span>
+                                        </div>
                                         <p className="text-sm mt-1">Fasilitator saat ini: <strong>{p.fasilitator?.nama ?? 'Belum ada'}</strong></p>
                                     </div>
                                     <div className="flex gap-2">
@@ -89,11 +124,18 @@ export default function AdminAntreanPage() {
 
             {selected && detail && (
                 <div className="card space-y-3 border-[var(--color-primary)]">
-                    <h3 className="section-title">Panel penanganan: {detail.kader?.nama} · {detail.minat.nama}</h3>
-                    <p className="text-sm"><strong>Motivasi:</strong> {detail.motivasi}</p>
-                    <div className="text-sm">
-                        <strong>Tujuan awal:</strong>
-                        <ul className="list-disc pl-5">{detail.tujuan_awal.map((t, i) => <li key={i}>{t}</li>)}</ul>
+                    <h3 className="section-title">Panel penanganan: {detail.kader?.nama}</h3>
+                    <div className="space-y-2">
+                        {detail.kader_minat.map((km) => (
+                            <div key={km.id} className="card card-sm">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <span className="font-semibold">{km.minat?.nama}</span>
+                                    {km.minat && <RumpunBadge rumpun={km.minat.rumpun} />}
+                                </div>
+                                <p className="text-sm mt-1"><strong>Motivasi:</strong> {km.motivasi}</p>
+                                <ul className="list-disc pl-5 text-sm">{km.tujuan_awal.map((t, i) => <li key={i}>{t}</li>)}</ul>
+                            </div>
+                        ))}
                     </div>
                     {['menunggu', 'belum_terhubung', 'ditolak'].includes(detail.status) && (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -141,24 +183,28 @@ export default function AdminAntreanPage() {
                                 }}
                             >
                                 <h4 className="font-semibold">Alihkan Fasilitator</h4>
-                                {(detail.fasilitator_tersedia ?? []).length === 0 ? <Alert variant="warning">Tidak ada Fasilitator lain yang memenuhi syarat.</Alert> : (
-                                    <>
-                                        <label className="label" htmlFor="alih-fas">Fasilitator baru</label>
-                                        <select id="alih-fas" name="fasilitator_id" required className="input">
-                                            <option value="">Pilih Fasilitator</option>
-                                            {(detail.fasilitator_tersedia ?? []).map((f) => <option key={f.id} value={f.id}>{f.nama}, beban {f.beban_aktif}/{f.kapasitas}</option>)}
-                                        </select>
-                                        <label className="label" htmlFor="alih-alasan">Alasan pengalihan (5–500 karakter)</label>
-                                        <textarea id="alih-alasan" name="alasan" minLength={5} maxLength={500} required className="input" />
-                                        <button type="submit" className="btn btn-primary btn-sm" disabled={aksi.isPending}>Alihkan</button>
-                                    </>
-                                )}
+                                {(() => {
+                                    const kandidat = (detail.fasilitator_tersedia ?? []).filter((f) => f.id !== detail.fasilitator?.id);
+                                    return kandidat.length === 0 ? <Alert variant="warning">Tidak ada Fasilitator lain yang memenuhi syarat.</Alert> : (
+                                        <>
+                                            <label className="label" htmlFor="alih-fas">Fasilitator baru</label>
+                                            <select id="alih-fas" name="fasilitator_id" required className="input">
+                                                <option value="">Pilih Fasilitator</option>
+                                                {kandidat.map((f) => <option key={f.id} value={f.id}>{f.nama}, beban {f.beban_aktif}/{f.kapasitas}</option>)}
+                                            </select>
+                                            <label className="label" htmlFor="alih-alasan">Alasan pengalihan (5–500 karakter)</label>
+                                            <textarea id="alih-alasan" name="alasan" minLength={5} maxLength={500} required className="input" />
+                                            <button type="submit" className="btn btn-primary btn-sm" disabled={aksi.isPending}>Alihkan</button>
+                                        </>
+                                    );
+                                })()}
                             </form>
                             <form
                                 className="card card-sm space-y-2"
                                 onSubmit={(e) => { e.preventDefault(); if (!window.confirm('Akhiri pendampingan aktif ini?')) return; const fd = new FormData(e.currentTarget); aksi.mutate({ url: `/admin/pendampingan/${detail.id}/akhiri`, body: { alasan: fd.get('alasan') } }); }}
                             >
                                 <h4 className="font-semibold">Akhiri pendampingan</h4>
+                                <p className="muted text-sm">Seluruh siklus minat aktif akan diakhiri, rujukan terbuka dibatalkan, dan seluruh catatan terkunci.</p>
                                 <label className="label" htmlFor="akhir-alasan">Alasan pengakhiran (5–500 karakter)</label>
                                 <textarea id="akhir-alasan" name="alasan" minLength={5} maxLength={500} required className="input" />
                                 <button type="submit" className="btn btn-danger btn-sm" disabled={aksi.isPending}>Akhiri pendampingan</button>

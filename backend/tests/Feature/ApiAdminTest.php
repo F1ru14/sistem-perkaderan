@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\CatatanAudit;
+use App\Models\CatatanPertemuanMentor;
 use App\Models\CatatanSesi;
+use App\Models\KaderProfile;
 use App\Models\Minat;
 use App\Models\Notifikasi;
-use App\Models\RencanaPengembangan;
+use App\Models\PenugasanKader;
 use App\Models\RujukanMentor;
 use App\Models\Semester;
 use App\Models\User;
@@ -54,8 +56,10 @@ class ApiAdminTest extends TestCase
             ->assertJsonFragment(['nama' => 'Minat Baru']);
 
         $kader = $this->buatKader();
-        $fas = $this->buatFasilitator('Fas', 5, [$minat->id]);
-        $this->buatPendampingan($kader, $fas, $minat, 'aktif');
+        $km = $this->buatKaderMinat($kader, $minat);
+        $fas = $this->buatFasilitator('Fas', 5);
+        $p = $this->buatPendampingan($kader, $fas, 'aktif');
+        $this->buatSiklus($p, $km);
         $this->actingAs($admin)->patchJson('/api/admin/minat/'.$minat->id, [
             'kompetensi' => [
                 ['nama' => 'Kompetensi A'], ['nama' => 'Kompetensi B'], ['nama' => 'Kompetensi D'],
@@ -70,6 +74,7 @@ class ApiAdminTest extends TestCase
 
         $res = $this->actingAs($admin)->postJson('/api/admin/pengguna', [
             'name' => 'Fasilitator Baru',
+            'username' => 'fasbaru',
             'email' => 'FasBaru@Example.com',
             'role' => 'fasilitator',
         ]);
@@ -97,11 +102,30 @@ class ApiAdminTest extends TestCase
 
         $kader = $this->buatKader();
         $minat = $this->buatMinat('Minat Penghalang');
-        $fas = $this->buatFasilitator('Fas Penghalang', 5, [$minat->id]);
-        $this->buatPendampingan($kader, $fas, $minat, 'aktif');
+        $fas = $this->buatFasilitator('Fas Penghalang', 5);
+        $this->buatKaderMinat($kader, $minat);
+        $this->buatPendampingan($kader, $fas, 'aktif');
         $this->actingAs($admin)->postJson('/api/admin/pengguna/'.$fas->id.'/status', ['status' => 'nonaktif'])
             ->assertStatus(409)->assertJsonPath('code', 'STATE_CONFLICT');
         $this->actingAs($admin)->postJson('/api/admin/pengguna/'.$kader->id.'/status', ['status' => 'nonaktif'])
+            ->assertStatus(409)->assertJsonPath('code', 'STATE_CONFLICT');
+
+        // Mentor dengan rujukan menunggu tidak dapat dinonaktifkan.
+        $mentor = $this->buatMentor('Mentor Penghalang', [$minat->id]);
+        $kader2 = $this->buatKader('Kader Dua');
+        $km2 = $this->buatKaderMinat($kader2, $minat);
+        $fas2 = $this->buatFasilitator('Fas Dua', 5);
+        $p2 = $this->buatPendampingan($kader2, $fas2, 'aktif');
+        $s2 = $this->buatSiklus($p2, $km2);
+        RujukanMentor::create([
+            'siklus_minat_id' => $s2->id,
+            'mentor_id' => $mentor->id,
+            'dibuat_oleh' => $fas2->id,
+            'alasan_kebutuhan' => 'Alasan kebutuhan mentor',
+            'persetujuan_kader_at' => now(),
+            'status' => 'menunggu',
+        ]);
+        $this->actingAs($admin)->postJson('/api/admin/pengguna/'.$mentor->id.'/status', ['status' => 'nonaktif'])
             ->assertStatus(409)->assertJsonPath('code', 'STATE_CONFLICT');
     }
 
@@ -136,20 +160,17 @@ class ApiAdminTest extends TestCase
         $admin = $this->buatAdmin();
         $m1 = $this->buatMinat('Minat F1');
         $m2 = $this->buatMinat('Minat F2');
-        $m3 = $this->buatMinat('Minat F3');
-        $fas = $this->buatFasilitator('Fas Beban', 5, [$m1->id]);
+        $fas = $this->buatFasilitator('Fas Beban', 5);
         foreach (range(1, 3) as $i) {
-            $this->buatPendampingan($this->buatKader('K'.$i), $fas, $m1, 'aktif');
+            $kader = $this->buatKader('K'.$i);
+            $this->buatKaderMinat($kader, $m1);
+            $this->buatPendampingan($kader, $fas, 'aktif');
         }
-        $this->actingAs($admin)->patchJson('/api/admin/fasilitator/'.$fas->id, [
-            'kapasitas' => 2, 'cakupan_minat' => [$m1->id],
-        ])->assertStatus(422)->assertJsonPath('code', 'VALIDATION_FAILED');
-        $this->actingAs($admin)->patchJson('/api/admin/fasilitator/'.$fas->id, [
-            'kapasitas' => 5, 'cakupan_minat' => [$m1->id, $m2->id, $m3->id],
-        ])->assertStatus(422);
-        $this->actingAs($admin)->patchJson('/api/admin/fasilitator/'.$fas->id, [
-            'kapasitas' => 6, 'cakupan_minat' => [$m1->id, $m2->id],
-        ])->assertOk()->assertJsonPath('data.profil.kapasitas', 6);
+        $this->actingAs($admin)->patchJson('/api/admin/fasilitator/'.$fas->id, ['kapasitas' => 2])
+            ->assertStatus(422)->assertJsonPath('code', 'VALIDATION_FAILED');
+        $this->actingAs($admin)->patchJson('/api/admin/fasilitator/'.$fas->id, ['kapasitas' => 6])
+            ->assertOk()->assertJsonPath('data.profil.kapasitas', 6)
+            ->assertJsonPath('data.profil.beban_aktif', 3);
 
         $mentor = $this->buatMentor('Mentor Tunggal', [$m1->id]);
         $this->actingAs($admin)->patchJson('/api/admin/mentor/'.$mentor->id, [
@@ -191,17 +212,42 @@ class ApiAdminTest extends TestCase
         $semester = $b;
         $kader = $this->buatKader('Kader Ekspor', 'kader.ekspor@test.id', 'NIMEXPORT');
         $minat = $this->buatMinat('Minat Ekspor');
-        $fas = $this->buatFasilitator('Fas Ekspor', 5, [$minat->id]);
+        $km = $this->buatKaderMinat($kader, $minat);
+        $fas = $this->buatFasilitator('Fas Ekspor', 5);
         $mentor = $this->buatMentor('Mentor Ekspor', [$minat->id], 'mentor.ekspor@test.id', '628777666555');
-        $p = $this->aktifkanPendampingan($kader, $fas, $minat);
-        RujukanMentor::create([
+        $p = $this->buatPendampingan($kader, $fas, 'aktif');
+        $siklus = $this->buatSiklus($p, $km);
+        PenugasanKader::create([
             'pendampingan_id' => $p->id,
+            'slot' => 1,
+            'judul' => 'Penugasan Ekspor',
+            'instruksi' => 'Instruksi penugasan ekspor.',
+            'hasil_diharapkan' => 'Hasil penugasan ekspor.',
+            'tenggat' => now()->addDays(3)->toDateString(),
+            'status' => 'diberikan',
+            'dibuat_oleh' => $fas->id,
+        ]);
+        $r = RujukanMentor::create([
+            'siklus_minat_id' => $siklus->id,
             'mentor_id' => $mentor->id,
             'dibuat_oleh' => $fas->id,
             'alasan_kebutuhan' => 'Kebutuhan ekspor',
             'persetujuan_kader_at' => now(),
             'status' => 'selesai',
             'catatan_hasil' => 'Hasil bimbingan',
+        ]);
+        CatatanPertemuanMentor::create([
+            'rujukan_id' => $r->id,
+            'tanggal_pertemuan' => now()->toDateString(),
+            'catatan' => 'Catatan pertemuan ekspor.',
+        ]);
+        CatatanSesi::create([
+            'pendampingan_id' => $p->id,
+            'fasilitator_id' => $fas->id,
+            'tanggal_sesi' => now()->toDateString(),
+            'moda' => 'luring',
+            'topik' => 'Sesi ekspor',
+            'catatan_pembahasan' => 'Catatan pembahasan sesi ekspor.',
         ]);
 
         $this->actingAs($kader)->getJson('/api/admin/ekspor/akun')->assertStatus(403);
@@ -211,17 +257,21 @@ class ApiAdminTest extends TestCase
         $res->assertOk();
         $this->assertStringContainsString('text/csv', $res->headers->get('Content-Type'));
         $csvAkun = $res->streamedContent();
-        $this->assertStringContainsString('nama,surel,peran,status', $csvAkun);
+        $this->assertStringContainsString('nama,username,email,peran,status', $csvAkun);
         $this->assertStringContainsString('Kader Ekspor', $csvAkun);
         $this->assertStringNotContainsString('$2y$', $csvAkun);
         $this->assertStringNotContainsString('mentor.ekspor@test.id', $csvAkun);
 
-        $resR = $this->actingAs($admin)->get('/api/admin/ekspor/rujukan?semester_id='.$semester->id);
-        $resR->assertOk();
-        $csvR = $resR->streamedContent();
+        $csvR = $this->actingAs($admin)->get('/api/admin/ekspor/rujukan?semester_id='.$semester->id)->assertOk()->streamedContent();
         $this->assertStringContainsString('mentor.ekspor@test.id', $csvR);
         $this->assertStringContainsString('Hasil bimbingan', $csvR);
-        $this->assertSame(2, CatatanAudit::where('aksi', 'ekspor')->count());
+
+        $csvP = $this->actingAs($admin)->get('/api/admin/ekspor/penugasan?semester_id='.$semester->id)->assertOk()->streamedContent();
+        $this->assertStringContainsString('Penugasan Ekspor', $csvP);
+        $csvM = $this->actingAs($admin)->get('/api/admin/ekspor/pertemuan?semester_id='.$semester->id)->assertOk()->streamedContent();
+        $this->assertStringContainsString('Catatan pertemuan ekspor.', $csvM);
+
+        $this->assertSame(4, CatatanAudit::where('aksi', 'ekspor')->count());
 
         $kosong = $this->actingAs($admin)->get('/api/admin/ekspor/sesi?minat_id='.$this->buatMinat('Minat Kosong')->id);
         $kosong->assertOk();
@@ -237,42 +287,58 @@ class ApiAdminTest extends TestCase
         $this->travelTo(Carbon::parse('2026-12-18 03:00:00', 'UTC'));
         $admin = $this->buatAdmin();
         $kader = $this->buatKader();
-        $fas = $this->buatFasilitator('Fas', 5, []);
+        $fas = $this->buatFasilitator('Fas', 5);
 
         $this->actingAs($admin)->getJson('/api/admin/dasbor')->assertOk()->assertJsonPath('data.semester_aktif', null);
 
         $semester = $this->buatSemester('Semester Desember', true, '2026-12-01', '2026-12-31');
         $minat = $this->buatMinat('Minat Dasbor', 'akademisi', ['K1', 'K2', 'K3']);
-        $fas->minatFasilitator()->attach($minat->id);
         $mentor = $this->buatMentor('Mentor Dasbor', [$minat->id], 'mentor.dasbor@test.id', '628111222333');
-        $p = $this->buatPendampingan($kader, $fas, $minat, 'selesai', [
+        $km = $this->buatKaderMinat($kader, $minat);
+        KaderProfile::where('user_id', $kader->id)->update(['siap_rujukan' => true]);
+        $p = $this->buatPendampingan($kader, $fas, 'aktif', [
             'active_at' => Carbon::parse('2026-12-09 03:00:00', 'UTC'),
-            'closed_at' => Carbon::parse('2026-12-17 03:00:00', 'UTC'),
+            'created_at' => Carbon::parse('2026-12-08 03:00:00', 'UTC'),
+        ]);
+        $p->forceFill(['created_at' => Carbon::parse('2026-12-08 03:00:00', 'UTC')])->save();
+        $siklus = $this->buatSiklus($p, $km, 'selesai', [
+            'active_at' => Carbon::parse('2026-12-09 03:00:00', 'UTC'),
             'review_opened_at' => Carbon::parse('2026-12-15 03:00:00', 'UTC'),
             'review_closed_at' => Carbon::parse('2026-12-17 03:00:00', 'UTC'),
             'review_comment' => 'Komentar tinjauan',
+            'closed_at' => Carbon::parse('2026-12-17 03:00:00', 'UTC'),
         ]);
-        $p->forceFill(['created_at' => Carbon::parse('2026-12-08 03:00:00', 'UTC')])->save();
-        RencanaPengembangan::create(['pendampingan_id' => $p->id, 'status' => 'draf'])->forceFill([
-            'status' => 'aktif',
-            'published_at' => Carbon::parse('2026-12-10 03:00:00', 'UTC'),
-        ])->save();
+        $siklus->forceFill(['created_at' => Carbon::parse('2026-12-09 03:00:00', 'UTC')])->save();
+        foreach ([1, 2, 3] as $slot) {
+            $t = PenugasanKader::create([
+                'pendampingan_id' => $p->id,
+                'slot' => $slot,
+                'judul' => 'Tugas '.$slot,
+                'instruksi' => 'Instruksi tugas yang cukup panjang.',
+                'hasil_diharapkan' => 'Hasil tugas '.$slot,
+                'tenggat' => Carbon::parse('2026-12-25 03:00:00', 'UTC')->toDateString(),
+                'status' => 'diterima',
+                'dibuat_oleh' => $fas->id,
+            ]);
+            $t->forceFill(['created_at' => Carbon::parse('2026-12-'.(9 + $slot).' 03:00:00', 'UTC')])->save();
+        }
         $komp = $minat->kompetensi()->pluck('id')->all();
-        $this->buatAsesmen($p, 'awal', [$komp[0] => 2, $komp[1] => 3, $komp[2] => 2]);
-        $this->buatAsesmen($p, 'akhir', [$komp[0] => 4, $komp[1] => 3, $komp[2] => 1]);
+        $this->buatAsesmen($siklus, 'awal', [$komp[0] => 2, $komp[1] => 3, $komp[2] => 2]);
+        $this->buatAsesmen($siklus, 'akhir', [$komp[0] => 4, $komp[1] => 3, $komp[2] => 1]);
         foreach (['2026-12-15', '2026-12-16'] as $tgl) {
             CatatanSesi::create([
                 'pendampingan_id' => $p->id, 'fasilitator_id' => $fas->id, 'tanggal_sesi' => $tgl,
                 'moda' => 'luring', 'topik' => 'Sesi '.$tgl, 'catatan_pembahasan' => 'Catatan pembahasan '.$tgl,
             ]);
         }
-        RujukanMentor::create([
-            'pendampingan_id' => $p->id, 'mentor_id' => $mentor->id, 'dibuat_oleh' => $fas->id,
+        $r = RujukanMentor::create([
+            'siklus_minat_id' => $siklus->id, 'mentor_id' => $mentor->id, 'dibuat_oleh' => $fas->id,
             'alasan_kebutuhan' => 'Kebutuhan dasbor', 'persetujuan_kader_at' => now(), 'status' => 'selesai',
-            'responded_at' => Carbon::parse('2026-12-14 03:00:00', 'UTC'),
+            'responded_at' => Carbon::parse('2026-12-15 03:00:00', 'UTC'),
             'completed_at' => Carbon::parse('2026-12-16 03:00:00', 'UTC'),
             'catatan_hasil' => 'Hasil bimbingan',
         ]);
+        $r->forceFill(['created_at' => Carbon::parse('2026-12-14 03:00:00', 'UTC')])->save();
 
         $res = $this->actingAs($admin)->getJson('/api/admin/dasbor?semester_id='.$semester->id.'&bulan=2026-12');
         $res->assertOk()
@@ -280,7 +346,10 @@ class ApiAdminTest extends TestCase
             ->assertJsonPath('data.indikator.0.kode', 'BO-001')
             ->assertJsonPath('data.indikator.0.teks', '100,0%')
             ->assertJsonPath('data.indikator.1.teks', '100,0%')
-            ->assertJsonPath('data.operasional.kader_terdaftar', 1);
+            ->assertJsonPath('data.indikator.2.teks', '100,0%')
+            ->assertJsonPath('data.indikator.3.teks', '100,0%')
+            ->assertJsonPath('data.operasional.kader_terdaftar', 1)
+            ->assertJsonPath('data.operasional.kader_aktif', 1);
         $this->assertStringNotContainsString('mentor.dasbor@test.id', $res->getContent());
         $this->assertStringNotContainsString('628111222333', $res->getContent());
 
@@ -290,7 +359,11 @@ class ApiAdminTest extends TestCase
 
         $this->actingAs($kader)->getJson('/api/admin/dasbor')->assertStatus(403);
         $this->actingAs($fas)->getJson('/api/admin/dasbor')->assertStatus(403);
-        $this->actingAs($kader)->getJson('/api/dasbor')->assertOk()->assertJsonPath('data.peran', 'kader');
+        $kaderDasbor = $this->actingAs($kader)->getJson('/api/dasbor')->assertOk()
+            ->assertJsonPath('data.peran', 'kader')
+            ->assertJsonPath('data.pendampingan.0.siap_rujukan', true);
+        $this->assertStringNotContainsString('mentor.dasbor@test.id', $kaderDasbor->getContent());
+        $this->assertStringNotContainsString('628111222333', $kaderDasbor->getContent());
         $this->actingAs($fas)->getJson('/api/dasbor')->assertOk()->assertJsonPath('data.peran', 'fasilitator');
     }
 
@@ -301,29 +374,46 @@ class ApiAdminTest extends TestCase
         $admin = $this->buatAdmin();
         $kader = $this->buatKader();
         $minat = $this->buatMinat('Minat Ambang');
-        $fas = $this->buatFasilitator('Fas', 5, [$minat->id]);
+        $fas = $this->buatFasilitator('Fas', 5);
         $mentor = $this->buatMentor('Mentor', [$minat->id]);
 
-        $p = $this->buatPendampingan($kader, $fas, $minat, 'menunggu');
+        $km = $this->buatKaderMinat($kader, $minat);
+        $p = $this->buatPendampingan($kader, $fas, 'menunggu');
         $p->forceFill(['created_at' => now()->subDays(4)])->save();
+
         $kader2 = $this->buatKader('Kader 2');
-        $pb = $this->buatPendampingan($kader2, null, $minat, 'belum_terhubung');
+        $km2 = $this->buatKaderMinat($kader2, $minat);
+        $pb = $this->buatPendampingan($kader2, null, 'belum_terhubung');
         $pb->forceFill(['created_at' => now()->subDays(8)])->save();
+
         $kader3 = $this->buatKader('Kader 3');
-        $pa = $this->buatPendampingan($kader3, $fas, $minat, 'aktif', ['active_at' => now()->subDays(31)]);
+        $km3 = $this->buatKaderMinat($kader3, $minat);
+        $pa = $this->buatPendampingan($kader3, $fas, 'aktif', ['active_at' => now()->subDays(31)]);
         $pa->forceFill(['created_at' => now()->subDays(35)])->save();
+        $sa = $this->buatSiklus($pa, $km3, 'aktif', ['active_at' => now()->subDays(31)]);
+        PenugasanKader::create([
+            'pendampingan_id' => $pa->id,
+            'slot' => 1,
+            'judul' => 'Tugas lewat tenggat',
+            'instruksi' => 'Instruksi tugas yang cukup panjang.',
+            'hasil_diharapkan' => 'Hasil tugas pertama.',
+            'tenggat' => now()->subDay()->toDateString(),
+            'status' => 'diberikan',
+            'dibuat_oleh' => $fas->id,
+        ]);
         $r = RujukanMentor::create([
-            'pendampingan_id' => $pa->id, 'mentor_id' => $mentor->id, 'dibuat_oleh' => $fas->id,
+            'siklus_minat_id' => $sa->id, 'mentor_id' => $mentor->id, 'dibuat_oleh' => $fas->id,
             'alasan_kebutuhan' => 'Alasan kebutuhan rujukan', 'persetujuan_kader_at' => now(), 'status' => 'menunggu',
         ]);
-        $r->forceFill(['created_at' => now()->subWeekdays(4)])->save();
+        $r->forceFill(['created_at' => now()->subWeekdays(8)])->save();
         $dorman = $this->buatKader('Dorman');
         $dorman->forceFill(['last_login_at' => now()->subMonths(7)])->save();
 
         $this->artisan('pemeliharaan:harian')->assertSuccessful();
         $jumlah = Notifikasi::where('user_id', $admin->id)->count();
-        $this->assertGreaterThanOrEqual(6, $jumlah);
+        $this->assertGreaterThanOrEqual(7, $jumlah);
         $this->assertDatabaseHas('notifikasi', ['user_id' => $admin->id, 'jenis' => 'ambang_permintaan_menunggu']);
+        $this->assertDatabaseHas('notifikasi', ['user_id' => $admin->id, 'jenis' => 'ambang_penugasan_lewat_tenggat']);
         $this->assertDatabaseHas('notifikasi', ['user_id' => $admin->id, 'jenis' => 'ambang_dorman', 'entitas_id' => $dorman->id]);
         $this->assertSame('aktif', $dorman->fresh()->status);
         $this->artisan('pemeliharaan:harian')->assertSuccessful();

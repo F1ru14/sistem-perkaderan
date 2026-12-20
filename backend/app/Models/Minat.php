@@ -27,19 +27,19 @@ class Minat extends Model
         return $this->hasMany(Kompetensi::class)->orderBy('urutan');
     }
 
-    public function pendampingan(): HasMany
+    public function kaderMinat(): HasMany
     {
-        return $this->hasMany(Pendampingan::class);
+        return $this->hasMany(KaderMinat::class);
+    }
+
+    public function siklusMinat(): HasMany
+    {
+        return $this->hasMany(SiklusMinat::class);
     }
 
     public function mentors(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'mentor_minat', 'minat_id', 'mentor_id');
-    }
-
-    public function facilitators(): BelongsToMany
-    {
-        return $this->belongsToMany(User::class, 'facilitator_minat', 'minat_id', 'fasilitator_id');
     }
 
     public function rumpunLabel(): string

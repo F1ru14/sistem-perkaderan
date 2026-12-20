@@ -3,13 +3,14 @@
 namespace Tests;
 
 use App\Models\Asesmen;
+use App\Models\KaderMinat;
 use App\Models\KaderProfile;
 use App\Models\Kompetensi;
 use App\Models\Minat;
 use App\Models\Pendampingan;
 use App\Models\PendampinganRiwayat;
-use App\Models\RencanaPengembangan;
 use App\Models\Semester;
+use App\Models\SiklusMinat;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -29,6 +30,7 @@ abstract class TestCase extends \Illuminate\Foundation\Testing\TestCase
     {
         return User::create([
             'name' => $nama,
+            'username' => 'adm'.Str::lower(Str::random(8)),
             'email' => $email ?? Str::uuid().'@admin.test',
             'password' => Hash::make('Admin1234'),
             'role' => 'admin',
@@ -37,11 +39,11 @@ abstract class TestCase extends \Illuminate\Foundation\Testing\TestCase
         ]);
     }
 
-    /** @param array<int, string> $minatIds */
-    protected function buatFasilitator(string $nama = 'Fasilitator', int $kapasitas = 5, array $minatIds = []): User
+    protected function buatFasilitator(string $nama = 'Fasilitator', int $kapasitas = 5): User
     {
         $user = User::create([
             'name' => $nama,
+            'username' => 'fas'.Str::lower(Str::random(8)),
             'email' => Str::uuid().'@fas.test',
             'password' => Hash::make('Fasilitator123'),
             'role' => 'fasilitator',
@@ -49,9 +51,6 @@ abstract class TestCase extends \Illuminate\Foundation\Testing\TestCase
             'must_change_password' => false,
         ]);
         $user->facilitatorProfile()->create(['kapasitas' => $kapasitas]);
-        if ($minatIds) {
-            $user->minatFasilitator()->attach($minatIds);
-        }
 
         return $user;
     }
@@ -61,6 +60,7 @@ abstract class TestCase extends \Illuminate\Foundation\Testing\TestCase
     {
         $user = User::create([
             'name' => $nama,
+            'username' => 'men'.Str::lower(Str::random(8)),
             'email' => Str::uuid().'@mentor.test',
             'password' => Hash::make('Mentor123'),
             'role' => 'mentor',
@@ -83,6 +83,7 @@ abstract class TestCase extends \Illuminate\Foundation\Testing\TestCase
     {
         $user = User::create([
             'name' => $nama,
+            'username' => 'kad'.Str::lower(Str::random(8)),
             'email' => $email ?? Str::uuid().'@kader.test',
             'password' => Hash::make('Kader123'),
             'role' => 'kader',
@@ -94,6 +95,7 @@ abstract class TestCase extends \Illuminate\Foundation\Testing\TestCase
             'nim' => $nim ?? Str::upper(Str::random(8)),
             'whatsapp' => '6281234567891',
             'angkatan' => 2024,
+            'siap_rujukan' => false,
         ]);
 
         return $user;
@@ -115,6 +117,48 @@ abstract class TestCase extends \Illuminate\Foundation\Testing\TestCase
         return $minat;
     }
 
+    protected function buatKaderMinat(User $kader, Minat $minat, array $extra = []): KaderMinat
+    {
+        return KaderMinat::create(array_merge([
+            'kader_id' => $kader->id,
+            'minat_id' => $minat->id,
+            'motivasi' => 'Motivasi pengembangan diri',
+            'tujuan_awal' => ['Tujuan awal pertama'],
+        ], $extra));
+    }
+
+    protected function buatPendampingan(User $kader, ?User $fasilitator, string $status = 'aktif', array $extra = []): Pendampingan
+    {
+        $p = Pendampingan::create(array_merge([
+            'kader_id' => $kader->id,
+            'fasilitator_id' => $fasilitator?->id,
+            'status' => $status,
+            'active_at' => in_array($status, ['aktif', 'diakhiri'], true) ? now() : null,
+        ], $extra));
+        PendampinganRiwayat::create([
+            'pendampingan_id' => $p->id,
+            'jenis' => 'status',
+            'status_asal' => null,
+            'status_tujuan' => $status,
+            'aktor_id' => $kader->id,
+        ]);
+
+        return $p;
+    }
+
+    protected function buatSiklus(Pendampingan $p, KaderMinat $km, string $status = 'aktif', array $extra = []): SiklusMinat
+    {
+        return SiklusMinat::create(array_merge([
+            'pendampingan_id' => $p->id,
+            'kader_id' => $p->kader_id,
+            'kader_minat_id' => $km->id,
+            'minat_id' => $km->minat_id,
+            'status' => $status,
+            'active_at' => now(),
+            'closed_at' => $status === 'aktif' ? null : now(),
+        ], $extra));
+    }
+
     protected function buatSemester(string $nama = 'Semester 1', bool $aktif = true, ?string $mulai = null, ?string $selesai = null): Semester
     {
         return Semester::create([
@@ -125,41 +169,11 @@ abstract class TestCase extends \Illuminate\Foundation\Testing\TestCase
         ]);
     }
 
-    protected function buatPendampingan(User $kader, ?User $fasilitator, Minat $minat, string $status = 'aktif', array $extra = []): Pendampingan
-    {
-        $p = Pendampingan::create(array_merge([
-            'kader_id' => $kader->id,
-            'fasilitator_id' => $fasilitator?->id,
-            'minat_id' => $minat->id,
-            'status' => $status,
-            'motivasi' => 'Motivasi pengembangan diri',
-            'tujuan_awal' => json_encode(['Tujuan awal pertama']),
-            'active_at' => in_array($status, ['aktif', 'selesai', 'diakhiri'], true) ? now() : null,
-        ], $extra));
-        PendampinganRiwayat::create([
-            'pendampingan_id' => $p->id,
-            'jenis' => 'status',
-            'status_asal' => null,
-            'status_tujuan' => $status,
-            'aktor_id' => $kader->id,
-        ]);
-        if ($status === 'aktif') {
-            RencanaPengembangan::firstOrCreate(['pendampingan_id' => $p->id], ['status' => 'draf']);
-        }
-
-        return $p;
-    }
-
-    protected function aktifkanPendampingan(User $kader, User $fasilitator, Minat $minat, array $extra = []): Pendampingan
-    {
-        return $this->buatPendampingan($kader, $fasilitator, $minat, 'aktif', $extra);
-    }
-
     /** @param array<string, int> $skor */
-    protected function buatAsesmen(Pendampingan $p, string $jenis, array $skor, ?string $komentar = null): Asesmen
+    protected function buatAsesmen(SiklusMinat $siklus, string $jenis, array $skor, ?string $komentar = null): Asesmen
     {
         $asesmen = Asesmen::create([
-            'pendampingan_id' => $p->id,
+            'siklus_minat_id' => $siklus->id,
             'jenis' => $jenis,
             'komentar' => $komentar,
             'submitted_at' => now(),

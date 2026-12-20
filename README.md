@@ -1,10 +1,10 @@
 # Platform Digital Perkaderan IMM Uinsa Surabaya
 
-Platform web untuk pengembangan kader IMM Uinsa Surabaya berbasis minat dan pendampingan berkelanjutan. Kader memilih minat, terhubung dengan Fasilitator, menjalani siklus pendampingan, dan dijembatani kepada Mentor (pakar/ahli); Admin Perkaderan mengelola katalog, akun, dan pemantauan program.
+Platform web untuk pengembangan kader IMM Uinsa Surabaya berbasis minat dan pendampingan berkelanjutan. Setiap Kader didampingi satu Fasilitator lintas minat, mengerjakan tepat 3 penugasan, lalu dijembatani kepada Mentor melalui rujukan per siklus minat; Admin Perkaderan mengelola katalog, akun, kapasitas Fasilitator, dan pemantauan program.
 
-> **Status dokumen:** arsitektur target dipisah menjadi **frontend React + Vite + TypeScript** (`frontend/`) dan **backend REST API Laravel + MySQL 8** (`backend/`) dalam satu repositori, dengan autentikasi **cookie Sanctum + CSRF**.
+> **Status dokumen:** arsitektur target dipisah menjadi **frontend React + Vite + TypeScript** (`frontend/`) dan **backend REST API Laravel + MySQL 8** (`backend/`) dalam satu repositori, dengan autentikasi **cookie Sanctum + CSRF**. Dokumen acuan saat ini: BRD v0.8, PRD v0.10, FSD v0.14, TSD v0.7, DESIGN v0.28.
 >
-> **Status kode:** pemisahan sudah diimplementasikan — backend REST API Laravel 12 + Sanctum di `backend/`, frontend SPA React + TypeScript di `frontend/`, mengikuti kontrak TSD v0.5 dan DESIGN v0.23.
+> **Status kode:** pemisahan frontend/backend, login username, dan halaman informasi publik sudah diimplementasikan di kode. Namun aturan Opsi B (satu Kader satu Fasilitator, 3 penugasan per Kader, rujukan per siklus minat, beberapa catatan pertemuan Mentor, refleksi & rencana aksi, serta syarat penutupan siklus) **belum diterapkan di kode**; kode saat ini masih memakai model sebelum Opsi B (permintaan per minat, rencana tujuan, catatan pendampingan tunggal). Penyesuaian kode dan migrasi data mengikuti FSD v0.14 dan TSD v0.7.
 
 ---
 
@@ -12,25 +12,26 @@ Platform web untuk pengembangan kader IMM Uinsa Surabaya berbasis minat dan pend
 
 | Peran | Tanggung Jawab Utama |
 |-------|----------------------|
-| Kader | Mendaftar mandiri, memilih 1–3 minat, mengisi motivasi dan tujuan awal, menjalani asesmen diri, menulis refleksi, dan memantau pendampingan |
-| Fasilitator | Menerima/menolak permintaan, menyusun rencana pengembangan, mencatat sesi, membuat rujukan Mentor, dan menutup siklus |
-| Mentor | Menerima/menolak rujukan, melihat konteks kader, menulis catatan pendampingan, dan mencatat hasil |
-| Admin Perkaderan | Mengelola akun non-Kader, katalog 20 minat, cakupan/kapasitas Fasilitator, profil Mentor, semester, antrean pencocokan, akun dorman, dan ekspor laporan |
+| Kader | Mendaftar mandiri, melengkapi biodata, memilih 1–3 minat dan satu Fasilitator, mengerjakan 3 penugasan, membaca catatan pertemuan Mentor, menulis refleksi & rencana aksi serta asesmen per siklus |
+| Fasilitator | Menerima/menolak permintaan, memberi dan meninjau 3 penugasan per Kader, mencatat sesi, membuat rujukan Mentor per siklus minat, membuka/menutup tinjauan akhir siklus |
+| Mentor | Menerima/menolak rujukan, melihat konteks Kader yang dibatasi, menambah beberapa catatan pertemuan, dan menutup rujukan dengan catatan hasil |
+| Admin Perkaderan | Mengelola akun non-Kader, katalog 20 minat, kapasitas Fasilitator per Kader, profil Mentor, semester, antrean pencocokan, pengalihan/pengakhiran pendampingan, akun dorman, dan ekspor laporan |
 
 ---
 
 ## Aturan Inti
 
-- **Akses publik:** halaman informasi publik di `/` dapat dibuka tanpa login, menjelaskan program, 4 rumpun dan 20 minat, alur pendampingan, serta berita terbaru dari situs resmi IMM Uinsa Surabaya (`https://www.immuinsasby.com/`) melalui endpoint publik `GET /api/berita` (cache 15 menit, fallback tautan situs resmi), dengan tombol "Masuk" (`/masuk`) dan "Daftar sebagai Kader" (`/daftar`); pengguna yang sudah masuk diarahkan ke dasbor perannya.
+- **Akses publik:** halaman informasi publik di `/` dapat dibuka tanpa login, menjelaskan program, 4 rumpun dan 20 minat, alur pendampingan, serta berita terbaru dari situs resmi IMM Uinsa Surabaya (`https://www.immuinsasby.com/`) melalui endpoint publik `GET /api/berita` (cache 15 menit, fallback tautan situs resmi), dengan tombol "Login" (`/masuk`) dan "Daftar sebagai Kader" (`/daftar`); pengguna yang sudah masuk diarahkan ke dasbor perannya.
 - **Katalog:** 4 rumpun tetap (Entrepreneur, Politisi, Akademisi, Pengabdi Persyarikatan) dan 20 minat; setiap minat memiliki 3–5 kompetensi target dan sedikitnya satu Mentor aktif sebelum diaktifkan.
-- **Pemilihan minat:** Kader memilih 1–3 minat; rumpun dipetakan otomatis. Fasilitator membina 1–2 minat dan maksimal 2 minat untuk kader yang sama; minat ketiga ditangani Fasilitator lain.
-- **Siklus pendampingan:** Dimulai saat pendampingan aktif dan berakhir saat tinjauan akhir siklus ditutup (atau diakhiri Admin). Tidak ada tanggal kedaluwarsa tetap; bisa lintas semester.
-- **Kontak Mentor:** Tidak pernah ditampilkan kepada Kader di aplikasi maupun dikirim dalam JSON API untuk Kader. Admin dan Fasilitator dapat melihatnya; Fasilitator memberikan kontak kepada Kader setelah rujukan diterima.
-- **Akun:** Kader mendaftar mandiri dengan mengisi biodata dan akun langsung aktif. Akun Fasilitator, Mentor, dan Admin dibuat Admin.
-- **Akun dorman:** Akun aktif yang tidak masuk 6 bulan berturut-turut ditandai dan diberi notifikasi kepada Admin. Tidak ada penonaktifan atau penghapusan otomatis; Admin yang memutuskan.
-- **Notifikasi:** Hanya di dalam aplikasi untuk MVP (tanpa surel/WhatsApp). Ekspor laporan masuk P1; WhatsApp dan sinkronisasi kalender P2.
-- **Target percontohan:** Sekitar 150 kader dalam satu semester (26 minggu), 500 akun terdaftar, 50 Fasilitator, 40 Mentor.
-- **Warna & logo:** Palet utama merah marun `#7A1F2B` dan putih. Logo putih IMM Uinsa ditempatkan pada permukaan marun; varian marun/resolusi tinggi diperlukan untuk latar putih.
+- **Onboarding & Opsi B:** Kader mendaftar mandiri dengan username/password dan akun langsung aktif. Sebelum dasbor terbuka, Kader wajib melengkapi biodata, memilih 1–3 minat, dan memilih tepat satu Fasilitator aktif yang kapasitasnya tersedia atau "Tanpa preferensi". Satu Kader didampingi satu Fasilitator untuk seluruh minatnya; Fasilitator tidak terikat cakupan minat/rumpun dan kapasitasnya dihitung per Kader aktif. Bila tidak ada Fasilitator memenuhi syarat, permintaan berstatus `belum_terhubung` dan masuk antrean Admin.
+- **Rencana Pengembangan:** tepat 3 penugasan per Kader, diberikan sekali per pendampingan dan tidak diulang saat siklus baru. Setiap penugasan berisi judul, instruksi, hasil yang diharapkan, dan tenggat; Kader mengirim catatan dan tautan bukti opsional (tanpa unggah berkas), lalu Fasilitator menerima atau meminta revisi. Setelah ketiga penugasan diterima, Kader `siap_rujukan`.
+- **Siklus minat & rujukan Mentor:** setiap minat Kader memiliki siklus `aktif`/`selesai`/`diakhiri`. Rujukan Mentor dibuat Fasilitator per siklus minat hanya setelah `siap_rujukan`; Mentor dapat menambah beberapa catatan pertemuan selama rujukan `diterima` (semua dapat dibaca Kader, Fasilitator, dan Admin; tidak ada catatan internal tersembunyi) dan hanya dapat menutup rujukan bila minimal ada satu catatan pertemuan dan catatan hasil. Setelah rujukan `selesai`, Kader menulis refleksi dan rencana aksi 1–3 langkah. Siklus hanya dapat ditutup setelah asesmen awal terkirim, `siap_rujukan`, dan minimal satu rujukan `selesai` pada siklus itu telah direfleksikan; setelah siklus `selesai`/`diakhiri` dan pendampingan masih aktif, Kader dapat memulai siklus baru untuk minat yang sama dengan asesmen awal baru tanpa mengulang 3 penugasan.
+- **Kontak Mentor:** tidak pernah ditampilkan kepada Kader di aplikasi maupun dikirim dalam JSON API untuk Kader; hanya Admin, Fasilitator saat ini, dan Mentor pemilik data yang dapat melihatnya. Fasilitator memberikan kontak kepada Kader di luar aplikasi setelah rujukan diterima.
+- **Pengakhiran oleh Admin:** Admin dapat mengakhiri pendampingan aktif dengan alasan wajib; pendampingan menjadi `diakhiri`, seluruh siklus aktif menjadi `diakhiri`, rujukan terbuka dibatalkan, dan seluruh catatan terkunci hanya-baca. Pengalihan Fasilitator mempertahankan seluruh riwayat dan mencabut akses Fasilitator lama.
+- **Akun dorman:** akun aktif yang tidak masuk 6 bulan berturut-turut ditandai dan diberi notifikasi kepada Admin. Tidak ada penonaktifan atau penghapusan otomatis; Admin yang memutuskan.
+- **Notifikasi:** hanya di dalam aplikasi untuk MVP (tanpa surel/WhatsApp). Ekspor laporan masuk P1; WhatsApp dan sinkronisasi kalender P2.
+- **Target percontohan:** sekitar 150 Kader dalam satu semester (26 minggu), 500 akun terdaftar, 50 Fasilitator, 40 Mentor.
+- **Warna & logo:** palet utama merah marun `#7A1F2B` dan putih. Logo putih IMM Uinsa ditempatkan pada permukaan marun; varian marun/resolusi tinggi diperlukan untuk latar putih.
 
 ---
 
@@ -38,11 +39,11 @@ Platform web untuk pengembangan kader IMM Uinsa Surabaya berbasis minat dan pend
 
 | Dokumen | Versi | Isi | Berkas |
 |---------|-------|-----|--------|
-| BRD | 0.6 | Masalah bisnis, tujuan, kebutuhan bisnis, ruang lingkup, risiko, jadwal | [BRD.md](./BRD.md) |
-| PRD | 0.7 | Persona, skenario, kebutuhan fungsional P0/P1/P2, NFR, peluncuran, katalog 20 minat (Lampiran A) | [PRD.md](./PRD.md) |
-| FSD | 0.11 | Aturan global, spesifikasi 12 fitur, transisi status, matriks ketertelusuran, skenario uji | [FSD.md](./FSD.md) |
-| TSD | 0.5 | Arsitektur frontend/backend terpisah, tumpukan teknologi, model data, kontrak API, keamanan, penerapan, pengujian | [TSD.md](./TSD.md) |
-| DESIGN | 0.23 | Prinsip desain, 21 layar (termasuk landing), token warna/tipografi, komponen React, interaksi, aksesibilitas, aset logo | [DESIGN.md](./DESIGN.md) |
+| BRD | 0.8 | Masalah bisnis, tujuan, kebutuhan bisnis (Opsi B: satu Kader satu Fasilitator, 3 penugasan), ruang lingkup, risiko, jadwal | [BRD.md](./BRD.md) |
+| PRD | 0.10 | Persona, skenario, kebutuhan fungsional P0/P1/P2, NFR, peluncuran, katalog 20 minat (Lampiran A) | [PRD.md](./PRD.md) |
+| FSD | 0.14 | Aturan global, spesifikasi 12 fitur, transisi status, matriks ketertelusuran, skenario uji | [FSD.md](./FSD.md) |
+| TSD | 0.7 | Arsitektur frontend/backend terpisah, tumpukan teknologi, model data, kontrak API, keamanan, penerapan, pengujian | [TSD.md](./TSD.md) |
+| DESIGN | 0.28 | Prinsip desain, 21 layar (termasuk landing), token warna/tipografi, komponen React, interaksi, aksesibilitas, aset logo | [DESIGN.md](./DESIGN.md) |
 
 Urutan membaca yang disarankan: **BRD → PRD → FSD → TSD → DESIGN**.
 
@@ -52,23 +53,24 @@ Urutan membaca yang disarankan: **BRD → PRD → FSD → TSD → DESIGN**.
 
 | Bagian | Lokasi | Teknologi | Tanggung Jawab |
 |--------|--------|-----------|----------------|
-| Frontend | `frontend/` | React, TypeScript, Vite, React Router, TanStack Query, React Hook Form + Zod, Axios, Tailwind CSS | SPA dengan halaman informasi publik `/` dan 20 layar per peran, formulir, cache data server, polling notifikasi 60 detik, unduh CSV |
-| Backend | `backend/` | PHP 8.3+, Laravel (versi stabil terbaru, minimal 11), Laravel Sanctum, MySQL 8 | REST API `/api`, autentikasi sesi cookie, validasi, Policy, transaksi, notifikasi, scheduler, ekspor CSV |
+| Frontend | `frontend/` | React, TypeScript, Vite, React Router, TanStack Query, React Hook Form + Zod, Axios, Tailwind CSS | SPA dengan halaman informasi publik `/` dan 21 layar (S-000–S-020) per peran; formulir onboarding, penugasan, catatan pertemuan, refleksi & rencana aksi; cache data server; polling notifikasi 60 detik; unduh CSV |
+| Backend | `backend/` | PHP 8.3+, Laravel (versi stabil terbaru, minimal 11), Laravel Sanctum, MySQL 8 | REST API `/api`, autentikasi sesi cookie, validasi, Policy, transaksi (kapasitas per Kader, 3 penugasan, siklus & rujukan aktif unik), notifikasi, scheduler, ekspor CSV |
 | Autentikasi | Satu origin | Cookie sesi HttpOnly Sanctum + CSRF `XSRF-TOKEN` | Tanpa Bearer token di `localStorage`; frontend memanggil `/sanctum/csrf-cookie` |
 | Hosting | VPS Ubuntu LTS + Cloudflare | Nginx + PHP-FPM + MySQL 8 | `/` menyajikan `frontend/dist`; `/api`, `/sanctum`, `/up` diteruskan ke Laravel; cron backend 00:15 WIB |
 | Tanpa layanan wajib | — | Tanpa Redis, antrean eksternal, SMTP, WhatsApp API | Cukup skala percontohan |
 
-**Alur singkat:** Frontend SPA (React) → API JSON Laravel → MySQL. Aksi status berjalan dalam transaksi backend; notifikasi ditulis backend dan diambil frontend lewat polling. Kontak Mentor tidak pernah disertakan pada Resource JSON untuk Kader.
+**Alur singkat:** Frontend SPA (React) → API JSON Laravel → MySQL. Backend menjaga model Pendampingan (Kader–Fasilitator, 3 penugasan, sesi) dan Siklus Minat (rujukan, catatan pertemuan, refleksi & rencana aksi, asesmen); aksi status berjalan dalam transaksi. Notifikasi ditulis backend dan diambil frontend lewat polling. Kontak Mentor tidak pernah disertakan pada Resource JSON untuk Kader.
 
 ---
 
 ## Hal yang Perlu Disiapkan Sebelum Implementasi / Peluncuran
 
-- [x] Pisahkan kode backend ke `backend/` sebagai API-only (tanpa Blade/Livewire) dan bangun frontend React di `frontend/`; migrasikan 20 layar per peran.
+- [x] Pisahkan kode backend ke `backend/` sebagai API-only (tanpa Blade/Livewire) dan bangun frontend React di `frontend/`; migrasikan layar per peran.
+- [ ] **Sesuaikan kode dan migrasikan data ke aturan Opsi B, FSD v0.14, TSD v0.7, dan DESIGN v0.28** (permintaan pendampingan per Kader, `kader_minat`, `siklus_minat`, `penugasan_kader`, `catatan_pertemuan_mentor`, `refleksi_rujukan`); bila data nyata belum ada, reset basis data + seed lebih aman. Wajib selesai sebelum UAT.
 - [ ] Konfirmasi penerapan produksi satu origin Nginx (default TSD) atau subdomain terpisah.
 - [ ] Konfirmasi penyedia VPS dan anggaran setelah proposal disetujui.
 - [ ] Tinjau katalog 20 minat rekomendasi di PRD Lampiran A.
-- [ ] Siapkan daftar Fasilitator (cakupan 1–2 minat, kapasitas) dan Mentor (minat keahlian, kontak, persetujuan) dengan sedikitnya 1 Mentor aktif per minat.
+- [ ] Siapkan daftar Fasilitator (kapasitas Kader aktif 1–999; tidak ada pembatasan minat/rumpun) dan Mentor (minat keahlian, kontak, persetujuan) dengan sedikitnya 1 Mentor aktif per minat.
 - [ ] Sediakan varian logo marun untuk latar putih, SVG/PNG resolusi tinggi, dan crest-only untuk favicon.
 - [ ] Setujui teks pemberitahuan privasi dan persetujuan kader.
 - [ ] Isi semester aktif, tanggal mulai percontohan, nama pemelihara, dan pihak persetujuan BRD (masih dikosongkan).
@@ -83,7 +85,7 @@ sistem-perkaderan/
 ├── frontend/                       # React + Vite + TypeScript
 │   ├── src/app/                    # router & provider (QueryClient, auth)
 │   ├── src/components/             # komponen UI reusable (tailwind)
-│   ├── src/features/               # auth, minat, pendampingan, rujukan, asesmen, admin
+│   ├── src/features/               # auth, onboarding, penugasan, sesi, siklus, rujukan, pertemuan, refleksi, asesmen, admin
 │   ├── src/lib/                    # apiClient (Axios), csrf, format, tipe
 │   ├── src/pages/                  # layar S-000…S-020 (termasuk LandingPage publik)
 │   ├── .env.example                # hanya variabel VITE_* publik
@@ -125,14 +127,16 @@ Jika port 8000 sudah dipakai aplikasi lain sehingga backend berjalan di port lai
 
 Akun demo lokal (`DatabaseSeeder`, jangan dipakai di produksi):
 
-| Peran | Surel | Kata sandi |
-|-------|-------|------------|
-| Admin Perkaderan | `admin@imm.test` | `Admin1234` |
-| Fasilitator | `fasilitator@imm.test` | `Fasilitator123` |
-| Mentor | `mentor@imm.test` | `Mentor123` |
-| Kader | `kader@imm.test` | `Kader123` |
+| Peran | Username | Kata sandi |
+|-------|----------|------------|
+| Admin Perkaderan | `admin` | `Admin1234` |
+| Fasilitator | `fasilitator` | `Fasilitator123` |
+| Mentor | `mentor` | `Mentor123` |
+| Kader | `kader` | `Kader123` |
 
-**Produksi (ringkas):** backend `php artisan migrate --force`, `php artisan db:seed --class=KatalogSeeder --force`, buat Admin awal dengan `php artisan admin:buat admin@domain --nama="Admin Perkaderan"`; bangun frontend `cd frontend && npm ci && npm run build` lalu sajikan `frontend/dist` dan teruskan `/api`, `/sanctum`, `/up` ke `backend/public/index.php` pada satu origin (lihat TSD Bagian 9). Jalankan cron `* * * * * cd /path/aplikasi/backend && php artisan schedule:run >> /dev/null 2>&1`.
+> **Catatan kode:** akun demo dan alur lokal saat ini masih mengikuti model sebelum Opsi B sampai penyesuaian kode dan migrasi TSD v0.7 selesai.
+
+**Produksi (ringkas):** backend `php artisan migrate --force`, `php artisan db:seed --class=KatalogSeeder --force`, buat Admin awal dengan `php artisan admin:buat admin --email=admin@domain --nama="Admin Perkaderan"`; bangun frontend `cd frontend && npm ci && npm run build` lalu sajikan `frontend/dist` dan teruskan `/api`, `/sanctum`, `/up` ke `backend/public/index.php` pada satu origin (lihat TSD Bagian 9). Jalankan cron `* * * * * cd /path/aplikasi/backend && php artisan schedule:run >> /dev/null 2>&1`.
 
 **Berita publik:** backend mengambil feed resmi `https://www.immuinsasby.com/feeds/posts/default?alt=json` untuk `GET /api/berita` (cache 15 menit). Server produksi membutuhkan akses keluar HTTPS ke situs tersebut; bila gagal, halaman tetap tampil dan menampilkan tautan ke situs resmi.
 

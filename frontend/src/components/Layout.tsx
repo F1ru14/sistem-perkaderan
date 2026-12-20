@@ -12,11 +12,12 @@ import {
     User as UserIcon,
     Users,
 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useState, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext';
 import { api } from '../lib/api';
 import { PERAN_LABEL } from '../lib/labels';
+import { gsap, prefersReducedMotion } from '../lib/motion';
 
 interface NavItem {
     label: string;
@@ -39,7 +40,7 @@ function navForRole(role: string): NavItem[] {
         return [
             { label: 'Beranda', to: '/dasbor', icon: home },
             { label: 'Pendampingan', to: '/pendampingan', icon: clipboard },
-            { label: 'Pilih Minat', to: '/onboarding/minat', icon: book },
+            { label: 'Orientasi', to: '/onboarding', icon: book },
             { label: 'Notifikasi', to: '/notifikasi', icon: bell },
             { label: 'Profil', to: '/profil', icon: user },
         ];
@@ -85,13 +86,30 @@ function bottomForRole(role: string): NavItem[] {
 export function Layout() {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
+    const location = useLocation();
+    const mainRef = useRef<HTMLElement>(null);
     const [drawer, setDrawer] = useState(false);
     const { data: unread } = useQuery({
         queryKey: ['notifikasi', 'ringkasan'],
         queryFn: async () => (await api.get('/notifikasi/ringkasan')).data.data.belum_dibaca as number,
         refetchInterval: 60000,
-        enabled: !!user,
+        enabled: !!user && !(user.role === 'kader' && !user.onboarding_selesai),
     });
+
+    // Brief content entrance on route change; guides the eye without a heavy page transition.
+    useLayoutEffect(() => {
+        const main = mainRef.current;
+        if (!main || prefersReducedMotion()) return;
+        const tween = gsap.fromTo(
+            main,
+            { autoAlpha: 0, y: 10 },
+            { autoAlpha: 1, y: 0, duration: 0.35, ease: 'power2.out', clearProps: 'opacity,visibility,transform' },
+        );
+        return () => {
+            tween.kill();
+        };
+    }, [location.pathname]);
+
     if (!user) return null;
 
     const nav = navForRole(user.role);
@@ -182,7 +200,7 @@ export function Layout() {
                         </NavLink>
                     </div>
                 </div>
-                <main id="konten" className="mx-auto max-w-[1180px] px-4 md:px-6 lg:px-8 py-6 pb-28 md:pb-8">
+                <main ref={mainRef} id="konten" className="mx-auto max-w-[1180px] px-4 md:px-6 lg:px-8 py-6 pb-28 md:pb-8">
                     <Outlet />
                 </main>
             </div>

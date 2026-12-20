@@ -56,11 +56,12 @@ export default function AdminEksporPage() {
                     <div>
                         <label htmlFor="dataset" className="label">Kumpulan data</label>
                         <select id="dataset" className="input" value={dataset} onChange={(e) => setDataset(e.target.value)}>
-                            <option value="akun">Akun &amp; kader</option>
+                            <option value="akun">Akun &amp; Kader</option>
                             <option value="pendampingan">Pendampingan</option>
-                            <option value="rencana">Rencana &amp; tujuan</option>
+                            <option value="penugasan">Penugasan Kader</option>
                             <option value="sesi">Catatan sesi</option>
                             <option value="rujukan">Rujukan Mentor</option>
+                            <option value="pertemuan">Catatan pertemuan Mentor</option>
                             <option value="asesmen">Perbandingan asesmen</option>
                         </select>
                     </div>

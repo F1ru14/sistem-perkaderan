@@ -14,7 +14,7 @@ use App\Http\Controllers\Api\KaderController;
 use App\Http\Controllers\Api\KatalogController;
 use App\Http\Controllers\Api\NotifikasiController;
 use App\Http\Controllers\Api\PendampinganController;
-use App\Http\Controllers\Api\RencanaController;
+use App\Http\Controllers\Api\PenugasanController;
 use App\Http\Controllers\Api\RujukanController;
 use App\Http\Controllers\Api\SesiController;
 use App\Http\Controllers\Api\TinjauanController;
@@ -25,7 +25,7 @@ Route::get('/berita', [BeritaController::class, 'index'])->name('api.berita');
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,60')->name('api.register');
 Route::post('/login', [AuthController::class, 'login'])->name('api.login');
 
-Route::middleware(['auth:sanctum', 'password.changed', 'throttle.writes'])->group(function () {
+Route::middleware(['auth:sanctum', 'password.changed', 'onboarding.gate', 'throttle.writes'])->group(function () {
     Route::get('/me', [AuthController::class, 'me'])->name('api.me');
     Route::post('/change-password', [AuthController::class, 'changePassword'])->name('api.change-password');
     Route::post('/logout', [AuthController::class, 'logout'])->name('api.logout');
@@ -41,42 +41,43 @@ Route::middleware(['auth:sanctum', 'password.changed', 'throttle.writes'])->grou
 
     Route::get('/pendampingan', [PendampinganController::class, 'index'])->middleware('role:kader,fasilitator,admin')->name('api.pendampingan.index');
     Route::get('/pendampingan/{pendampingan}', [PendampinganController::class, 'show'])->name('api.pendampingan.show');
-
     Route::get('/rujukan/{rujukan}', [RujukanController::class, 'show'])->name('api.rujukan.show');
 
-    Route::middleware('role:kader,fasilitator')->group(function () {
-        Route::post('/pendampingan/{pendampingan}/rencana/tujuan', [RencanaController::class, 'tambahTujuan'])->name('api.rencana.tujuan.tambah');
-        Route::patch('/tujuan/{tujuan}', [RencanaController::class, 'ubahTujuan'])->name('api.tujuan.ubah');
-        Route::delete('/tujuan/{tujuan}', [RencanaController::class, 'hapusTujuan'])->name('api.tujuan.hapus');
-        Route::post('/rencana/{rencana}/terbitkan', [RencanaController::class, 'terbitkan'])->name('api.rencana.terbitkan');
-    });
-
     Route::middleware('role:kader')->group(function () {
+        Route::put('/kader/biodata', [AuthController::class, 'lengkapiBiodata'])->name('api.kader.biodata');
         Route::get('/kader/fasilitator-tersedia', [KaderController::class, 'fasilitatorTersedia'])->name('api.kader.fasilitator-tersedia');
-        Route::post('/kader/permintaan-minat', [KaderController::class, 'permintaanMinat'])->name('api.kader.permintaan-minat');
+        Route::post('/kader/permintaan-pendampingan', [KaderController::class, 'permintaanPendampingan'])->name('api.kader.permintaan-pendampingan');
+        Route::post('/kader/minat/{kaderMinat}/siklus', [KaderController::class, 'mulaiSiklusBaru'])->name('api.kader.siklus');
         Route::post('/pendampingan/{pendampingan}/batalkan', [KaderController::class, 'batalkan'])->name('api.pendampingan.batalkan');
+        Route::post('/penugasan/{penugasan}/kirim', [PenugasanController::class, 'kirim'])->name('api.penugasan.kirim');
         Route::put('/sesi/{sesi}/refleksi', [KaderController::class, 'refleksiSesi'])->name('api.sesi.refleksi');
         Route::put('/rujukan/{rujukan}/refleksi', [KaderController::class, 'refleksiRujukan'])->name('api.rujukan.refleksi');
-        Route::post('/pendampingan/{pendampingan}/asesmen/{jenis}', [KaderController::class, 'storeAsesmen'])->name('api.asesmen.store');
+        Route::post('/siklus/{siklus}/asesmen/{jenis}', [KaderController::class, 'storeAsesmen'])->name('api.asesmen.store');
         Route::patch('/asesmen/{asesmen}', [KaderController::class, 'updateAsesmen'])->name('api.asesmen.update');
     });
 
     Route::middleware('role:fasilitator')->group(function () {
         Route::post('/pendampingan/{pendampingan}/terima', [PendampinganController::class, 'terima'])->name('api.pendampingan.terima');
         Route::post('/pendampingan/{pendampingan}/tolak', [PendampinganController::class, 'tolak'])->name('api.pendampingan.tolak');
+        Route::post('/pendampingan/{pendampingan}/penugasan', [PenugasanController::class, 'store'])->name('api.penugasan.store');
+        Route::patch('/penugasan/{penugasan}', [PenugasanController::class, 'update'])->name('api.penugasan.update');
+        Route::delete('/penugasan/{penugasan}', [PenugasanController::class, 'destroy'])->name('api.penugasan.destroy');
+        Route::post('/penugasan/{penugasan}/terima', [PenugasanController::class, 'terima'])->name('api.penugasan.terima');
+        Route::post('/penugasan/{penugasan}/minta-revisi', [PenugasanController::class, 'mintaRevisi'])->name('api.penugasan.revisi');
         Route::post('/pendampingan/{pendampingan}/sesi', [SesiController::class, 'store'])->name('api.sesi.store');
         Route::patch('/sesi/{sesi}', [SesiController::class, 'update'])->name('api.sesi.update');
-        Route::post('/pendampingan/{pendampingan}/rujukan', [RujukanController::class, 'store'])->name('api.rujukan.store');
+        Route::post('/siklus/{siklus}/rujukan', [RujukanController::class, 'store'])->name('api.rujukan.store');
         Route::post('/rujukan/{rujukan}/batal', [RujukanController::class, 'batal'])->name('api.rujukan.batal');
-        Route::post('/pendampingan/{pendampingan}/tinjauan/buka', [TinjauanController::class, 'buka'])->name('api.tinjauan.buka');
-        Route::post('/pendampingan/{pendampingan}/tinjauan/tutup', [TinjauanController::class, 'tutup'])->name('api.tinjauan.tutup');
+        Route::post('/siklus/{siklus}/tinjauan/buka', [TinjauanController::class, 'buka'])->name('api.tinjauan.buka');
+        Route::post('/siklus/{siklus}/tinjauan/tutup', [TinjauanController::class, 'tutup'])->name('api.tinjauan.tutup');
     });
 
     Route::middleware('role:mentor')->group(function () {
         Route::get('/rujukan', [RujukanController::class, 'index'])->name('api.rujukan.index');
         Route::post('/rujukan/{rujukan}/terima', [RujukanController::class, 'terima'])->name('api.rujukan.terima');
         Route::post('/rujukan/{rujukan}/tolak', [RujukanController::class, 'tolak'])->name('api.rujukan.tolak');
-        Route::patch('/rujukan/{rujukan}/catatan', [RujukanController::class, 'catatan'])->name('api.rujukan.catatan');
+        Route::post('/rujukan/{rujukan}/pertemuan', [RujukanController::class, 'pertemuan'])->name('api.rujukan.pertemuan');
+        Route::patch('/pertemuan/{pertemuan}', [RujukanController::class, 'suntingPertemuan'])->name('api.rujukan.pertemuan.update');
         Route::post('/rujukan/{rujukan}/selesai', [RujukanController::class, 'selesai'])->name('api.rujukan.selesai');
     });
 

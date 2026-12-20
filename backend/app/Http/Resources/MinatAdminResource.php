@@ -23,7 +23,8 @@ class MinatAdminResource extends JsonResource
                 'urutan' => $k->urutan,
             ])->values()->all(),
             'mentor_aktif_count' => $this->mentors->count(),
-            'pendampingan_count' => (int) ($this->pendampingan_count ?? 0),
+            'siklus_minat_count' => (int) ($this->siklus_minat_count ?? 0),
+            'kader_minat_count' => (int) ($this->kader_minat_count ?? 0),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

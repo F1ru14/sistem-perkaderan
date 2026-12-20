@@ -29,17 +29,6 @@ class PendampinganPolicy
             && $p->status === 'aktif';
     }
 
-    public function suntingRencanaDraf(User $user, Pendampingan $p): bool
-    {
-        return ($user->role === 'kader' && $p->kader_id === $user->id)
-            || ($user->role === 'fasilitator' && $p->fasilitator_id === $user->id);
-    }
-
-    public function terbitkanRencana(User $user, Pendampingan $p): bool
-    {
-        return $user->role === 'fasilitator' && $p->fasilitator_id === $user->id;
-    }
-
     public function batalkanSebagaiKader(User $user, Pendampingan $p): bool
     {
         return $user->role === 'kader' && $p->kader_id === $user->id;

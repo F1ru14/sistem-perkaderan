@@ -7,39 +7,75 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class PendampinganResource extends JsonResource
 {
+    /** @param array<string, mixed> $extra */
+    public function __construct($resource, public string $viewerRole = 'kader', public array $extra = [])
+    {
+        parent::__construct($resource);
+    }
+
     public function toArray(Request $request): array
     {
-        $asesmen = $this->relationLoaded('asesmen') ? $this->asesmen : collect();
-        $rujukanTerbaru = $this->relationLoaded('rujukan') ? $this->rujukan->sortByDesc('created_at')->first() : null;
-        $rencana = $this->relationLoaded('rencana') ? $this->rencana : null;
+        $siapRujukan = $this->relationLoaded('kader')
+            && $this->kader?->relationLoaded('kaderProfile')
+            && (bool) $this->kader->kaderProfile?->siap_rujukan;
 
-        return [
+        $data = [
             'id' => $this->id,
             'kader' => $this->kader ? ['id' => $this->kader->id, 'nama' => $this->kader->name] : null,
             'fasilitator' => $this->fasilitator ? ['id' => $this->fasilitator->id, 'nama' => $this->fasilitator->name] : null,
-            'minat' => $this->minat ? (new MinatRingkasResource($this->minat))->resolve() : null,
             'status' => $this->status,
-            'motivasi' => $this->motivasi,
-            'tujuan_awal' => $this->tujuanAwalList(),
             'alasan_penolakan' => $this->alasan_penolakan,
             'alasan_pembatalan' => $this->alasan_pembatalan,
             'alasan_pengakhiran' => $this->alasan_pengakhiran,
             'active_at' => $this->active_at?->toIso8601String(),
             'closed_at' => $this->closed_at?->toIso8601String(),
-            'review_opened_at' => $this->review_opened_at?->toIso8601String(),
-            'review_closed_at' => $this->review_closed_at?->toIso8601String(),
-            'rencana_status' => $rencana?->status,
-            'jumlah_tujuan' => $rencana ? $rencana->tujuan->count() : 0,
-            'tujuan_tercapai' => $rencana ? $rencana->tujuan->where('status', 'tercapai')->count() : 0,
-            'asesmen_awal_ada' => $asesmen->contains('jenis', 'awal'),
-            'asesmen_akhir_ada' => $asesmen->contains('jenis', 'akhir'),
-            'rujukan_terbaru' => $rujukanTerbaru ? [
-                'id' => $rujukanTerbaru->id,
-                'status' => $rujukanTerbaru->status,
-                'mentor' => $rujukanTerbaru->mentor ? ['id' => $rujukanTerbaru->mentor->id, 'nama' => $rujukanTerbaru->mentor->name] : null,
-            ] : null,
+            'siap_rujukan' => $siapRujukan,
+            'kader_minat' => $this->relationLoaded('kaderMinat')
+                ? $this->kaderMinat->map(fn ($km) => (new KaderMinatResource($km))->resolve())->values()->all()
+                : [],
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];
+
+        if ($this->relationLoaded('siklusMinat')) {
+            $mentorMap = $this->extra['mentor_tersedia_map'] ?? [];
+            $perbandinganMap = $this->extra['perbandingan_map'] ?? [];
+            $langkahMap = $this->extra['langkah_map'] ?? [];
+            $data['siklus_minat'] = $this->siklusMinat->map(function ($s) use ($mentorMap, $perbandinganMap, $langkahMap) {
+                $extra = [];
+                if (array_key_exists($s->id, $perbandinganMap)) {
+                    $extra['perbandingan'] = $perbandinganMap[$s->id];
+                }
+                if (array_key_exists($s->id, $mentorMap)) {
+                    $extra['mentor_tersedia'] = $mentorMap[$s->id];
+                }
+                if (array_key_exists($s->id, $langkahMap)) {
+                    $extra['langkah_berikutnya'] = $langkahMap[$s->id];
+                }
+
+                return (new SiklusMinatResource($s, $this->viewerRole, $extra))->resolve();
+            })->values()->all();
+        }
+
+        if ($this->relationLoaded('penugasan')) {
+            $data['penugasan'] = $this->penugasan
+                ->map(fn ($t) => (new PenugasanResource($t))->resolve())
+                ->values()->all();
+            $data['progres_penugasan'] = [
+                'total' => $this->penugasan->count(),
+                'diterima' => $this->penugasan->where('status', 'diterima')->count(),
+                'dikumpulkan' => $this->penugasan->where('status', 'dikumpulkan')->count(),
+                'revisi' => $this->penugasan->where('status', 'revisi')->count(),
+                'diberikan' => $this->penugasan->where('status', 'diberikan')->count(),
+            ];
+        }
+
+        foreach (['langkah_berikutnya', 'tanda', 'penugasan_ringkas'] as $kunci) {
+            if (array_key_exists($kunci, $this->extra)) {
+                $data[$kunci] = $this->extra[$kunci];
+            }
+        }
+
+        return $data;
     }
 }

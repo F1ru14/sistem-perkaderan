@@ -18,49 +18,64 @@ export interface Minat extends MinatRingkas {
     kompetensi?: Kompetensi[];
     status?: string;
     mentor_aktif_count?: number;
-    pendampingan_count?: number;
+    siklus_minat_count?: number;
+    kader_minat_count?: number;
 }
 
 export interface User {
     id: string;
     name: string;
-    email: string;
+    username: string;
+    email: string | null;
     role: Role;
     status: 'aktif' | 'nonaktif';
     must_change_password: boolean;
+    onboarding_selesai?: boolean;
     last_login_at?: string | null;
     created_at?: string;
     updated_at?: string;
     profil?: any;
 }
 
-export interface Tujuan {
+export interface KaderMinat {
     id: string;
-    rencana_id: string;
-    judul: string;
-    indikator_keberhasilan: string;
-    tanggal_target: string;
-    status: 'terbuka' | 'tercapai' | 'tidak_tercapai';
-    riwayat?: Array<{
-        id: string;
-        jenis: string;
-        nilai_lama: string | null;
-        nilai_baru: string;
-        alasan: string | null;
-        aktor_id: string | null;
-        created_at: string;
-    }>;
-    created_at: string;
-    updated_at: string;
+    kader_id: string;
+    minat_id: string;
+    minat: MinatRingkas | null;
+    motivasi: string;
+    tujuan_awal: string[];
+    created_at?: string;
+    updated_at?: string;
 }
 
-export interface Rencana {
+export interface PenugasanRiwayat {
+    id: string;
+    jenis: string;
+    nilai_lama: string | null;
+    nilai_baru: string | null;
+    aktor_id: string | null;
+    aktor?: string | null;
+    created_at: string;
+}
+
+export interface Penugasan {
     id: string;
     pendampingan_id: string;
-    status: 'draf' | 'aktif' | 'selesai';
-    published_at: string | null;
-    completed_at: string | null;
-    tujuan: Tujuan[];
+    slot: number;
+    judul: string;
+    instruksi: string;
+    hasil_diharapkan: string;
+    tenggat: string;
+    status: 'diberikan' | 'dikumpulkan' | 'revisi' | 'diterima';
+    catatan_kader: string | null;
+    tautan_bukti: string | null;
+    dikumpulkan_pada: string | null;
+    umpan_balik: string | null;
+    ditinjau_pada: string | null;
+    ditinjau_oleh: { id: string; nama: string | null } | null;
+    dibuat_oleh: string;
+    lewat_tenggat: boolean;
+    riwayat?: PenugasanRiwayat[];
     created_at: string;
     updated_at: string;
 }
@@ -92,7 +107,7 @@ export interface Sesi {
 
 export interface Asesmen {
     id: string;
-    pendampingan_id: string;
+    siklus_minat_id: string;
     jenis: 'awal' | 'akhir';
     komentar: string | null;
     submitted_at: string;
@@ -104,18 +119,36 @@ export interface Asesmen {
     updated_at: string;
 }
 
+export interface LangkahRencanaAksi {
+    tindakan: string;
+    tenggat: string;
+}
+
 export interface RefleksiRujukan {
     id: string;
     rujukan_id: string;
     kader_id: string;
     isi: string;
+    rencana_aksi: LangkahRencanaAksi[];
+    created_at: string;
+    updated_at: string;
+}
+
+export interface CatatanPertemuan {
+    id: string;
+    rujukan_id: string;
+    tanggal_pertemuan: string;
+    catatan: string;
+    tanggal_pertemuan_berikutnya: string | null;
+    disunting_pada: string | null;
     created_at: string;
     updated_at: string;
 }
 
 export interface Rujukan {
     id: string;
-    pendampingan_id: string;
+    siklus_minat_id: string;
+    pendampingan_id?: string | null;
     status: 'menunggu' | 'diterima' | 'ditolak' | 'dibatalkan' | 'selesai';
     mentor: {
         id: string;
@@ -126,13 +159,10 @@ export interface Rujukan {
     };
     kader?: { id: string; nama: string } | null;
     minat?: MinatRingkas | null;
-    tujuan_id?: string | null;
-    tujuan_terkait?: { id: string; judul: string; indikator_keberhasilan: string } | null;
     motivasi?: string | null;
     tujuan_awal?: string[];
     alasan_kebutuhan?: string;
     catatan_untuk_mentor?: string | null;
-    catatan_pendampingan?: string | null;
     catatan_hasil?: string | null;
     alasan_penolakan?: string | null;
     alasan_pembatalan?: string | null;
@@ -142,10 +172,15 @@ export interface Rujukan {
     responded_at?: string | null;
     completed_at?: string | null;
     cancelled_at?: string | null;
+    jumlah_catatan_pertemuan: number;
+    catatan_pertemuan: CatatanPertemuan[];
+    siklus_status?: string | null;
+    bisa_refleksi?: boolean;
     riwayat?: Array<{
         id: string;
+        jenis?: string;
         status_asal: string | null;
-        status_tujuan: string;
+        status_tujuan: string | null;
         aktor_id: string | null;
         catatan: string | null;
         created_at: string;
@@ -163,39 +198,13 @@ export interface PerbandinganRow {
     meningkat: boolean;
 }
 
-export interface PendampinganSummary {
-    id: string;
-    kader: { id: string; nama: string; email?: string } | null;
-    fasilitator: { id: string; nama: string; email?: string } | null;
-    minat: MinatRingkas & { kompetensi?: Kompetensi[] };
-    status: string;
-    motivasi: string;
-    tujuan_awal: string[];
-    alasan_penolakan: string | null;
-    alasan_pembatalan: string | null;
-    alasan_pengakhiran: string | null;
-    active_at: string | null;
-    closed_at: string | null;
-    review_opened_at: string | null;
-    review_closed_at: string | null;
-    rencana_status: string | null;
-    jumlah_tujuan: number;
-    tujuan_tercapai: number;
-    asesmen_awal_ada: boolean;
-    asesmen_akhir_ada: boolean;
-    rujukan_terbaru: { id: string; status: string; mentor: { id: string; nama: string } | null } | null;
-    langkah_berikutnya?: string;
-    tanda?: string[];
-    created_at: string;
-    updated_at: string;
-}
-
 export interface MentorTersedia {
     id: string;
     nama: string;
     jabatan_organisasi: string | null;
     contact_email: string | null;
     contact_whatsapp: string | null;
+    minat_keahlian?: string[];
 }
 
 export interface FasilitatorTersedia {
@@ -205,8 +214,65 @@ export interface FasilitatorTersedia {
     kapasitas: number;
 }
 
-export interface PendampinganDetail extends PendampinganSummary {
+export interface SiklusMinat {
+    id: string;
+    pendampingan_id: string;
+    kader_id: string;
+    kader_minat_id: string;
+    minat_id: string;
+    minat: Minat;
+    status: 'aktif' | 'selesai' | 'diakhiri';
+    active_at: string | null;
+    review_opened_at: string | null;
     review_comment: string | null;
+    review_closed_at: string | null;
+    closed_at: string | null;
+    closed_by: string | null;
+    asesmen: {
+        awal: Asesmen | null;
+        akhir: Asesmen | null;
+        perbandingan: PerbandinganRow[] | null;
+    };
+    rujukan: Rujukan[];
+    mentor_tersedia?: MentorTersedia[];
+    langkah_berikutnya?: string;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface ProgresPenugasan {
+    total: number;
+    diterima: number;
+    dikumpulkan: number;
+    revisi: number;
+    diberikan: number;
+}
+
+export interface PendampinganSummary {
+    id: string;
+    kader: { id: string; nama: string; email?: string } | null;
+    fasilitator: { id: string; nama: string; email?: string } | null;
+    status: string;
+    alasan_penolakan: string | null;
+    alasan_pembatalan: string | null;
+    alasan_pengakhiran: string | null;
+    active_at: string | null;
+    closed_at: string | null;
+    siap_rujukan: boolean;
+    kader_minat: KaderMinat[];
+    siklus_minat?: SiklusMinat[];
+    penugasan?: Penugasan[];
+    progres_penugasan?: ProgresPenugasan;
+    langkah_berikutnya?: string;
+    tanda?: string[];
+    created_at: string;
+    updated_at: string;
+}
+
+export interface PendampinganDetail extends PendampinganSummary {
+    siklus_minat: SiklusMinat[];
+    penugasan: Penugasan[];
+    progres_penugasan: ProgresPenugasan;
     riwayat: Array<{
         id: string;
         jenis: string;
@@ -218,14 +284,7 @@ export interface PendampinganDetail extends PendampinganSummary {
         alasan: string | null;
         created_at: string;
     }>;
-    rencana: Rencana | null;
     catatan_sesi: Sesi[];
-    rujukan: Rujukan[];
-    asesmen: {
-        awal: Asesmen | null;
-        akhir: Asesmen | null;
-        perbandingan: PerbandinganRow[] | null;
-    };
     mentor_tersedia?: MentorTersedia[];
     fasilitator_tersedia?: FasilitatorTersedia[];
 }
@@ -283,19 +342,15 @@ export interface AdminDasborData {
     ambang: {
         permintaan_menunggu: PendampinganSummary[];
         permintaan_belum_terhubung: PendampinganSummary[];
-        rencana_draf: PendampinganSummary[];
+        penugasan_belum_lengkap: PendampinganSummary[];
+        penugasan_lewat_tenggat: Array<{ id: string; pendampingan_id: string; judul: string; status: string; tenggat: string; kader: { id: string; nama: string } | null; minat: string }>;
+        penugasan_dikumpulkan: Array<{ id: string; pendampingan_id: string; judul: string; status: string; tenggat: string; kader: { id: string; nama: string } | null; minat: string }>;
         tanpa_sesi: PendampinganSummary[];
-        asesmen_awal_terlambat: PendampinganSummary[];
-        asesmen_akhir_terlambat: PendampinganSummary[];
-        rujukan_menunggu: Array<{
-            id: string;
-            status: string;
-            kader: { id: string; nama: string } | null;
-            minat: { id: string; nama: string } | null;
-            mentor: { id: string; nama: string } | null;
-            created_at: string;
-        }>;
-        akun_dorman: Array<{ id: string; name: string; email: string; role: string; status: string; last_login_at: string | null; created_at: string }>;
+        asesmen_awal_terlambat: Array<{ id: string; pendampingan_id: string; status: string; kader: { id: string; nama: string } | null; minat: { id: string; nama: string } | null }>;
+        asesmen_akhir_terlambat: Array<{ id: string; pendampingan_id: string; status: string; kader: { id: string; nama: string } | null; minat: { id: string; nama: string } | null }>;
+        rujukan_menunggu: Array<{ id: string; status: string; pendampingan_id: string | null; kader: { id: string; nama: string } | null; minat: { id: string; nama: string } | null; mentor: { id: string; nama: string } | null; created_at: string }>;
+        rujukan_selesai_belum_refleksi: Array<{ id: string; status: string; pendampingan_id: string | null; kader: { id: string; nama: string } | null; minat: { id: string; nama: string } | null; mentor: { id: string; nama: string } | null; created_at: string }>;
+        akun_dorman: Array<{ id: string; name: string; username?: string; email: string | null; role: string; status: string; last_login_at: string | null; created_at: string }>;
     };
 }
 

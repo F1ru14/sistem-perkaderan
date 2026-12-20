@@ -12,6 +12,18 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     if (user.must_change_password && location.pathname !== '/ganti-kata-sandi') {
         return <Navigate to="/ganti-kata-sandi" replace />;
     }
+    if (location.pathname === '/ganti-kata-sandi') {
+        return <>{children}</>;
+    }
+    if (user.role === 'kader') {
+        const path = location.pathname;
+        if (!user.profil && path !== '/lengkapi-biodata') {
+            return <Navigate to="/lengkapi-biodata" replace />;
+        }
+        if (user.profil && !user.onboarding_selesai && path !== '/onboarding' && path !== '/lengkapi-biodata') {
+            return <Navigate to="/onboarding" replace />;
+        }
+    }
     return <>{children}</>;
 }
 

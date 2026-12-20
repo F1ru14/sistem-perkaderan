@@ -15,10 +15,9 @@ class RujukanMentor extends Model
     protected $table = 'rujukan_mentor';
 
     protected $fillable = [
-        'pendampingan_id', 'mentor_id', 'dibuat_oleh', 'tujuan_id', 'alasan_kebutuhan',
+        'siklus_minat_id', 'mentor_id', 'dibuat_oleh', 'alasan_kebutuhan',
         'catatan_untuk_mentor', 'persetujuan_kader_at', 'status', 'alasan_penolakan',
-        'catatan_pendampingan', 'catatan_hasil', 'alasan_pembatalan',
-        'responded_at', 'completed_at', 'cancelled_at',
+        'catatan_hasil', 'alasan_pembatalan', 'responded_at', 'completed_at', 'cancelled_at',
     ];
 
     protected function casts(): array
@@ -31,9 +30,9 @@ class RujukanMentor extends Model
         ];
     }
 
-    public function pendampingan(): BelongsTo
+    public function siklusMinat(): BelongsTo
     {
-        return $this->belongsTo(Pendampingan::class);
+        return $this->belongsTo(SiklusMinat::class, 'siklus_minat_id');
     }
 
     public function mentor(): BelongsTo
@@ -46,14 +45,16 @@ class RujukanMentor extends Model
         return $this->belongsTo(User::class, 'dibuat_oleh');
     }
 
-    public function tujuan(): BelongsTo
-    {
-        return $this->belongsTo(TujuanPengembangan::class, 'tujuan_id');
-    }
-
     public function riwayat(): HasMany
     {
         return $this->hasMany(RujukanRiwayat::class, 'rujukan_id')->orderBy('created_at');
+    }
+
+    public function catatanPertemuan(): HasMany
+    {
+        return $this->hasMany(CatatanPertemuanMentor::class, 'rujukan_id')
+            ->orderByDesc('tanggal_pertemuan')
+            ->orderByDesc('created_at');
     }
 
     public function refleksi(): HasOne

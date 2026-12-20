@@ -118,7 +118,7 @@ class MentorController extends Controller
             ]);
         });
 
-        $user = $user->fresh()->load(['kaderProfile', 'facilitatorProfile', 'mentorProfile', 'minatFasilitator', 'minatMentor']);
+        $user = $user->fresh()->load(['kaderProfile', 'facilitatorProfile', 'mentorProfile', 'minatMentor']);
 
         return response()->json(['data' => (new AdminUserResource($user))->resolve()]);
     }

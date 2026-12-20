@@ -13,5 +13,5 @@ class RujukanRiwayat extends Model
 
     public const UPDATED_AT = null;
 
-    protected $fillable = ['rujukan_id', 'status_asal', 'status_tujuan', 'aktor_id', 'catatan'];
+    protected $fillable = ['rujukan_id', 'jenis', 'status_asal', 'status_tujuan', 'aktor_id', 'catatan'];
 }

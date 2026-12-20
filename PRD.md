@@ -2,11 +2,11 @@
 
 > **Proyek:** Platform Digital Perkaderan IMM Uinsa Surabaya  
 > **Dokumen:** Dokumen Kebutuhan Produk (PRD)  
-> **Versi:** 0.7 (Draf)  
+> **Versi:** 0.10 (Draf)  
 > **Status:** Draf  
 > **Pemilik:** Bidang Perkaderan, IMM Uinsa Surabaya (Pemilik Produk)  
-> **Terakhir Diperbarui:** 18 Desember 2026  
-> **Terkait:** [BRD](./BRD.md) v0.6, [FSD](./FSD.md) v0.11, [TSD](./TSD.md) v0.5, [DESIGN](./DESIGN.md) v0.23
+> **Terakhir Diperbarui:** 20 Desember 2026  
+> **Terkait:** [BRD](./BRD.md) v0.8, [FSD](./FSD.md) v0.14, [TSD](./TSD.md) v0.7, [DESIGN](./DESIGN.md) v0.28
 
 ---
 
@@ -18,13 +18,13 @@
 Kader di IMM Uinsa Surabaya saat ini mengembangkan diri secara informal. Mereka belum dikelompokkan berdasarkan minat, belum memiliki hubungan pendampingan yang dapat diandalkan, dan belum memiliki jalur yang jelas menuju Mentor (pakar/ahli) yang relevan. Pengurus tidak dapat melihat siapa yang sedang didampingi, di minat apa, seberapa sering, dan dengan hasil apa.
 
 **Usulan Solusi:**  
-Aplikasi web yang mengutamakan ponsel dengan empat aktor: Kader, Fasilitator, Mentor, dan Admin Perkaderan. Kader mengisi biodata pada formulir pendaftaran mandiri, lalu akunnya langsung aktif dan ia memilih 1–3 minat dari 20 pilihan yang tersebar dalam empat rumpun: Entrepreneur, Politisi, Akademisi, dan Pengabdi Persyarikatan. Sistem memetakan setiap minat ke rumpunnya dan menghubungkan kader dengan Fasilitator yang membina minat tersebut; satu Fasilitator membina maksimal 2 minat dan mendampingi maksimal 2 minat untuk kader yang sama, sehingga minat ketiga ditangani Fasilitator lain. Setiap pendampingan memiliki siklus tanpa batas tanggal tetap, rencana pengembangan singkat, catatan sesi, dan rujukan kepada Mentor. Mentor menerima atau menolak rujukan, melihat konteks kader, menulis catatan, dan mencatat hasil. Kontak Mentor tidak ditampilkan kepada Kader di aplikasi; Fasilitator memberikannya. Admin membuat akun non-Kader, mengelola katalog 20 minat beserta kompetensinya, dan memantau dasbor dengan notifikasi dalam aplikasi.
+Aplikasi web yang mengutamakan ponsel dengan empat aktor: Kader, Fasilitator, Mentor, dan Admin Perkaderan. Kader mendaftar mandiri dengan username dan password, lalu sebelum mengakses dasbor wajib melengkapi biodata, memilih 1–3 minat dari 20 pilihan dalam empat rumpun (Entrepreneur, Politisi, Akademisi, Pengabdi Persyarikatan), dan memilih **satu Fasilitator** untuk dirinya. Fasilitator tidak terikat minat atau rumpun; ia mendampingi Kader lintas minat dan memberi **3 penugasan** pada Rencana Pengembangan. Kader mengirim catatan dan tautan bukti untuk setiap penugasan; Fasilitator menerima atau meminta revisi. Setelah ketiga penugasan diterima, Fasilitator dapat membuat rujukan kepada Mentor yang sesuai dengan minat Kader. Mentor dapat menambah beberapa catatan pertemuan, semuanya dapat dibaca Kader, lalu menutup rujukan dengan catatan hasil. Kader menulis refleksi dan rencana aksi; siklus minat hanya dapat ditutup setelah minimal satu rujukan Mentor selesai dan refleksi Kader terisi. Kontak Mentor tidak ditampilkan kepada Kader di aplikasi; Fasilitator memberikannya. Admin membuat akun non-Kader, mengelola katalog 20 minat, kapasitas Fasilitator, profil Mentor, semester, antrean pencocokan, dan dasbor dengan notifikasi dalam aplikasi.
 
 **Indikator Keberhasilan:**
-- Minimal 80% kader aktif memiliki rencana pengembangan yang disetujui dalam 14 hari setelah pendampingan aktif (BO-001).
-- Minimal 90% permintaan koneksi per minat mendapatkan Fasilitator yang menerima dalam 7 hari kalender (BO-002).
+- Minimal 80% kader aktif memiliki 3 penugasan yang ditetapkan Fasilitator dalam 14 hari setelah pendampingan aktif (BO-001).
+- Minimal 90% permintaan pendampingan per Kader mendapatkan Fasilitator yang menerima dalam 7 hari kalender (BO-002).
 - Minimal 70% pendampingan aktif memiliki sedikitnya dua catatan sesi per bulan (BO-003).
-- Minimal 75% kader dengan asesmen awal dan akhir mengalami peningkatan minimal 1 poin pada skala 5 poin di sedikitnya satu kompetensi target minat (BO-004).
+- Minimal 75% kader dengan sedikitnya satu siklus minat selesai yang asesmen awal dan akhirnya meningkat minimal 1 poin pada skala 5 poin di sedikitnya satu kompetensi target minat (BO-004).
 - 100% pendampingan aktif dan rujukan Mentor tercatat di platform, dengan 6 tinjauan dasbor bulanan diselesaikan per semester (BO-005).
 - Minimal 80% rujukan Mentor mendapat respons dalam 3 hari kerja dan minimal 70% rujukan selesai dengan catatan hasil (BO-006).
 
@@ -37,16 +37,20 @@ Aplikasi web yang mengutamakan ponsel dengan empat aktor: Kader, Fasilitator, Me
 
 ### Tujuan
 - Pengunjung dapat memahami program melalui halaman informasi publik sebelum masuk atau mendaftar sebagai Kader.
-- Kader dapat mendaftar sendiri, memilih 1–3 minat dari 20 pilihan, dan melihat rumpun setiap minat secara otomatis.
-- Setiap minat yang dipilih terhubung ke Fasilitator yang sesuai tanpa harus mengejar orang secara manual; satu Fasilitator menangani maksimal 2 minat per kader.
-- Setiap pendampingan menjadi proses yang terlihat dan berkelanjutan: rencana → sesi → refleksi → tinjauan, tanpa tenggat siklus yang kaku.
-- Fasilitator dapat menjembatani kader ke Mentor melalui rujukan yang tercatat; Mentor dapat merespons dan mencatat hasilnya tanpa kontak Mentor terpampang kepada kader di aplikasi.
-- Pengurus dan Admin memperoleh visibilitas terkini atas cakupan 4 rumpun dan 20 minat, beban Fasilitator, ketersediaan Mentor, akun dorman, serta hasil.
+- Kader menyelesaikan onboarding (biodata, 1–3 minat, satu Fasilitator) sebelum mengakses dasbor.
+- Setiap Kader didampingi tepat satu Fasilitator yang membina lintas minat; tidak ada pembatasan cakupan minat Fasilitator.
+- Fasilitator memberi tepat 3 penugasan per Kader; Kader mengirim catatan dan tautan bukti; Fasilitator menerima atau meminta revisi.
+- Setiap siklus minat memiliki proses yang terlihat: rujukan Mentor setelah 3 penugasan diterima, catatan pertemuan Mentor yang dapat dibaca Kader, refleksi dan rencana aksi, asesmen awal–akhir, dan tinjauan penutup.
+- Fasilitator menjembatani Kader ke Mentor melalui rujukan yang tercatat; Mentor mencatat pertemuan dan hasil tanpa kontak Mentor terpampang kepada Kader di aplikasi.
+- Siklus minat baru tidak mengulang 3 penugasan; penutupan siklus mensyaratkan rujukan Mentor selesai dan refleksi Kader terisi.
+- Pengurus dan Admin memperoleh visibilitas atas cakupan 4 rumpun dan 20 minat, beban Fasilitator per Kader, ketersediaan Mentor, penugasan, rujukan, akun dorman, serta hasil.
 - Interaksi cukup sederhana untuk relawan dan dapat digunakan dari ponsel di sela perkuliahan.
 
 ### Bukan Tujuan (Di Luar Ruang Lingkup)
 - Mengganti kurikulum formal kaderisasi IMM atau menjadi sistem penilaian akademik kampus.
 - Percakapan internal, panggilan video, atau berbagi berkas; catatan boleh memuat tautan ke alat eksternal.
+- Unggah berkas bukti penugasan; bukti berupa catatan Kader dan tautan.
+- Pengulangan 3 penugasan pada setiap siklus minat atau setiap semester.
 - Pembayaran atau pengelolaan keuangan.
 - Aplikasi seluler khusus iOS/Android.
 - SSO kampus atau integrasi SIAKAD.
@@ -62,10 +66,10 @@ Aplikasi web yang mengutamakan ponsel dengan empat aktor: Kader, Fasilitator, Me
 
 | Peran | Deskripsi | Tujuan | Kendala | Konteks |
 |---------|-----------|---------|---------|---------|
-| Kader | Anggota aktif IMM Uinsa Surabaya yang mendaftar sendiri di platform | Mendaftar mandiri, memilih 1–3 minat, mendapat Fasilitator dan Mentor yang relevan, melihat kemajuan diri | Tidak punya titik awal yang jelas; bergantung pada kenalan pribadi; tidak tahu pakar mana yang perlu dihubungi | Mahasiswa yang mengutamakan ponsel; membuka aplikasi di sela perkuliahan dan kegiatan organisasi |
-| Fasilitator | Anggota IMM berpengalaman atau alumni yang membina 1–2 minat | Membimbing kader binaan secara terarah, mencatat sesi dengan mudah, menjembatani kader ke Mentor yang tepat | Tidak punya daftar kader binaan yang terstruktur; tindak lanjut tersebar; rujukan terlupakan; beban tidak terlihat | Relawan dengan waktu terbatas; bertemu kader secara luring atau daring |
-| Mentor | Pakar/ahli pada satu atau beberapa minat yang terdaftar sebagai pengguna platform | Menerima rujukan yang relevan dengan konteks jelas, memberi arahan, dan mencatat hasil tanpa beban administratif | Rujukan datang tanpa konteks; tidak ada catatan tindak lanjut; diminta hal di luar keahliannya | Relawan/pakar dengan waktu terbatas; mengakses platform dari ponsel atau komputer saat menerima rujukan |
-| Admin Perkaderan | Operator Bidang Perkaderan yang mengelola program | Mengelola akun non-Kader, katalog 20 minat, cakupan Fasilitator dan Mentor, pengecualian pencocokan, akun dorman, dan laporan | Koordinasi manual lewat obrolan; tidak ada data cakupan atau kemajuan; pengecualian tidak terlihat | Komputer atau ponsel; meninjau platform setiap minggu dan sebelum pertemuan bulanan Pengurus |
+| Kader | Anggota aktif IMM Uinsa Surabaya yang mendaftar sendiri di platform | Melengkapi onboarding, memilih 1–3 minat, menyelesaikan 3 penugasan, membaca catatan Mentor, menulis refleksi dan rencana aksi, melihat kemajuan diri | Tidak punya titik awal yang jelas; bergantung pada kenalan pribadi; tidak tahu pakar mana yang perlu dihubungi | Mahasiswa yang mengutamakan ponsel; membuka aplikasi di sela perkuliahan dan kegiatan organisasi |
+| Fasilitator | Anggota IMM berpengalaman atau alumni yang mendampingi Kader lintas minat | Membimbing Kader binaan secara terarah, memberi 3 penugasan, mencatat sesi, menjembatani Kader ke Mentor yang tepat, menutup siklus minat | Tidak punya daftar Kader binaan yang terstruktur; tindak lanjut tersebar; rujukan terlupakan; beban tidak terlihat | Relawan dengan waktu terbatas; bertemu Kader secara luring atau daring |
+| Mentor | Pakar/ahli pada satu atau beberapa minat yang terdaftar sebagai pengguna platform | Menerima rujukan yang relevan dengan konteks jelas, memberi arahan melalui beberapa catatan pertemuan, dan mencatat hasil | Rujukan datang tanpa konteks; tidak ada catatan tindak lanjut; diminta hal di luar keahliannya | Relawan/pakar dengan waktu terbatas; mengakses platform dari ponsel atau komputer saat menerima rujukan |
+| Admin Perkaderan | Operator Bidang Perkaderan yang mengelola program | Mengelola akun non-Kader, katalog 20 minat, kapasitas Fasilitator, profil Mentor, pengecualian pencocokan, akun dorman, dan laporan | Koordinasi manual lewat obrolan; tidak ada data cakupan atau kemajuan; pengecualian tidak terlihat | Komputer atau ponsel; meninjau platform setiap minggu dan sebelum pertemuan bulanan Pengurus |
 
 ---
 
@@ -76,61 +80,81 @@ Aplikasi web yang mengutamakan ponsel dengan empat aktor: Kader, Fasilitator, Me
 - **Prakondisi:** Aplikasi tersedia.
 - **Alur:**
   1. Pengunjung membuka `/`; sistem menampilkan halaman informasi publik tanpa meminta login.
-  2. Halaman menampilkan identitas program (Platform Digital Perkaderan IMM Uinsa Surabaya), ringkasan tujuan dan manfaat, 4 rumpun dan 20 minat, alur pendampingan, berita terbaru dari situs resmi IMM Uinsa Surabaya, dan footer.
+  2. Halaman menampilkan identitas program (Platform Digital Perkaderan IMM Uinsa Surabaya), ringkasan tujuan dan manfaat, 4 rumpun dan 20 minat, alur pendampingan (termasuk 3 penugasan dan rujukan Mentor), berita terbaru dari situs resmi IMM Uinsa Surabaya, FAQ singkat, dan footer.
   3. Pengunjung menekan tombol "Masuk" untuk menuju `/masuk`, atau "Daftar sebagai Kader" untuk menuju `/daftar`.
   4. Jika pengunjung sudah memiliki sesi masuk lalu membuka `/`, sistem mengarahkannya ke dasbor sesuai peran (atau ganti kata sandi bila wajib).
 - **Hasil yang Diharapkan:** Pengunjung memahami program dan dapat menuju halaman masuk atau pendaftaran melalui tombol yang jelas.
 - **Kasus Khusus:** Pengguna sudah masuk diarahkan ke dasbor; akses langsung ke `/masuk` atau `/daftar` tetap berfungsi; halaman tidak memuat data pribadi, daftar akun, atau kontak Mentor; bila sumber berita gagal dimuat, halaman tetap tampil dan menampilkan tautan ke situs resmi IMM Uinsa Surabaya.
 
-### Skenario 1: Kader mendaftar, memilih minat, dan terhubung dengan Fasilitator
+### Skenario 1: Kader mendaftar, melengkapi onboarding, dan terhubung dengan satu Fasilitator
 - **Aktor:** Kader; Fasilitator dan Admin Perkaderan sebagai penangan pengecualian
-- **Prakondisi:** Admin telah mengatur 4 rumpun dan 20 minat aktif sesuai katalog rekomendasi (Lampiran A), masing-masing dengan 3–5 kompetensi serta sedikitnya satu Mentor aktif, dan sedikitnya satu Fasilitator aktif yang membina minat tersebut.
+- **Prakondisi:** Admin telah mengatur 4 rumpun dan 20 minat aktif sesuai katalog rekomendasi (Lampiran A), masing-masing dengan 3–5 kompetensi serta sedikitnya satu Mentor aktif, dan sedikitnya satu Fasilitator aktif dengan kapasitas tersedia.
 - **Alur:**
-  1. Kader membuka formulir pendaftaran mandiri dan mengisi biodata terlebih dahulu: nama lengkap, surel unik, kata sandi, NIM unik, nomor WhatsApp, dan angkatan. Setelah biodata valid, akun Kader langsung aktif tanpa persetujuan Admin.
-  2. Kader memilih 1–3 minat aktif dari 20 pilihan; sistem menampilkan rumpun setiap minat (Entrepreneur, Politisi, Akademisi, atau Pengabdi Persyarikatan).
-  3. Untuk setiap minat, kader menulis motivasi singkat dan sedikitnya satu tujuan pengembangan awal.
-  4. Kader memilih Fasilitator yang memenuhi syarat atau membiarkan sistem merekomendasikan Fasilitator memenuhi syarat dengan beban aktif terendah. Satu Fasilitator tidak dapat dipilih untuk lebih dari 2 minat kader yang sama; jika kader memilih 3 minat, minat ketiga harus ditangani Fasilitator lain. Jika tidak ada Fasilitator yang memenuhi syarat, permintaan masuk ke antrean `belum_terhubung` milik Admin.
-  5. Sistem membuat satu permintaan koneksi per minat dan menampilkan status, rumpun, serta langkah berikutnya.
-  6. Fasilitator menerima atau menolak dengan alasan. Admin menugaskan Fasilitator untuk permintaan yang `belum_terhubung`, `ditolak`, atau `menunggu` terlalu lama.
-  7. Saat diterima, sistem membuat pendampingan aktif untuk pasangan Kader–Fasilitator–Minat dan mengarahkan kader mengisi asesmen awal serta menyusun rencana pengembangan. Siklus pendampingan dimulai tanpa tanggal kedaluwarsa tetap.
-- **Hasil yang Diharapkan:** Kader memiliki Fasilitator aktif untuk setiap minat yang dipilih (dengan maksimal 2 minat per Fasilitator) dan mengetahui langkah berikutnya.
-- **Kasus Khusus:** Tidak ada Fasilitator memenuhi syarat; kapasitas penuh sebelum Fasilitator merespons; Fasilitator menolak; dua minat ditangani Fasilitator yang sama (tetap dua pendampingan terpisah); kader memilih 3 minat sehingga minat ketiga ditangani Fasilitator lain; permintaan ganda untuk minat yang sama saat siklus masih terbuka/aktif (ditolak); kader membatalkan permintaan sebelum diterima; setelah siklus selesai, kader dapat memulai siklus baru untuk minat yang sama.
+  1. Kader membuka formulir pendaftaran mandiri dan membuat username unik serta password. Akun Kader langsung aktif tanpa persetujuan Admin. Kader diarahkan ke layar **Lengkapi Biodata** dan belum dapat membuka dasbor atau memilih minat sebelum biodata lengkap.
+  2. Kader mengisi nama lengkap, email unik, NIM unik, nomor WhatsApp, dan angkatan. Setelah biodata tersimpan, Kader diarahkan ke orientasi onboarding.
+  3. Kader memilih 1–3 minat aktif dari 20 pilihan; sistem menampilkan rumpun setiap minat (Entrepreneur, Politisi, Akademisi, atau Pengabdi Persyarikatan).
+  4. Untuk setiap minat, Kader menulis motivasi singkat dan sedikitnya satu tujuan awal.
+  5. Kader memilih **satu Fasilitator** dari daftar Fasilitator aktif yang kapasitasnya tersedia, atau memilih "tanpa preferensi". Pilihan Fasilitator tidak dibatasi minat atau rumpun.
+  6. Saat onboarding dikirim, sistem memeriksa ulang seluruh syarat dalam satu transaksi:
+     - Bila Fasilitator dipilih dan masih memenuhi syarat: dibuat satu permintaan pendampingan berstatus `menunggu` untuk Kader tersebut.
+     - Bila tanpa preferensi: sistem memilih Fasilitator aktif dengan jumlah Kader aktif paling sedikit; bila sama, dipilih ID Fasilitator terkecil. Bila tidak ada yang memenuhi syarat, status `belum_terhubung`.
+     - Bila tidak ada Fasilitator memenuhi syarat: permintaan dibuat dengan status `belum_terhubung` dan masuk antrean Admin.
+  7. Setelah onboarding dikirim, Kader dapat mengakses dasbor dan melihat status permintaan; layar konfirmasi menampilkan daftar minat, rumpun, Fasilitator pilihan/otomatis, status, dan langkah berikutnya.
+  8. Fasilitator menerima atau menolak permintaan dengan alasan; Admin menugaskan Fasilitator untuk permintaan `belum_terhubung`, `ditolak`, atau `menunggu` yang terlalu lama.
+  9. Saat diterima, sistem membuat pendampingan `aktif` dan satu **siklus minat `aktif`** untuk setiap minat yang dipilih Kader. Kader diminta mengisi asesmen awal setiap siklus dan menerima 3 penugasan dari Fasilitator.
+- **Hasil yang Diharapkan:** Kader memiliki satu Fasilitator aktif, setiap minat memiliki siklus aktif, dan Kader mengetahui langkah berikutnya.
+- **Kasus Khusus:** Tidak ada Fasilitator memenuhi syarat; kapasitas penuh sebelum Fasilitator merespons; Fasilitator menolak; Kader memilih Fasilitator lain setelah ditolak; Kader membatalkan permintaan sebelum diterima; permintaan ganda saat pendampingan masih terbuka/aktif ditolak; permintaan satu Kader hanya satu (bukan satu per minat).
 
-### Skenario 2: Rencana pengembangan dan pendampingan berkelanjutan
+### Skenario 2: 3 penugasan dan pendampingan berkelanjutan
 - **Aktor:** Kader dan Fasilitator
-- **Prakondisi:** Pendampingan berstatus `aktif`.
+- **Prakondisi:** Pendampingan berstatus `aktif`; setiap minat yang dipilih memiliki siklus minat `aktif`.
 - **Alur:**
-  1. Kader mengisi asesmen awal untuk kompetensi target minat (tenggat 7 hari).
-  2. Kader dan Fasilitator menyusun rencana 1–3 tujuan, masing-masing dengan indikator keberhasilan dan tanggal target; Fasilitator menerbitkan rencana.
-  3. Setelah setiap sesi, Fasilitator mencatat tanggal, moda (`luring` atau `daring`), topik, catatan pembahasan, tindak lanjut, dan tanggal sesi berikutnya (opsional).
-  4. Kader membaca catatan dan menambahkan refleksi; Fasilitator memperbarui status tujuan menjadi tercapai atau tidak tercapai.
-  5. Setelah rencana `aktif` dan asesmen awal terkirim, kapan pun kesiapan dinilai cukup, Fasilitator membuka tinjauan akhir siklus (tidak ada batas tanggal tetap); kader mengisi asesmen akhir (tenggat 14 hari), Fasilitator menambahkan komentar tinjauan lalu menutup tinjauan. Penutupan tinjauan menandai rencana dan pendampingan `selesai`. Siklus dapat berlangsung lintas semester. Setelah selesai, kader dapat memulai siklus baru untuk minat yang sama dengan asesmen awal baru.
-- **Hasil yang Diharapkan:** Rencana terdokumentasi, riwayat sesi yang terlihat, dan skor kompetensi sebelum/sesudah yang dapat dibandingkan.
-- **Kasus Khusus:** Rencana belum diterbitkan setelah 14 hari; tidak ada sesi lebih dari 30 hari; tanggal target tujuan lewat sementara tujuan masih terbuka; Fasilitator menyunting catatan sesi (suntingan ditandai); pendampingan diakhiri sebelum semua tujuan tercapai.
+  1. Kader mengisi asesmen awal untuk kompetensi target setiap minat pada siklusnya (tenggat 7 hari sejak siklus aktif).
+  2. Fasilitator memberi **3 penugasan** pada Rencana Pengembangan Kader: judul, instruksi, hasil yang diharapkan, dan tenggat. Penugasan berlaku untuk Kader (bukan per minat) dan hanya dibuat sekali per Kader.
+  3. Kader mengerjakan penugasan lalu mengirim `catatan_kader` dan opsional tautan bukti. Fasilitator meninjau: menerima (`diterima`) atau meminta revisi (`revisi`) dengan umpan balik. Kader dapat mengirim ulang setelah revisi.
+  4. Setelah ketiga penugasan `diterima`, Kader berstatus `siap_rujukan`. Status ini tidak diulang saat siklus baru.
+  5. Setelah setiap pertemuan, Fasilitator mencatat tanggal, moda (`luring`/`daring`), topik, catatan pembahasan, tindak lanjut, dan tanggal sesi berikutnya (opsional). Kader membaca catatan dan menambahkan refleksi.
+  6. Penutupan siklus diatur di Skenario 3 dan 4: siklus minat hanya dapat ditutup setelah ada rujukan Mentor selesai dan refleksi Kader.
+- **Hasil yang Diharapkan:** Tiga penugasan selesai, sesi terdokumentasi, dan Kader siap dirujuk ke Mentor.
+- **Kasus Khusus:** Penugasan lewat tenggat; Fasilitator belum memberi 3 penugasan setelah 14 hari; kiriman Kader menunggu tinjauan; revisi berulang; pendampingan dialihkan saat sebagian penugasan sudah diterima; tidak ada sesi lebih dari 30 hari.
 
-### Skenario 3: Fasilitator menjembatani kader kepada Mentor
+### Skenario 3: Fasilitator menjembatani Kader kepada Mentor
 - **Aktor:** Fasilitator; Mentor; Kader; Admin Perkaderan (pemantau)
-- **Prakondisi:** Kader memiliki pendampingan aktif; terdapat Mentor aktif yang memiliki minat keahlian sesuai minat pendampingan; kader menyetujui datanya dibagikan kepada Mentor.
+- **Prakondisi:** Pendampingan `aktif`; Kader `siap_rujukan` (ketiga penugasan diterima); terdapat siklus minat `aktif`; terdapat Mentor aktif yang minat keahliannya mencakup minat siklus; Kader menyetujui datanya dibagikan kepada Mentor.
 - **Alur:**
-  1. Fasilitator membuat rujukan untuk pendampingan aktif: memilih Mentor aktif yang sesuai, menuliskan alasan/kebutuhan, menautkan tujuan pengembangan (opsional), dan mencentang persetujuan kader.
-  2. Sistem mengirim rujukan berstatus `menunggu` ke Mentor. Mentor melihat konteks kader (nama, minat dan rumpun, motivasi, tujuan awal, tujuan terkait, alasan/kebutuhan, catatan Fasilitator) tanpa NIM dan nomor WhatsApp.
-  3. Mentor menerima atau menolak dengan alasan. Jika diterima, status menjadi `diterima`; kontak Mentor tidak ditampilkan kepada kader di aplikasi. Admin dan Fasilitator dapat melihat kontak Mentor pada pilihan Mentor dan detail rujukan, lalu Fasilitator memberikan kontak tersebut kepada kader di luar platform.
-  4. Kader dan Mentor berkomunikasi di luar platform. Mentor dapat menulis catatan pendampingan dan menandai rujukan `selesai` dengan catatan hasil; Fasilitator dapat membatalkan rujukan dengan alasan.
-  5. Kader menambahkan refleksi hasil (opsional) dan melihat status serta catatan hasil tanpa kontak Mentor; Admin memantau status dan hasil rujukan di dasbor.
-- **Hasil yang Diharapkan:** Kader memperoleh arahan dari Mentor yang relevan melalui Fasilitator, dan seluruh proses rujukan tercatat.
-- **Kasus Khusus:** Mentor menolak atau tidak merespons lebih dari 3 hari kerja (Fasilitator dapat membatalkan dan merujuk ke Mentor lain; Admin melihat daftarnya); tidak ada Mentor aktif yang sesuai (Fasilitator tidak membuat rujukan, mencatat kebutuhan pada tindak lanjut, Admin melihat kekurangan Mentor); pendampingan ditutup (rujukan yang masih `menunggu` atau `diterima` otomatis dibatalkan dengan alasan sistem); kontak Mentor tidak pernah tampil di sisi Kader.
+  1. Fasilitator membuat rujukan untuk siklus minat aktif: memilih Mentor aktif yang sesuai, menuliskan alasan/kebutuhan, opsional menulis catatan untuk Mentor, dan mencentang persetujuan Kader.
+  2. Sistem mengirim rujukan berstatus `menunggu` ke Mentor. Mentor melihat konteks Kader (nama, minat dan rumpun, motivasi, tujuan awal, alasan/kebutuhan, catatan Fasilitator) tanpa NIM dan nomor WhatsApp.
+  3. Mentor menerima atau menolak dengan alasan. Jika diterima, status menjadi `diterima`; Fasilitator dapat melihat kontak Mentor dan memberikannya kepada Kader di luar platform. Kontak Mentor tidak ditampilkan kepada Kader di aplikasi.
+  4. Selama rujukan `diterima`, Mentor dapat menambah beberapa **catatan pertemuan** (tanggal, catatan/arahan, opsional jadwal pertemuan berikutnya). Semua catatan dapat dibaca Kader, Fasilitator, dan Admin; tidak ada catatan internal.
+  5. Setelah pertemuan cukup, Mentor menutup rujukan dengan status `selesai` dan catatan hasil wajib; rujukan hanya dapat ditutup bila sudah ada sedikitnya satu catatan pertemuan.
+  6. Kader membaca status, nama Mentor, seluruh catatan pertemuan, dan catatan hasil, lalu menulis **refleksi dan rencana aksi** (1–3 langkah dengan tenggat). Fasilitator menerima notifikasi.
+  7. Fasilitator dapat membatalkan rujukan `menunggu` atau `diterima` dengan alasan; Kader tidak dapat mengubah status rujukan.
+- **Hasil yang Diharapkan:** Kader memperoleh arahan dari Mentor yang relevan, memahami catatan pertemuan, dan memiliki rencana tindak lanjut tertulis.
+- **Kasus Khusus:** Mentor menolak atau tidak merespons lebih dari 3 hari kerja (Fasilitator dapat membatalkan dan merujuk ke Mentor lain); tidak ada Mentor aktif yang sesuai; rujukan selesai tetapi Kader belum mengisi refleksi; siklus atau pendampingan ditutup saat rujukan masih terbuka (rujukan otomatis dibatalkan); kontak Mentor tidak pernah tampil di sisi Kader.
 
-### Skenario 4: Admin menangani pengecualian dan memantau program
+### Skenario 4: Penutupan siklus minat dan pemantauan Admin
+- **Aktor:** Fasilitator, Kader, Admin Perkaderan
+- **Prakondisi:** Siklus minat berstatus `aktif`, asesmen awal terkirim, Kader `siap_rujukan`, dan terdapat sedikitnya satu rujukan Mentor `selesai` pada siklus itu yang refleksi dan rencana aksi Kader-nya sudah terisi.
+- **Alur:**
+  1. Fasilitator membuka tinjauan akhir siklus untuk siklus minat tersebut (tidak ada batas tanggal tetap).
+  2. Kader mengisi asesmen akhir (tenggat 14 hari); Fasilitator menambahkan komentar tinjauan lalu menutup tinjauan.
+  3. Penutupan menandai siklus minat `selesai`; rujukan dan catatan pertemuan pada siklus itu, refleksi/rencana aksi, dan asesmen menjadi hanya-baca. Rujukan lain yang masih `menunggu`/`diterima` pada siklus tersebut otomatis `dibatalkan` dengan alasan sistem. Catatan sesi Kader tetap dapat dibaca.
+  4. Kader dapat memulai siklus baru untuk minat yang sama selama pendampingan masih `aktif`, dengan asesmen awal baru, tanpa mengulang 3 penugasan. Refleksi dan rencana aksi Kader dari siklus sebelumnya tetap menjadi riwayat.
+  5. Admin memantau dasbor: permintaan `belum_terhubung`, `menunggu` >7 hari, 3 penugasan belum lengkap setelah 14 hari, penugasan lewat tenggat, kiriman penugasan menunggu tinjauan, pendampingan tanpa sesi >30 hari, rujukan Mentor `menunggu` >3 hari kerja, kelengkapan asesmen, akun dorman, dan beban Fasilitator per Kader. Admin menugaskan/mengalihkan/membatalkan serta dapat mengakhiri pendampingan aktif dengan alasan; seluruh siklus aktif menjadi `diakhiri`.
+  6. Admin menyelesaikan tinjauan bulanan ringkasan indikator BO-001 sampai BO-006.
+- **Hasil yang Diharapkan:** Siklus minat ditutup dengan bukti arahan Mentor, refleksi, rencana aksi, dan pertumbuhan kompetensi; tidak ada permintaan, penugasan, rujukan, atau akun dorman yang terbengkalai tanpa keputusan; Pengurus menerima ringkasan bulanan berbasis bukti.
+- **Kasus Khusus:** Fasilitator mencoba membuka tinjauan sebelum syarat terpenuhi; Kader belum mengisi refleksi/rencana aksi; asesmen akhir belum dikirim; Admin mengakhiri pendampingan aktif; Kader memulai siklus baru saat siklus lama sudah selesai.
+
+### Skenario 5: Admin mengelola data induk dan pengecualian
 - **Aktor:** Admin Perkaderan
 - **Prakondisi:** Admin sudah masuk.
 - **Alur:**
-  1. Dasbor menyoroti permintaan `belum_terhubung`, permintaan `menunggu` lebih dari 7 hari, pendampingan tanpa rencana setelah 14 hari, pendampingan tanpa sesi lebih dari 30 hari, rujukan Mentor `menunggu` lebih dari 3 hari kerja, akun dorman (tidak masuk 6 bulan), kekurangan Mentor per minat, dan Fasilitator yang mendekati kapasitas.
-  2. Admin menugaskan atau mengalihkan Fasilitator yang memenuhi syarat dengan mencatat alasan.
-  3. Admin meninjau beban Fasilitator terhadap kapasitas, memperbarui kapasitas atau cakupan (1–2 minat), serta mengelola data Mentor dan katalog 20 minat.
-  4. Admin menindaklanjuti notifikasi akun dorman: menonaktifkan, membiarkan tetap aktif, atau mengaktifkan kembali; sistem tidak menonaktifkan otomatis dan seluruh data tetap tersimpan.
-  5. Admin menyelesaikan tinjauan bulanan ringkasan indikator BO-001 sampai BO-006.
-- **Hasil yang Diharapkan:** Tidak ada permintaan, pendampingan, rujukan, atau akun dorman yang terbengkalai tanpa keputusan, dan Pengurus menerima ringkasan bulanan berbasis bukti.
-- **Kasus Khusus:** Tidak ada Fasilitator memenuhi syarat; Fasilitator penuh; Mentor yang masih memiliki rujukan `menunggu` atau `diterima` tidak dapat dinonaktifkan; Mentor terakhir untuk minat aktif tidak dapat dinonaktifkan sebelum ada pengganti atau minat dinonaktifkan; Fasilitator dengan pendampingan aktif tidak dapat dinonaktifkan sampai dialihkan atau selesai.
+  1. Admin membuat akun Fasilitator, Mentor, dan Admin; mengelola katalog 4 rumpun, 20 minat, kompetensi; mengatur kapasitas Fasilitator per Kader aktif dan profil Mentor; mengatur semester aktif.
+  2. Admin menangani antrean pendampingan (`belum_terhubung`/`ditolak`/`menunggu`): menugaskan, mengalihkan, atau membatalkan dengan alasan.
+  3. Admin menindaklanjuti notifikasi akun dorman: menonaktifkan, membiarkan tetap aktif, atau mengaktifkan kembali.
+  4. Admin memantau ringkasan bulanan dan mengekspor laporan bila perlu.
+- **Hasil yang Diharapkan:** Data induk akurat, pencocokan berjalan, dan keputusan operasional tercatat.
+- **Kasus Khusus:** Tidak ada Fasilitator memenuhi syarat; kapasitas penuh; Mentor terakhir untuk minat aktif; akun dengan data aktif yang menghalangi penonaktifan; semester belum diatur.
 
 ---
 
@@ -138,172 +162,169 @@ Aplikasi web yang mengutamakan ponsel dengan empat aktor: Kader, Fasilitator, Me
 
 ### Wajib Dimiliki (P0) — Versi Awal (MVP) / Penghambat Peluncuran
 
-#### PR-001: Pendaftaran Mandiri Kader & Pemilihan Minat
-- **Deskripsi:** Kader mengisi biodata pada formulir pendaftaran mandiri; akun langsung aktif setelah biodata valid. Kader memilih 1–3 minat aktif dari 20 pilihan, lalu mengirim motivasi dan sedikitnya satu tujuan awal per minat. Sistem memetakan setiap minat ke rumpunnya dan mengarahkannya ke Fasilitator yang memenuhi syarat atau ke antrean Admin.
+#### PR-001: Pendaftaran Mandiri Kader, Onboarding, & Pemilihan Minat
+- **Deskripsi:** Kader mendaftar mandiri dengan username dan password; akun langsung aktif. Sebelum mengakses dasbor, Kader wajib melengkapi biodata, memilih 1–3 minat aktif, mengisi motivasi dan tujuan awal per minat, serta memilih satu Fasilitator. Sistem membuat satu permintaan pendampingan per Kader.
 - **Memenuhi:** BR-002 (menggunakan katalog dari BR-001)
-- **Cerita Pengguna:** Sebagai calon kader, saya ingin mendaftar sendiri dan memilih 1–3 minat yang ingin saya kembangkan, agar saya terhubung dengan Fasilitator yang relevan dan memiliki konteks yang berguna.
+- **Cerita Pengguna:** Sebagai calon kader, saya ingin mendaftar dan menyelesaikan onboarding dalam satu alur yang jelas, agar saya terhubung dengan satu Fasilitator dan dapat mulai berkembang.
 - **Kriteria Penerimaan:**
-  - [ ] Kader wajib mengisi biodata terlebih dahulu pada formulir pendaftaran mandiri: nama lengkap, surel unik, kata sandi, NIM unik, nomor WhatsApp, dan angkatan; setelah biodata valid, akun Kader langsung aktif tanpa persetujuan Admin; surel atau NIM yang sudah terdaftar ditolak.
-  - [ ] Kader wajib memilih sedikitnya 1 dan paling banyak 3 minat aktif dari 20 pilihan yang tersedia; minat ganda ditolak.
+  - [ ] Kader mendaftar mandiri cukup dengan username unik dan password; akun Kader langsung aktif tanpa persetujuan Admin dan login menggunakan username. Setelah masuk, Kader wajib melengkapi biodata: nama lengkap, email unik, NIM unik, nomor WhatsApp, dan angkatan.
+  - [ ] Kader belum dapat membuka dasbor atau memilih minat sebelum biodata lengkap; permintaan API selain onboarding ditolak dengan pesan bahwa onboarding belum selesai.
+  - [ ] Kader wajib memilih sedikitnya 1 dan paling banyak 3 minat aktif dari 20 pilihan; minat ganda ditolak.
   - [ ] Setiap minat yang dipilih menampilkan rumpunnya; sistem memetakan minat secara otomatis ke Entrepreneur, Politisi, Akademisi, atau Pengabdi Persyarikatan.
   - [ ] Setiap minat yang dipilih wajib memiliki motivasi (maks. 300 karakter) dan sedikitnya satu tujuan awal (masing-masing maks. 200 karakter).
-  - [ ] Jika kader memilih Fasilitator, hanya Fasilitator memenuhi syarat (aktif, membina minat tersebut, kapasitas tersedia, dan belum mendampingi kader yang sama pada 2 minat lain) yang dapat dipilih.
-  - [ ] Jika kader tidak menyatakan preferensi, sistem mengirim permintaan kepada Fasilitator memenuhi syarat dengan jumlah pendampingan aktif paling sedikit tanpa melampaui batas 2 minat untuk kader yang sama; jika jumlahnya sama, dipilih secara deterministik (misalnya berdasarkan ID).
-  - [ ] Jika kader memilih 3 minat dan tidak ada Fasilitator yang memenuhi syarat untuk minat ketiga, permintaan minat ketiga dibuat dengan status `belum_terhubung` dan muncul di antrean Admin.
-  - [ ] Jika tidak ada Fasilitator memenuhi syarat, permintaan dibuat dengan status `belum_terhubung` dan muncul di antrean Admin.
-  - [ ] Kader tidak dapat memiliki dua permintaan terbuka atau pendampingan aktif untuk minat yang sama; setelah siklus berstatus `selesai` atau `diakhiri`, kader dapat mengajukan permintaan baru untuk minat tersebut.
-  - [ ] Permintaan `menunggu`, `belum_terhubung`, atau `ditolak` dapat dibatalkan oleh kader; pendampingan aktif hanya dapat diubah melalui Admin.
-  - [ ] Setelah mengirim, kader melihat status setiap permintaan, rumpun minat, dan langkah berikutnya.
+  - [ ] Kader memilih tepat satu Fasilitator dari daftar Fasilitator aktif yang kapasitasnya tersedia, atau memilih "tanpa preferensi"; pilihan tidak dibatasi minat/rumpun.
+  - [ ] Jika tanpa preferensi, sistem memilih Fasilitator aktif dengan jumlah Kader aktif paling sedikit; bila sama, dipilih secara deterministik (misalnya berdasarkan ID). Jika tidak ada, permintaan dibuat `belum_terhubung`.
+  - [ ] Pengiriman onboarding membuat satu permintaan pendampingan per Kader (bukan satu per minat) dan menyimpan 1–3 minat beserta motivasi/tujuan awal; status `menunggu` bila Fasilitator dipilih/direkomendasikan, atau `belum_terhubung`.
+  - [ ] Setelah onboarding dikirim, dasbor Kader dapat diakses dan menampilkan status permintaan, daftar minat/rumpun, serta langkah berikutnya. Kader tidak dapat memiliki dua permintaan terbuka/aktif sekaligus.
+  - [ ] Permintaan `menunggu`, `belum_terhubung`, atau `ditolak` dapat dibatalkan oleh Kader; setelah `ditolak`/`dibatalkan`, Kader dapat memilih Fasilitator lain dan mengirim permintaan baru. Setelah pendampingan aktif, perubahan Fasilitator hanya melalui Admin.
+  - [ ] Setelah pendampingan `diakhiri` atau siklus selesai, Kader dapat memulai permintaan/siklus baru sesuai aturan PR-002/PR-006; 3 penugasan tidak diulang.
+- **Catatan implementasi:** Kode yang ada saat PRD v0.10 disusun masih memakai permintaan per minat dan belum menerapkan gerbang onboarding; penyesuaian dilakukan setelah dokumen disetujui.
 
-#### PR-002: Pencocokan & Koneksi Fasilitator
-- **Deskripsi:** Fasilitator menanggapi permintaan kader; Admin menangani pengecualian, menugaskan Fasilitator secara manual, dan dapat mengalihkan pendampingan aktif.
+#### PR-002: Pencocokan & Koneksi Fasilitator (Satu Kader Satu Fasilitator)
+- **Deskripsi:** Fasilitator menanggapi permintaan pendampingan Kader; Admin menangani pengecualian, menugaskan Fasilitator secara manual, dan dapat mengalihkan pendampingan aktif.
 - **Memenuhi:** BR-003
-- **Cerita Pengguna:** Sebagai Fasilitator, saya ingin menerima atau menolak permintaan kader berdasarkan minat yang saya bina dan kapasitas saya, agar saya hanya mendampingi kader yang benar-benar dapat saya bantu.
+- **Cerita Pengguna:** Sebagai Fasilitator, saya ingin menerima atau menolak permintaan Kader berdasarkan kapasitas saya, agar saya dapat mendampingi Kader secara layak.
 - **Kriteria Penerimaan:**
-  - [ ] Status permintaan koneksi dan pendampingan adalah `menunggu`, `belum_terhubung`, `ditolak`, `aktif`, `dibatalkan`, `selesai`, dan `diakhiri`.
-  - [ ] Fasilitator melihat konteks permintaan (profil kader, minat dan rumpun, motivasi, tujuan awal, beban aktif saat ini) dan dapat menerima atau menolak.
-  - [ ] Penolakan wajib menyertakan alasan; kader melihat alasannya dan dapat memilih Fasilitator lain yang memenuhi syarat, atau Admin menugaskan satu.
-  - [ ] Kapasitas (jumlah maksimum pendampingan aktif) diberlakukan saat penerimaan dan penugasan Admin; Fasilitator yang penuh tidak dapat menerima atau ditugaskan.
-  - [ ] Batas cakupan Fasilitator 1–2 minat dan batas maksimal 2 minat untuk kader yang sama diberlakukan saat penerimaan dan penugasan Admin.
+  - [ ] Status pendampingan adalah `menunggu`, `belum_terhubung`, `ditolak`, `aktif`, `dibatalkan`, dan `diakhiri`.
+  - [ ] Fasilitator melihat konteks permintaan (biodata ringkas Kader, minat dan rumpun, motivasi, tujuan awal tiap minat, beban Kader aktif saat ini) dan dapat menerima atau menolak.
+  - [ ] Penolakan wajib menyertakan alasan; Kader melihat alasannya dan dapat memilih Fasilitator lain yang memenuhi syarat, atau Admin menugaskan satu.
+  - [ ] Kapasitas Fasilitator adalah jumlah maksimum Kader dengan pendampingan `aktif`; kapasitas diberlakukan saat penerimaan dan penugasan Admin. Fasilitator yang penuh tidak dapat menerima atau ditugaskan.
+  - [ ] Batas cakupan minat dan batas 2 minat per Kader **tidak berlaku**; satu Fasilitator mendampingi seluruh minat Kader yang sama.
   - [ ] Jika kapasitas penuh sebelum permintaan `menunggu` diterima, permintaan menjadi `belum_terhubung` dan masuk antrean Admin.
-  - [ ] Penerimaan mengubah status menjadi `aktif`, membuat tepat satu pendampingan aktif untuk kader dan minat tersebut, dan menampilkannya di dasbor Kader dan Fasilitator.
-  - [ ] Admin dapat menugaskan permintaan `menunggu`, `belum_terhubung`, atau `ditolak` kepada Fasilitator yang memenuhi syarat; Admin juga dapat mengalihkan pendampingan aktif ke Fasilitator lain yang memenuhi syarat dengan alasan wajib.
-  - [ ] Admin dapat membatalkan permintaan `menunggu`, `belum_terhubung`, atau `ditolak` dengan alasan wajib (maks. 500 karakter); pembatalan tercatat di riwayat.
-  - [ ] Pengalihan memindahkan akses ke Fasilitator baru, mencabut akses Fasilitator sebelumnya, mempertahankan seluruh riwayat rencana, sesi, dan rujukan, serta mencatat perubahan (aktor, waktu, alasan).
+  - [ ] Penerimaan mengubah status menjadi `aktif`, mengisi `active_at`, membuat satu siklus minat `aktif` untuk setiap minat Kader, dan menampilkannya di dasbor Kader dan Fasilitator.
+  - [ ] Admin dapat menugaskan permintaan `menunggu`, `belum_terhubung`, atau `ditolak` kepada Fasilitator yang memenuhi syarat; Admin dapat mengalihkan pendampingan `aktif` ke Fasilitator lain dengan alasan wajib.
+  - [ ] Pengalihan memindahkan akses ke Fasilitator baru, mencabut akses Fasilitator sebelumnya, mempertahankan seluruh riwayat (3 penugasan, sesi, siklus minat, rujukan, catatan pertemuan, asesmen, refleksi), serta mencatat perubahan (aktor, waktu, alasan).
+  - [ ] Admin dapat membatalkan permintaan nonaktif dengan alasan wajib; Kader dapat membatalkan permintaannya yang nonaktif.
+  - [ ] Admin dapat mengakhiri pendampingan `aktif` dengan alasan wajib; status menjadi `diakhiri`, seluruh siklus minat aktif menjadi `diakhiri`, rujukan terbuka dibatalkan, dan seluruh catatan menjadi hanya-baca.
   - [ ] Detail pendampingan menampilkan Fasilitator saat ini dan riwayat penugasan.
 
-#### PR-003: Rencana Pengembangan
-- **Deskripsi:** Setiap pendampingan aktif memiliki satu rencana pengembangan berisi 1–3 tujuan dengan indikator keberhasilan dan tanggal target.
+#### PR-003: Rencana Pengembangan — 3 Penugasan Kader
+- **Deskripsi:** Setiap pendampingan aktif memiliki satu Rencana Pengembangan berisi tepat 3 penugasan untuk Kader, diberikan oleh Fasilitator. Penugasan hanya dibuat sekali per Kader dan tidak diulang pada siklus baru. Bukti berupa catatan Kader dan tautan (tanpa unggah berkas).
 - **Memenuhi:** BR-004
-- **Cerita Pengguna:** Sebagai kader dan Fasilitator, kami ingin memiliki rencana singkat yang disepakati, agar sesi pendampingan memiliki arah yang jelas dan kami dapat mengetahui apakah kemajuan terjadi.
+- **Cerita Pengguna:** Sebagai Fasilitator, saya ingin memberi 3 penugasan yang jelas kepada Kader, agar Kader memiliki bekal dan bukti belajar sebelum saya rekomendasikan kepada Mentor. Sebagai Kader, saya ingin mengirim hasil kerja dan menerima umpan balik.
 - **Kriteria Penerimaan:**
-  - [ ] Rencana `draf` kosong dibuat otomatis saat pendampingan menjadi aktif.
-  - [ ] Selama berstatus `draf`, kader dan Fasilitator dapat menambah, menyunting, atau menghapus tujuan.
-  - [ ] Tujuan wajib memiliki judul, indikator keberhasilan, dan tanggal target; satu rencana memuat 1–3 tujuan.
-  - [ ] Hanya Fasilitator yang dapat menerbitkan rencana; penerbitan memerlukan 1–3 tujuan yang valid dan mengubah status menjadi `aktif`.
-  - [ ] Tujuan yang sudah diterbitkan tidak dapat dihapus; judul dan indikator keberhasilan terkunci.
-  - [ ] Fasilitator dapat mengubah tanggal target tujuan dengan alasan wajib, dan memindahkan status setiap tujuan dari `terbuka` menjadi `tercapai` atau `tidak_tercapai`; setiap perubahan mencatat aktor dan waktu.
-  - [ ] Kader dan Fasilitator sama-sama melihat status rencana, tujuan, tanggal target, dan kemajuannya.
-  - [ ] Rencana yang masih `draf` 14 hari setelah pendampingan aktif ditandai di dasbor Admin dan Fasilitator.
-  - [ ] Rencana `aktif` otomatis berubah menjadi `selesai` saat Fasilitator menutup tinjauan akhir siklus; rencana menjadi hanya-baca.
+  - [ ] Setelah pendampingan `aktif`, Fasilitator dapat membuat penugasan Kader; maksimum dan target akhir tepat 3 penugasan (bukan 1–3 tujuan, tanpa draf/terbitkan). Setiap penugasan berisi judul, instruksi, hasil yang diharapkan, dan tenggat.
+  - [ ] Penugasan dimiliki Kader/pendampingan (berlaku lintas minat), bukan per minat; penugasan tidak dibuat ulang saat Kader memulai siklus minat baru.
+  - [ ] Selama penugasan berstatus `diberikan`, Fasilitator dapat menyunting atau menghapusnya; setelah Kader mengirim (`dikumpulkan`), isi penugasan terkunci.
+  - [ ] Kader mengirim hasil dengan catatan wajib (10–1000 karakter) dan tautan bukti opsional (URL http/https, maks. 500 karakter); status menjadi `dikumpulkan`. Kader dapat menyunting kiriman selama status `dikumpulkan` atau `revisi`; setelah `diterima` terkunci.
+  - [ ] Fasilitator meninjau kiriman `dikumpulkan`: menerima (`diterima`) atau meminta revisi (`revisi`) dengan umpan balik wajib (5–500 karakter).
+  - [ ] Setiap perubahan status, kiriman, dan umpan balik mencatat aktor dan waktu; riwayat terlihat oleh Kader, Fasilitator, dan Admin.
+  - [ ] Setelah ketiga penugasan `diterima`, sistem menetapkan `siap_rujukan` untuk Kader. Status ini bertahan untuk siklus berikutnya dan tidak diulang; pembuatan rujukan Mentor mensyaratkan status ini.
+  - [ ] Penugasan yang lewat tenggat dan belum `diterima` ditandai di dasbor Kader/Fasilitator/Admin; pendampingan aktif yang belum memiliki 3 penugasan setelah 14 hari ditandai di dasbor Admin dan Fasilitator.
+  - [ ] Jika pendampingan dialihkan, seluruh penugasan dan riwayat tetap; Fasilitator baru dapat meninjau. Jika pendampingan diakhiri, seluruh penugasan menjadi hanya-baca.
+- **Catatan implementasi:** Tabel/endpoint lama `rencana_pengembangan`/`tujuan_pengembangan` perlu diganti atau dimigrasikan; lihat TSD.
 
 #### PR-004: Sesi Pendampingan & Refleksi
-- **Deskripsi:** Fasilitator mencatat sesi yang telah selesai; kader membaca catatan dan menambahkan refleksi. Kebaruan sesi menjadi bagian pemantauan keberlanjutan.
+- **Deskripsi:** Fasilitator mencatat sesi pendampingan dengan Kader (berlaku untuk hubungan Kader–Fasilitator, bukan per minat); Kader membaca catatan dan menambahkan refleksi. Kebaruan sesi menjadi bagian pemantauan keberlanjutan.
 - **Memenuhi:** BR-005
-- **Cerita Pengguna:** Sebagai Fasilitator, saya ingin mencatat sesi dalam waktu kurang dari dua menit dari ponsel, agar keberlanjutan pendampingan terdokumentasi tanpa pekerjaan administratif tambahan.
+- **Cerita Pengguna:** Sebagai Fasilitator, saya ingin mencatat sesi dalam waktu kurang dari dua menit dari ponsel, agar keberlanjutan pendampingan terdokumentasi tanpa pekerjaan administrasi tambahan.
 - **Kriteria Penerimaan:**
-  - [ ] Hanya Fasilitator yang ditugaskan yang dapat membuat catatan sesi untuk pendampingan berstatus `aktif`.
+  - [ ] Hanya Fasilitator yang saat ini ditugaskan yang dapat membuat catatan sesi untuk pendampingan berstatus `aktif`.
   - [ ] Isian wajib: tanggal sesi (tidak di masa depan), moda (`luring` atau `daring`), topik, dan catatan pembahasan.
   - [ ] Isian opsional: tindak lanjut dan tanggal sesi berikutnya (harus di masa depan jika diisi).
-  - [ ] Kader dapat melihat semua catatan sesi pendampingannya dan menambahkan satu refleksi per sesi (maks. 500 karakter); kader dapat menyunting refleksinya sendiri.
+  - [ ] Kader dapat melihat semua catatan sesi pendampingannya dan menambahkan satu refleksi per sesi (maks. 500 karakter); Kader dapat menyunting refleksinya sendiri.
   - [ ] Fasilitator dapat menyunting catatan sesi; suntingan ditandai "disunting" beserta waktu; catatan tidak dapat dihapus.
-  - [ ] Catatan sesi hanya terlihat oleh kader, Fasilitator saat ini, dan Admin.
-  - [ ] "Tanggal sesi terakhir" adalah tanggal sesi terbaru; pendampingan aktif tanpa sesi lebih dari 30 hari, atau sama sekali belum ada sesi 30 hari setelah aktif, ditandai di dasbor.
-  - [ ] Jumlah sesi per bulan dapat dihitung untuk pelaporan BO-003.
+  - [ ] Catatan sesi hanya terlihat oleh Kader, Fasilitator saat ini, dan Admin.
+  - [ ] "Tanggal sesi terakhir" adalah tanggal sesi terbaru; pendampingan aktif tanpa sesi lebih dari 30 hari, atau belum ada sesi 30 hari setelah aktif, ditandai di dasbor Admin dan Fasilitator.
+  - [ ] Jumlah sesi per bulan dihitung per pendampingan untuk pelaporan BO-003.
 
-#### PR-005: Rujukan ke Mentor
-- **Deskripsi:** Fasilitator menjembatani kader pada pendampingan aktif kepada Mentor aktif yang sesuai melalui rujukan. Mentor menerima atau menolak rujukan, melihat konteks kader, menulis catatan pendampingan, dan mencatat hasil. Kontak Mentor tidak ditampilkan kepada Kader di aplikasi; Fasilitator memberikannya.
+#### PR-005: Rujukan ke Mentor, Catatan Pertemuan, & Refleksi Kader
+- **Deskripsi:** Fasilitator menjembatani Kader pada siklus minat aktif kepada Mentor aktif yang sesuai setelah ketiga penugasan Kader diterima. Mentor menerima/menolak, menambah beberapa catatan pertemuan yang dapat dibaca Kader, lalu menutup rujukan dengan catatan hasil. Kader menulis refleksi dan rencana aksi. Kontak Mentor tidak ditampilkan kepada Kader di aplikasi; Fasilitator memberikannya.
 - **Memenuhi:** BR-006
-- **Cerita Pengguna:** Sebagai Fasilitator, saya ingin menjembatani kader dengan Mentor yang relevan melalui rujukan yang tercatat, sehingga kader mendapat arahan pakar tanpa kontak Mentor terpampang kepada kader di aplikasi. Sebagai Mentor, saya ingin melihat kebutuhan kader lalu menerima atau menolak rujukan dengan mudah.
+- **Cerita Pengguna:** Sebagai Fasilitator, saya ingin membuat rujukan hanya setelah Kader menyelesaikan 3 penugasan, agar Kader siap menerima arahan pakar. Sebagai Mentor, saya ingin mencatat setiap pertemuan dan hasil tanpa beban administratif. Sebagai Kader, saya ingin membaca arahan Mentor dan menuliskan rencana tindak lanjut.
 - **Kriteria Penerimaan:**
-  - [ ] Hanya Fasilitator yang ditugaskan yang dapat membuat rujukan untuk pendampingan berstatus `aktif`.
-  - [ ] Fasilitator memilih Mentor aktif yang memiliki minat keahlian sesuai minat pendampingan; jika tidak ada Mentor aktif yang sesuai, Fasilitator tidak dapat membuat rujukan dan mencatat kebutuhan pada tindak lanjut sesi.
-  - [ ] Isian wajib: Mentor, alasan/kebutuhan (maks. 500 karakter), dan centang persetujuan kader bahwa nama, minat dan rumpun, motivasi, serta tujuan pengembangannya boleh dibagikan kepada Mentor. Isian opsional: tujuan terkait dan catatan untuk Mentor (maks. 500 karakter).
+  - [ ] Hanya Fasilitator saat ini yang dapat membuat rujukan untuk siklus minat `aktif` jika Kader `siap_rujukan` (ketiga penugasan diterima). Jika belum, permintaan ditolak dengan pesan "Kader belum menyelesaikan 3 penugasan." dan kode `BELUM_SIAP_RUJUKAN`.
+  - [ ] Fasilitator memilih Mentor aktif yang memiliki minat keahlian sesuai minat siklus; setiap minat aktif memiliki sedikitnya satu Mentor aktif. Jika tidak ada, pembuatan rujukan ditolak dan kondisi terlihat di dasbor Admin.
+  - [ ] Isian wajib: Mentor, alasan/kebutuhan (maks. 500 karakter), dan centang persetujuan Kader bahwa nama, minat dan rumpun, motivasi, serta tujuan awal boleh dibagikan kepada Mentor. Isian opsional: catatan untuk Mentor (maks. 500 karakter).
   - [ ] Status rujukan adalah `menunggu`, `diterima`, `ditolak`, `dibatalkan`, dan `selesai`.
-  - [ ] Mentor melihat rujukan `menunggu` beserta konteks kader (nama, minat dan rumpun, motivasi, tujuan awal, tujuan terkait, alasan/kebutuhan, catatan Fasilitator) tanpa NIM dan nomor WhatsApp.
-  - [ ] Detail rujukan (tanpa kontak Mentor untuk Kader) hanya dapat diakses oleh Mentor yang dirujuk, kader terkait, Admin, dan Fasilitator yang ditugaskan saat ini; setelah pengalihan, Fasilitator baru dapat melihat riwayat rujukan sedangkan Fasilitator sebelumnya kehilangan akses.
-  - [ ] Kontak Mentor (surel dan/atau nomor WhatsApp) ditampilkan kepada Admin dan Fasilitator (pada pilihan Mentor dan detail rujukan), serta kepada Mentor pada profilnya sendiri; kontak Mentor tidak pernah ditampilkan kepada Kader, termasuk di halaman rujukan, dasbor, notifikasi, atau ekspor untuk peran lain.
-  - [ ] Mentor dapat menerima atau menolak rujukan `menunggu`; penolakan wajib menyertakan alasan (maks. 500 karakter).
-  - [ ] Saat Mentor menerima, status menjadi `diterima`; sistem tidak menampilkan kontak Mentor kepada Kader. Fasilitator mendapatkan pemberitahuan untuk memberikan kontak Mentor kepada kader di luar platform.
-  - [ ] Setelah `diterima`, Mentor dapat menulis catatan pendampingan (maks. 1000 karakter) dan menandai rujukan `selesai` dengan catatan hasil yang wajib diisi (maks. 1000 karakter).
-  - [ ] Fasilitator dapat membatalkan rujukan `menunggu` atau `diterima` dengan alasan wajib (maks. 500 karakter); kader tidak dapat mengubah status rujukan.
-  - [ ] Kader terkait dapat melihat status, nama Mentor, dan catatan hasil, serta menambahkan satu refleksi hasil (maks. 500 karakter); kontak Mentor tidak ditampilkan.
-  - [ ] Kontak Mentor tidak ditampilkan kepada Kader pada status rujukan apa pun, termasuk `diterima` atau `selesai`.
-  - [ ] Setiap perubahan status dan penambahan catatan mencatat aktor dan waktu; riwayat terlihat oleh Fasilitator saat ini, Mentor terkait, kader terkait, dan Admin.
+  - [ ] Mentor melihat rujukan `menunggu` beserta konteks Kader (nama, minat dan rumpun, motivasi, tujuan awal, alasan/kebutuhan, catatan Fasilitator) tanpa NIM dan nomor WhatsApp. Mentor dapat menerima atau menolak dengan alasan (maks. 500 karakter).
+  - [ ] Detail rujukan (tanpa kontak Mentor untuk Kader) hanya dapat diakses oleh Mentor yang dirujuk, Kader terkait, Admin, dan Fasilitator saat ini; setelah pengalihan, Fasilitator baru dapat melihat riwayat rujukan sedangkan Fasilitator sebelumnya kehilangan akses.
+  - [ ] Kontak Mentor hanya ditampilkan kepada Admin dan Fasilitator saat ini pada pilihan Mentor/detail rujukan, serta Mentor pada profilnya sendiri; tidak pernah ditampilkan kepada Kader di halaman, dasbor, notifikasi, atau ekspor untuk peran lain.
+  - [ ] Saat Mentor menerima, status menjadi `diterima`; sistem tidak menampilkan kontak Mentor kepada Kader. Fasilitator mendapat notifikasi untuk memberikan kontak Mentor kepada Kader di luar platform.
+  - [ ] Selama `diterima`, Mentor dapat menambah beberapa catatan pertemuan; setiap catatan wajib berisi tanggal pertemuan (tidak di masa depan), catatan/arahan (maks. 1000 karakter), dan opsional tanggal pertemuan berikutnya (harus di masa depan). Mentor dapat menyunting catatan; catatan tidak dapat dihapus.
+  - [ ] Semua catatan pertemuan dapat dibaca oleh Mentor, Kader terkait, Fasilitator saat ini, dan Admin; tidak ada kolom catatan internal yang disembunyikan dari Kader.
+  - [ ] Mentor menandai rujukan `selesai` hanya jika sudah ada sedikitnya satu catatan pertemuan dan mengisi catatan hasil wajib (maks. 1000 karakter). Setelah `selesai`, catatan pertemuan dan hasil menjadi hanya-baca; notifikasi dikirim ke Fasilitator dan Kader.
+  - [ ] Fasilitator dapat membatalkan rujukan `menunggu` atau `diterima` dengan alasan wajib (maks. 500 karakter); Kader tidak dapat mengubah status rujukan.
+  - [ ] Setelah rujukan `selesai`, Kader dapat mengirim tepat satu refleksi dan rencana aksi: `isi` refleksi (5–500 karakter) dan `rencana_aksi` 1–3 langkah, masing-masing berisi tindakan (5–200 karakter) dan tenggat (tanggal ≥ hari ini). Kader dapat menyuntingnya selama siklus minat `aktif`; setelah siklus selesai/diakhiri menjadi hanya-baca.
+  - [ ] Refleksi dan rencana aksi Kader dapat dibaca oleh Kader, Fasilitator saat ini, dan Admin; pengiriman memicu notifikasi ke Fasilitator. Tidak ada catatan internal Mentor yang tersembunyi.
+  - [ ] Setiap perubahan status, catatan pertemuan, refleksi, dan rencana aksi mencatat aktor dan waktu; riwayat terlihat oleh pihak berwenang.
   - [ ] Rujukan `menunggu` lebih dari 3 hari kerja ditandai di dasbor Admin dan Fasilitator dan memicu notifikasi dalam aplikasi (PR-009).
-  - [ ] Menutup pendampingan (`selesai` atau `diakhiri`) otomatis membatalkan rujukan yang masih `menunggu` atau `diterima` dengan alasan sistem "pendampingan ditutup"; riwayat tetap tersimpan.
+  - [ ] Menutup siklus minat (`selesai` atau `diakhiri`) otomatis membatalkan rujukan yang masih `menunggu` atau `diterima` pada siklus tersebut dengan alasan sistem "siklus minat ditutup"; riwayat tetap tersimpan.
   - [ ] Data kontak Mentor tidak pernah muncul di dasbor, notifikasi, atau tampilan Kader mana pun.
 
-#### PR-006: Asesmen Diri Kompetensi & Siklus Pendampingan
-- **Deskripsi:** Setiap minat menetapkan 3–5 kompetensi target. Kader menilai keyakinan dirinya pada awal dan akhir siklus pendampingan; sistem membandingkan kedua asesmen. Satu siklus pendampingan tidak dibatasi tanggal tetap.
+#### PR-006: Asesmen Diri Kompetensi & Siklus Minat
+- **Deskripsi:** Setiap minat menetapkan 3–5 kompetensi target. Setiap siklus minat memiliki asesmen awal dan akhir; siklus dimulai saat pendampingan menjadi aktif dan ditutup melalui tinjauan akhir siklus setelah syarat Mentor dan refleksi terpenuhi. Siklus tidak dibatasi tanggal tetap.
 - **Memenuhi:** BR-007
-- **Cerita Pengguna:** Sebagai kader, saya ingin menilai keyakinan diri sebelum dan sesudah pendampingan agar dapat melihat pertumbuhan saya; sebagai Pengurus, saya ingin data yang dapat dibandingkan untuk mengevaluasi program tanpa memaksa siklus selesai pada tanggal tertentu.
+- **Cerita Pengguna:** Sebagai Kader, saya ingin menilai keyakinan diri pada awal dan akhir siklus minat agar melihat pertumbuhan saya. Sebagai Fasilitator/Pengurus, saya ingin siklus ditutup setelah ada tindak lanjut nyata dari Mentor dan refleksi Kader.
 - **Kriteria Penerimaan:**
   - [ ] Setiap minat aktif memiliki 3–5 kompetensi yang ditetapkan Admin sebelum minat dapat dipilih.
-  - [ ] Satu siklus pendampingan dimulai saat pendampingan berstatus `aktif` dan berakhir saat ditutup melalui tinjauan akhir siklus (`selesai`) atau diakhiri Admin (`diakhiri`); siklus tidak memiliki tanggal kedaluwarsa tetap dan dapat berlangsung lintas semester.
-  - [ ] Setelah siklus berstatus `selesai` atau `diakhiri`, kader dapat memulai siklus baru untuk minat yang sama dengan asesmen awal baru.
-  - [ ] Asesmen awal tersedia saat pendampingan aktif dan jatuh tempo dalam 7 hari; asesmen akhir tersedia saat Fasilitator membuka tinjauan akhir siklus dan jatuh tempo dalam 14 hari.
+  - [ ] Pendampingan `aktif` memiliki satu siklus minat `aktif` untuk setiap minat yang dipilih Kader. Siklus minat dimulai saat pendampingan `aktif` dan berakhir saat ditutup menjadi `selesai` atau diakhiri Admin menjadi `diakhiri`; tidak ada tanggal kedaluwarsa tetap dan dapat berlangsung lintas semester.
+  - [ ] Setelah siklus minat `selesai` atau `diakhiri`, selama pendampingan masih `aktif`, Kader dapat memulai siklus baru untuk minat yang sama; siklus baru memiliki asesmen awal baru dan tidak mengulang 3 penugasan. Status `siap_rujukan` tetap berlaku.
+  - [ ] Asesmen awal tersedia saat siklus minat `aktif` dan jatuh tempo dalam 7 hari; asesmen akhir tersedia saat Fasilitator membuka tinjauan akhir siklus dan jatuh tempo dalam 14 hari.
   - [ ] Kader menilai setiap kompetensi dengan skala bilangan bulat 1–5 (1 = pemula, 3 = mampu dengan arahan, 5 = percaya diri dan mampu membimbing orang lain) dan boleh menambahkan satu komentar per asesmen (maks. 500 karakter).
-  - [ ] Hanya kader yang dapat mengirim asesmennya; Fasilitator dan Admin dapat melihat tetapi tidak dapat menyunting.
-  - [ ] Asesmen yang sudah dikirim dapat disunting kader selama 7 hari, lalu terkunci.
-  - [ ] Tinjauan akhir siklus hanya dapat dibuka Fasilitator setelah asesmen awal dikirim dan rencana pengembangan berstatus `aktif`; Fasilitator menambahkan satu komentar tinjauan (maks. 500 karakter) dan menutup tinjauan.
-  - [ ] Menutup tinjauan akhir siklus menandai rencana dan pendampingan `selesai`; rencana, catatan sesi, rujukan, dan asesmen menjadi hanya-baca.
-  - [ ] Admin dapat mengakhiri pendampingan aktif lebih awal dengan alasan wajib; status menjadi `diakhiri` dan semua catatan menjadi hanya-baca.
-  - [ ] Pertumbuhan per kompetensi dihitung sebagai skor akhir dikurangi skor awal; selisih +1 atau lebih dihitung sebagai peningkatan.
-  - [ ] Perbandingan awal/akhir terlihat oleh kader, Fasilitator saat ini, dan Admin; tidak pernah ditampilkan publik atau dijadikan nilai formal.
-  - [ ] Asesmen awal atau akhir yang tidak dikirim sampai tenggat ditandai terlambat di dasbor.
+  - [ ] Hanya Kader yang dapat mengirim asesmennya; Fasilitator dan Admin dapat melihat tetapi tidak dapat menyunting. Asesmen yang sudah dikirim dapat disunting Kader selama 7 hari, lalu terkunci.
+  - [ ] Tinjauan akhir siklus hanya dapat dibuka Fasilitator jika: siklus minat `aktif`; asesmen awal sudah dikirim; Kader `siap_rujukan`; dan terdapat sedikitnya satu rujukan Mentor pada siklus itu berstatus `selesai` yang refleksi serta rencana aksi Kader-nya sudah terisi.
+  - [ ] Fasilitator menambahkan satu komentar tinjauan (maks. 500 karakter) dan menutup tinjauan. Jika asesmen akhir belum dikirim, sistem menampilkan peringatan konfirmasi; Fasilitator dapat membatalkan atau melanjutkan. Penutupan menandai siklus minat `selesai`, mengunci rujukan, catatan pertemuan, refleksi/rencana aksi, dan asesmen pada siklus itu, serta membatalkan rujukan yang masih `menunggu`/`diterima`.
+  - [ ] Admin dapat mengakhiri pendampingan `aktif` lebih awal dengan alasan wajib; status pendampingan menjadi `diakhiri`, seluruh siklus minat `aktif` menjadi `diakhiri`, rujukan terbuka dibatalkan, dan semua catatan menjadi hanya-baca.
+  - [ ] Pertumbuhan per kompetensi dihitung sebagai skor akhir dikurangi skor awal; selisih +1 atau lebih dihitung sebagai peningkatan. Perbandingan hanya untuk Kader pemilik, Fasilitator saat ini, dan Admin; tidak pernah publik atau nilai formal.
+  - [ ] Asesmen awal/akhir yang belum dikirim sampai tenggat masing-masing ditandai terlambat di dasbor; rujukan `selesai` yang belum direfleksikan Kader ditandai pada dasbor Fasilitator dan Admin.
+- **Catatan implementasi:** Kode yang ada saat PRD v0.10 disusun masih memakai siklus per pendampingan–minat dan syarat rencana `aktif`; perubahan mengikuti FSD v0.14 dan TSD v0.7.
 
 #### PR-007: Data Induk, Katalog, & Manajemen Pengguna oleh Admin
-- **Deskripsi:** Admin mengelola katalog 4 rumpun dan 20 minat beserta kompetensi, akun non-Kader, peran, cakupan dan kapasitas Fasilitator, profil Mentor, serta keputusan atas akun dorman.
+- **Deskripsi:** Admin mengelola katalog 4 rumpun dan 20 minat beserta kompetensi, akun non-Kader, peran, kapasitas Fasilitator per Kader, profil Mentor, semester, serta keputusan atas akun dorman.
 - **Memenuhi:** BR-001, BR-003, BR-008
-- **Cerita Pengguna:** Sebagai Admin, saya ingin mengelola katalog minat, akun, penugasan Fasilitator, dan data Mentor di satu tempat, agar pencocokan dan rujukan berjalan di atas data yang akurat.
+- **Cerita Pengguna:** Sebagai Admin, saya ingin mengelola katalog, akun, kapasitas Fasilitator, dan data Mentor di satu tempat, agar pencocokan dan rujukan berjalan di atas data yang akurat.
 - **Kriteria Penerimaan:**
   - [ ] Sistem menyediakan empat rumpun tetap: Entrepreneur, Politisi, Akademisi, dan Pengabdi Persyarikatan; setiap minat wajib dipetakan ke tepat satu rumpun.
   - [ ] Admin mengelola 20 minat dengan nama, deskripsi, rumpun, 3–5 kompetensi, dan status aktif/nonaktif; minat tidak dapat diaktifkan jika kompetensinya kurang dari 3 atau lebih dari 5, atau belum memiliki sedikitnya satu Mentor aktif yang mencakup minat tersebut.
-  - [ ] Katalog rekomendasi 20 minat beserta rumpun, deskripsi, dan kompetensinya tercantum pada Lampiran A; Admin dapat menyunting katalog tersebut selama aturan aktivasi dan pencatatan audit terpenuhi.
-  - [ ] Minat nonaktif disembunyikan dari pilihan baru; pendampingan yang sudah ada tidak terpengaruh.
-  - [ ] Minat yang sudah dirujuk oleh permintaan atau pendampingan tidak dapat dihapus, hanya dinonaktifkan.
-  - [ ] Admin membuat akun untuk peran Fasilitator, Mentor, dan Admin (nama, surel unik, peran, kata sandi sementara); pengguna wajib mengganti kata sandi sementara saat pertama kali masuk. Kader mendaftar sendiri melalui PR-001.
-  - [ ] Kader wajib mengisi biodata terlebih dahulu pada formulir pendaftaran mandiri (lihat PR-001); setelah biodata valid, akun Kader langsung aktif tanpa persetujuan Admin dan muncul di daftar pengguna Admin.
+  - [ ] Katalog rekomendasi 20 minat beserta rumpun, deskripsi, dan kompetensinya tercantum pada Lampiran A; Admin dapat menyunting katalog selama aturan aktivasi dan pencatatan audit terpenuhi.
+  - [ ] Minat nonaktif disembunyikan dari pilihan baru; siklus minat yang sudah ada tidak terpengaruh. Minat yang sudah dirujuk tidak dapat dihapus, hanya dinonaktifkan.
+  - [ ] Admin membuat akun untuk peran Fasilitator, Mentor, dan Admin (nama, username unik, email unik, peran, kata sandi sementara); pengguna wajib mengganti kata sandi sementara saat pertama kali masuk dan login menggunakan username. Kader mendaftar sendiri melalui PR-001.
   - [ ] Admin dapat melihat akun Kader yang mendaftar mandiri, mengubah peran, mengatur ulang kata sandi, serta menonaktifkan atau mengaktifkan kembali akun semua peran.
-  - [ ] Akun nonaktif tidak dapat masuk dan dikecualikan dari pencocokan serta rujukan; riwayat tetap dapat dibaca Admin.
-  - [ ] Akun Admin aktif terakhir tidak dapat dinonaktifkan atau diturunkan perannya.
-  - [ ] Admin mengatur cakupan 1–2 minat untuk setiap Fasilitator dan kapasitas pendampingan aktif; kapasitas tidak boleh diatur di bawah jumlah pendampingan aktif saat ini.
+  - [ ] Akun nonaktif tidak dapat masuk dan dikecualikan dari pencocokan/rujukan; riwayat tetap dapat dibaca Admin. Akun Admin aktif terakhir tidak dapat dinonaktifkan atau diturunkan perannya.
+  - [ ] Admin mengatur **kapasitas Kader aktif** (bilangan bulat 1–999) untuk setiap Fasilitator; kapasitas adalah jumlah maksimum Kader dengan pendampingan `aktif`. Kapasitas tidak boleh diatur di bawah jumlah Kader aktif saat ini. Tidak ada pengaturan cakupan minat/rumpun untuk Fasilitator.
   - [ ] Admin mengatur konfigurasi semester aktif (nama, tanggal mulai, tanggal selesai) yang menjadi periode bawaan dasbor; hanya satu semester dapat berstatus aktif pada satu waktu.
-  - [ ] Admin mengelola profil Mentor: minat keahlian (sedikitnya satu minat aktif), jabatan/organisasi (opsional), biografi singkat (opsional, maks. 300 karakter), serta surel dan/atau nomor WhatsApp Mentor (wajib, sedikitnya satu).
-  - [ ] Fasilitator dengan pendampingan aktif tidak dapat dinonaktifkan sebelum pendampingan dialihkan atau selesai.
-  - [ ] Mentor dengan rujukan `menunggu` atau `diterima` tidak dapat dinonaktifkan sebelum rujukan selesai, ditolak, atau dibatalkan.
-  - [ ] Mentor yang merupakan satu-satunya Mentor aktif untuk suatu minat aktif tidak dapat dinonaktifkan sebelum ada Mentor aktif pengganti atau minat tersebut dinonaktifkan.
-  - [ ] Kader dengan pendampingan aktif atau permintaan terbuka tidak dapat dinonaktifkan sebelum pendampingan diakhiri atau permintaan dibatalkan.
-  - [ ] Sistem menandai akun aktif yang tidak pernah masuk selama 6 bulan berturut-turut sebagai akun dorman dan mengirim notifikasi dalam aplikasi kepada Admin; sistem tidak menonaktifkan akun secara otomatis.
-  - [ ] Admin memutuskan untuk menonaktifkan, membiarkan tetap aktif, atau mengaktifkan kembali akun dorman; tidak ada penghapusan data otomatis, dan seluruh data tetap tersimpan di basis data.
-  - [ ] Setiap perubahan Admin atas peran, status akun, katalog, kompetensi, cakupan, kapasitas, profil Mentor, dan penugasan dicatat dalam catatan audit beserta aktor dan waktu.
+  - [ ] Admin mengelola profil Mentor: minat keahlian (sedikitnya satu minat aktif), jabatan/organisasi (opsional), biografi singkat (opsional, maks. 300 karakter), serta email dan/atau nomor WhatsApp Mentor (wajib, sedikitnya satu).
+  - [ ] Fasilitator dengan pendampingan `aktif` tidak dapat dinonaktifkan sebelum pendampingan dialihkan atau diakhiri.
+  - [ ] Mentor dengan rujukan `menunggu` atau `diterima` tidak dapat dinonaktifkan sebelum rujukan selesai, ditolak, atau dibatalkan. Mentor yang satu-satunya Mentor aktif untuk suatu minat aktif tidak dapat dinonaktifkan sebelum ada pengganti atau minat dinonaktifkan.
+  - [ ] Kader dengan pendampingan `aktif` atau permintaan terbuka tidak dapat dinonaktifkan sebelum pendampingan diakhiri atau permintaan dibatalkan.
+  - [ ] Sistem menandai akun aktif yang tidak masuk selama 6 bulan berturut-turut sebagai akun dorman dan mengirim notifikasi dalam aplikasi kepada Admin; Admin memutuskan menonaktifkan, membiarkan, atau mengaktifkan kembali. Tidak ada penonaktifan atau penghapusan data otomatis.
+  - [ ] Setiap perubahan Admin atas peran, status akun, katalog, kompetensi, kapasitas Fasilitator, profil Mentor, penugasan, semester, dan keputusan akun dorman dicatat dalam catatan audit beserta aktor dan waktu.
 
 #### PR-008: Dasbor Pemantauan
-- **Deskripsi:** Dasbor sesuai peran menampilkan status kader, permintaan, pendampingan, rujukan Mentor, asesmen, dan akun dorman, beserta tampilan tinjauan bulanan untuk Admin.
+- **Deskripsi:** Dasbor sesuai peran menampilkan status Kader, permintaan pendampingan, 3 penugasan, siklus minat, rujukan dan catatan pertemuan Mentor, asesmen, refleksi Kader, akun dorman, serta ringkasan bulanan Admin.
 - **Memenuhi:** BR-008
-- **Cerita Pengguna:** Sebagai Admin, saya ingin melihat hambatan dan kemajuan secara sekilas, agar saya dapat bertindak sebelum kader berhenti di tengah proses dan melapor ke Pengurus dengan data yang kredibel.
+- **Cerita Pengguna:** Sebagai Admin, saya ingin melihat hambatan dan kemajuan secara sekilas, agar saya dapat bertindak sebelum Kader berhenti di tengah proses dan melapor ke Pengurus dengan data yang kredibel.
 - **Kriteria Penerimaan:**
-  - [ ] Beranda Kader menampilkan status setiap pendampingan per minat beserta rumpunnya, langkah yang perlu dilakukan berikutnya (mis. mengisi asesmen awal, menambah refleksi, mengirim asesmen akhir), kemajuan rencana, dan status rujukan Mentor (tanpa kontak Mentor).
-  - [ ] Beranda Fasilitator menampilkan permintaan yang menunggu respons dan kader aktif yang dikelompokkan berdasarkan rumpun dan minat, beban terhadap kapasitas, serta menyoroti rencana yang belum diterbitkan, asesmen awal atau akhir yang terlambat, pendampingan tanpa sesi lebih dari 30 hari, rujukan Mentor `menunggu` lebih dari 3 hari kerja, dan rujukan `diterima` yang sedang berjalan.
-  - [ ] Beranda Mentor menampilkan rujukan `menunggu` yang perlu direspons, rujukan `diterima` yang sedang berjalan, serta riwayat rujukan `selesai`, `ditolak`, atau `dibatalkan` miliknya; setiap rujukan menaut ke detail konteks kader dan formulir catatan/hasil.
-  - [ ] Dasbor Admin memakai periode bawaan semester berjalan dan dapat disaring berdasarkan periode, rumpun, minat, Fasilitator, dan Mentor.
-  - [ ] Dasbor Admin menampilkan: kader aktif; permintaan berdasarkan status dan umur; permintaan `belum_terhubung`; permintaan `menunggu` lebih dari 7 hari; pendampingan aktif per rumpun/minat dan Fasilitator dibandingkan kapasitas; pendampingan aktif tanpa rencana diterbitkan setelah 14 hari; pendampingan aktif tanpa sesi lebih dari 30 hari; kelengkapan asesmen awal dan akhir; rujukan Mentor per status; rujukan `menunggu` lebih dari 3 hari kerja; jumlah Mentor aktif per minat; serta akun dorman yang menunggu keputusan Admin.
-  - [ ] Dasbor Admin menampilkan indikator hasil di balik BO-001 sampai BO-006: persentase permintaan yang diterima dalam 7 hari, persentase pendampingan aktif dengan sedikitnya 2 catatan sesi per bulan, persentase kader terasesmen yang meningkat minimal 1 poin pada sedikitnya satu kompetensi, persentase rujukan yang direspons dalam 3 hari kerja, dan persentase rujukan yang selesai dengan catatan hasil.
+  - [ ] Beranda Kader menampilkan langkah berikutnya: melengkapi onboarding, mengerjakan/mengirim penugasan, memperbaiki penugasan setelah revisi, mengisi asesmen awal, membaca catatan pertemuan Mentor, menulis refleksi dan rencana aksi, mengisi asesmen akhir, atau memulai siklus baru; status permintaan dan rujukan tampil tanpa kontak Mentor.
+  - [ ] Beranda Fasilitator menampilkan permintaan pendampingan yang menunggu respons, daftar Kader binaan beserta minat/rumpun dan beban terhadap kapasitas, progres 3 penugasan, penugasan lewat tenggat, kiriman penugasan yang menunggu tinjauan, asesmen terlambat, pendampingan tanpa sesi >30 hari, rujukan `menunggu` >3 hari kerja, dan rujukan `selesai` yang belum direfleksikan Kader.
+  - [ ] Beranda Mentor menampilkan rujukan `menunggu` yang perlu direspons, rujukan `diterima` berjalan (dengan pintasan menambah catatan pertemuan dan menutup rujukan), serta riwayat `selesai`/`ditolak`/`dibatalkan` miliknya.
+  - [ ] Dasbor Admin memakai semester aktif sebagai periode bawaan dan dapat disaring berdasarkan periode (semester), rumpun, minat, Fasilitator, dan Mentor.
+  - [ ] Dasbor Admin menampilkan: Kader terdaftar dan Kader aktif (metrik); permintaan pendampingan per status dan umur; `belum_terhubung`; `menunggu` >7 hari; pendampingan `aktif` per Fasilitator dibandingkan kapasitas Kader; sebaran siklus minat per rumpun/minat; pendampingan aktif yang belum memiliki 3 penugasan setelah 14 hari; penugasan lewat tenggat yang belum `diterima`; penugasan `dikumpulkan`; pendampingan aktif tanpa sesi >30 hari; kelengkapan asesmen awal dan akhir; rujukan Mentor per status; rujukan `menunggu` >3 hari kerja; rujukan `selesai` yang belum direfleksikan; jumlah Mentor aktif per minat dan peringatan minat aktif tanpa Mentor; akun dorman yang menunggu keputusan Admin.
+  - [ ] Dasbor Admin menampilkan indikator BO-001 sampai BO-006: persentase pendampingan yang memiliki 3 penugasan ditetapkan dalam 14 hari, persentase permintaan pendampingan yang diterima dalam 7 hari, persentase pendampingan aktif dengan sedikitnya 2 catatan sesi per bulan, persentase Kader terasesmen yang meningkat minimal 1 poin pada sedikitnya satu kompetensi, persentase rujukan yang direspons dalam 3 hari kerja, dan persentase rujukan yang selesai dengan catatan hasil.
   - [ ] Setiap metrik dan tanda menaut ke daftar rekaman terkait yang sudah tersaring agar Admin dapat segera bertindak.
-  - [ ] Tampilan ringkasan bulanan hanya-baca menyajikan indikator BO-001 sampai BO-006 untuk periode terpilih.
-  - [ ] Angka dasbor selalu sesuai dengan rekaman sumber pada saat kueri.
-  - [ ] Akses dibatasi sesuai peran: Kader hanya melihat catatannya sendiri, Fasilitator hanya melihat kader yang ditugaskan kepadanya, Mentor hanya melihat rujukan yang ditujukan kepadanya beserta konteks kader terkait, dan Admin melihat seluruh catatan. Kontak Mentor tidak ditampilkan di dasbor.
+  - [ ] Tampilan ringkasan bulanan hanya-baca menyajikan indikator BO-001 sampai BO-006 untuk periode terpilih; angka dasbor selalu sesuai rekaman sumber pada saat kueri.
+  - [ ] Akses dibatasi sesuai peran: Kader hanya melihat catatannya sendiri, Fasilitator hanya melihat Kader yang ditugaskan kepadanya, Mentor hanya melihat rujukan yang ditujukan kepadanya beserta konteks Kader terkait, dan Admin melihat seluruh catatan. Kontak Mentor tidak ditampilkan di dasbor.
 
 #### PR-009: Notifikasi & Pengingat Dalam Aplikasi
-- **Deskripsi:** Notifikasi dalam aplikasi memberi tahu pengguna tentang tindakan yang perlu ditindaklanjuti, peringatan Admin untuk langkah yang terlambat, dan penandaan akun dorman. Versi awal tidak mengirim surel atau WhatsApp.
+- **Deskripsi:** Notifikasi dalam aplikasi memberi tahu pengguna tentang tindakan yang perlu ditindaklanjuti (permintaan, penugasan, catatan pertemuan Mentor, refleksi, rujukan, asesmen), peringatan Admin untuk langkah terlambat, dan penandaan akun dorman. Versi awal tidak mengirim email atau WhatsApp.
 - **Memenuhi:** BR-009
-- **Cerita Pengguna:** Sebagai pengguna, saya ingin mendapat pemberitahuan di aplikasi ketika ada hal yang membutuhkan perhatian saya, agar permintaan, pendampingan, rujukan, dan keputusan akun tidak tertahan.
+- **Cerita Pengguna:** Sebagai pengguna, saya ingin mendapat pemberitahuan di aplikasi ketika ada hal yang membutuhkan perhatian saya, agar permintaan, penugasan, pendampingan, rujukan, dan keputusan akun tidak tertahan.
 - **Kriteria Penerimaan:**
-  - [ ] Notifikasi dalam aplikasi muncul untuk: Kader baru mendaftar (Admin); permintaan baru (Fasilitator); permintaan diterima atau ditolak (Kader); permintaan dibatalkan oleh Kader (Fasilitator) atau oleh Admin (Kader dan Fasilitator); penugasan atau pengalihan Admin (Kader dan Fasilitator); rencana diterbitkan (Kader); catatan sesi baru (Kader); rujukan baru (Mentor); rujukan diterima atau ditolak (Fasilitator dan Kader); rujukan selesai (Fasilitator dan Kader); rujukan dibatalkan (Fasilitator, Mentor, dan Kader); tinjauan akhir siklus dibuka (Kader); dan asesmen dikirim (Fasilitator).
-  - [ ] Peringatan Admin dalam aplikasi muncul untuk: permintaan `menunggu` lebih dari 3 hari, permintaan `belum_terhubung` lebih dari 7 hari, rencana belum diterbitkan setelah 14 hari, pendampingan aktif tanpa sesi lebih dari 30 hari, rujukan Mentor `menunggu` lebih dari 3 hari kerja, dan akun aktif yang tidak masuk selama 6 bulan berturut-turut (akun dorman).
+  - [ ] Notifikasi dalam aplikasi muncul untuk: Kader baru mendaftar (Admin); permintaan pendampingan baru `menunggu` (Fasilitator); permintaan diterima/ditolak (Kader); permintaan dibatalkan oleh Kader (Fasilitator) atau Admin (Kader dan Fasilitator); penugasan/pengalihan Admin (Kader dan Fasilitator); **penugasan diberikan (Kader); penugasan dikumpulkan (Fasilitator); revisi penugasan (Kader); penugasan diterima (Kader);** catatan sesi baru (Kader); rujukan baru (Mentor); rujukan diterima/ditolak (Fasilitator dan Kader); **catatan pertemuan Mentor baru (Fasilitator dan Kader);** rujukan selesai (Fasilitator dan Kader); **refleksi dan rencana aksi Kader dikirim (Fasilitator);** rujukan dibatalkan (Fasilitator, Mentor, dan Kader); tinjauan akhir siklus dibuka (Kader); asesmen dikirim (Fasilitator); **siklus minat baru dimulai (Fasilitator)**.
+  - [ ] Peringatan Admin dalam aplikasi muncul untuk: permintaan `menunggu` >3 hari; `belum_terhubung` >7 hari; **3 penugasan belum lengkap ditetapkan >14 hari sejak pendampingan aktif; penugasan lewat tenggat dan belum `diterima`;** pendampingan aktif tanpa sesi >30 hari; rujukan Mentor `menunggu` >3 hari kerja; akun aktif yang tidak masuk 6 bulan berturut-turut (akun dorman).
   - [ ] Notifikasi akun dorman dibuat satu kali saat akun melewati 6 bulan tanpa masuk dan tidak berulang sampai akun kembali masuk lalu kembali memenuhi syarat dorman; notifikasi ini tidak mengubah status akun.
-  - [ ] Seluruh notifikasi pada versi awal hanya tampil di dalam aplikasi; tidak ada pengiriman surel atau WhatsApp.
+  - [ ] Seluruh notifikasi pada versi awal hanya tampil di dalam aplikasi; tidak ada pengiriman email atau WhatsApp.
   - [ ] Pengguna melihat jumlah belum dibaca, dapat menandai notifikasi sebagai sudah dibaca, dapat membuka rekaman terkait dari notifikasi, dan tidak menerima notifikasi ganda untuk peristiwa yang sama.
-  - [ ] Notifikasi dan tautannya tidak pernah menampilkan kontak Mentor kepada Kader.
+  - [ ] Notifikasi dan tautannya tidak pernah menampilkan kontak Mentor kepada Kader; catatan pertemuan Mentor yang dikirim ke Kader tidak memuat kontak Mentor.
 
 #### PR-012: Halaman Informasi Publik
-- **Deskripsi:** Halaman informasi publik di `/` yang dapat diakses tanpa login untuk memperkenalkan program Platform Digital Perkaderan IMM Uinsa Surabaya sebelum pengunjung masuk atau mendaftar. Halaman menyediakan tombol yang jelas menuju halaman Masuk dan pendaftaran Kader.
+- **Deskripsi:** Halaman informasi publik di `/` yang dapat diakses tanpa login untuk memperkenalkan Platform Digital Perkaderan IMM Uinsa Surabaya sebelum pengunjung masuk atau mendaftar. Halaman menyediakan tombol yang jelas menuju halaman Masuk dan pendaftaran Kader.
 - **Memenuhi:** BR-012
 - **Cerita Pengguna:** Sebagai calon kader atau pengunjung, saya ingin melihat informasi lengkap tentang program, rumpun minat, dan alur pendampingan terlebih dahulu, agar saya memahami manfaatnya sebelum memutuskan masuk atau mendaftar.
 - **Kriteria Penerimaan:**
   - [ ] Halaman informasi publik tersedia di `/` dan dapat diakses tanpa login; halaman hanya memanggil endpoint publik berita (`GET /api/berita`) untuk mengambil berita dari situs resmi IMM Uinsa Surabaya, tidak memanggil API terproteksi, dan tidak memuat data pribadi, daftar akun, statistik operasional, atau kontak Mentor.
-  - [ ] Halaman memuat: identitas program, ringkasan tujuan/manfaat, 4 rumpun tetap dan 20 minat dari PRD Lampiran A, alur pendampingan (daftar → pilih minat → pendampingan → rujukan Mentor → asesmen/tinjauan), berita terbaru dari situs resmi IMM Uinsa Surabaya (judul, tanggal, ringkasan, gambar, tautan artikel asli), dan footer. Bagian peran pengguna dan FAQ tidak ditampilkan.
+  - [ ] Halaman memuat: identitas program, ringkasan tujuan/manfaat, 4 rumpun tetap dan 20 minat dari PRD Lampiran A (dengan tab saring rumpun dan dialog detail kompetensi target), alur pendampingan yang mencakup onboarding, 3 penugasan, rujukan Mentor, catatan pertemuan dan refleksi, asesmen/tinjauan, berita terbaru dari situs resmi IMM Uinsa Surabaya, FAQ singkat berbentuk accordion, dan footer. Bagian peran pengguna tidak ditampilkan.
   - [ ] Bagian berita memiliki keadaan memuat, kosong, dan gagal muat; saat kosong atau gagal muat, pengunjung melihat pesan yang jelas dan tautan ke situs resmi IMM Uinsa Surabaya tanpa menghalangi tombol Masuk dan Daftar sebagai Kader.
   - [ ] Tombol/tautan "Masuk" mengarah ke `/masuk` dan "Daftar sebagai Kader" mengarah ke `/daftar`; kedua tombol terlihat jelas di bagian atas halaman dan dapat dijangkau dari ponsel.
   - [ ] Pengguna yang sudah memiliki sesi masuk dan membuka `/` diarahkan ke dasbor sesuai perannya (atau `/ganti-kata-sandi` bila wajib mengganti kata sandi).
@@ -317,7 +338,7 @@ Aplikasi web yang mengutamakan ponsel dengan empat aktor: Kader, Fasilitator, Me
 - **Memenuhi:** BR-010
 - **Cerita Pengguna:** Sebagai Admin, saya ingin mengekspor rekaman yang sudah tersaring, agar saya dapat menganalisisnya dan melampirkan bukti pada laporan semester.
 - **Kriteria Penerimaan:**
-  - [ ] Kumpulan data yang dapat diekspor: akun dan kader, pendampingan, rencana dan tujuan, catatan sesi, rujukan Mentor, serta perbandingan asesmen.
+  - [ ] Kumpulan data yang dapat diekspor: akun dan Kader, pendampingan, penugasan Kader, catatan sesi, rujukan Mentor, catatan pertemuan Mentor, serta perbandingan asesmen awal dan akhir per siklus minat.
   - [ ] Ekspor mengikuti saringan periode, rumpun, minat, Fasilitator, dan Mentor yang sedang diterapkan; berkas dapat dibuka dengan benar di aplikasi lembar kerja umum.
   - [ ] Ekspor tidak pernah menyertakan nilai cacah kata sandi atau kata sandi sementara.
   - [ ] Data kontak Mentor hanya disertakan pada ekspor rujukan yang dilakukan Admin.
@@ -337,18 +358,19 @@ Aplikasi web yang mengutamakan ponsel dengan empat aktor: Kader, Fasilitator, Me
 - Halaman dimuat kurang dari 2 detik pada koneksi 4G; aksi API umum merespons dalam 500 ms pada p95.
 - Kueri dasbor dan daftar kembali dalam 1 detik untuk skala yang diharapkan.
 - Pencatatan sesi dapat diselesaikan dalam satu layar formulir yang ringkas, tanpa langkah tambahan selain mengisi catatan dan menyimpan.
+- Pemberian dan pengiriman penugasan dapat diselesaikan dalam satu layar formulir ringkas; tautan bukti tidak memerlukan unggah berkas.
 
 ### Keamanan & Privasi
-- Pendaftaran mandiri Kader divalidasi (biodata wajib, surel dan NIM unik, kebijakan kata sandi kuat, pembatasan laju pendaftaran); autentikasi surel dan kata sandi dengan pencacahan kata sandi yang kuat (Argon2id atau bcrypt), masa berlaku sesi, pembatasan percobaan masuk, dan perlindungan terhadap kerentanan web umum (OWASP Top 10).
-- Otorisasi diberlakukan di sisi server pada setiap permintaan: Kader → catatan sendiri; Fasilitator → kader yang ditugaskan; Mentor → rujukan yang ditujukan kepadanya; Admin → seluruh catatan.
+- Pendaftaran mandiri Kader divalidasi (username unik dan kebijakan kata sandi kuat, pembatasan laju pendaftaran), pelengkapan biodata memvalidasi email dan NIM unik, serta autentikasi menggunakan username dan kata sandi dengan pencacahan kata sandi yang kuat (Argon2id atau bcrypt), masa berlaku sesi, pembatasan percobaan masuk, dan perlindungan terhadap kerentanan web umum (OWASP Top 10).
+- Otorisasi diberlakukan di sisi server pada setiap permintaan: Kader → catatan sendiri; Fasilitator → Kader yang ditugaskan; Mentor → rujukan yang ditujukan kepadanya; Admin → seluruh catatan.
 - Seluruh lalu lintas melalui HTTPS (TLS 1.2+); data terenkripsi saat disimpan di penyedia layanan.
 - Kumpulkan data pribadi seperlunya. Kontak Mentor dapat dilihat oleh Admin dan Fasilitator (pada pilihan Mentor dan detail rujukan), serta oleh Mentor pada profilnya sendiri; kontak Mentor tidak pernah ditampilkan kepada Kader di aplikasi.
 - Tangani data pribadi sesuai UU PDP No. 27/2022 dan aturan kampus, terbitkan pemberitahuan privasi, dan sampaikan bahwa data disimpan di basis data tanpa penghapusan otomatis; akun dorman ditandai untuk keputusan Admin.
-- Catatan audit untuk perubahan peran, status akun, katalog, kapasitas/cakupan, profil Mentor, penugasan/pengalihan, keputusan akun dorman, dan ekspor.
+- Catatan audit untuk perubahan peran, status akun, katalog, kapasitas Fasilitator, profil Mentor, penugasan/pengalihan, keputusan akun dorman, dan ekspor.
 
 ### Skalabilitas
-- Dirancang untuk skala IMM Uinsa: kapasitas uji hingga 500 akun terdaftar, 150 kader aktif, 50 Fasilitator, 40 Mentor, 20 minat, dan 10.000 catatan sesi tanpa perancangan ulang.
-- Indeks basis data pada peran/status pengguna, tanggal masuk terakhir, rumpun/minat, status/Fasilitator/minat pendampingan, tanggal sesi, status/Mentor rujukan, dan periode asesmen.
+- Dirancang untuk skala IMM Uinsa: kapasitas uji hingga 500 akun terdaftar, 150 Kader aktif, 50 Fasilitator, 40 Mentor, 20 minat, dan 10.000 catatan sesi tanpa perancangan ulang.
+- Indeks basis data pada peran/status pengguna, tanggal masuk terakhir, rumpun/minat, status/Fasilitator pendampingan, status/siklus minat, status penugasan, tanggal sesi, status/Mentor rujukan, dan periode asesmen.
 
 ### Aksesibilitas
 - Target WCAG 2.1 AA: navigasi papan ketik, fokus terlihat, label semantik, kontras teks 4,5:1, status tidak hanya disampaikan melalui warna, dan target sentuh minimal 44×44 px.
@@ -368,61 +390,71 @@ Aplikasi web yang mengutamakan ponsel dengan empat aktor: Kader, Fasilitator, Me
 
 ### Prinsip Desain
 - **Satu langkah berikutnya yang jelas:** setiap dasbor dan halaman detail memberi tahu pengguna apa yang perlu dilakukan selanjutnya.
-- **Status selalu terlihat:** status permintaan, rencana, asesmen, rujukan, dan siklus memakai label yang jelas, bukan hanya warna.
-- **Ringan secara desain:** pencatatan sesi dan refleksi harus cukup cepat untuk dilakukan dari ponsel setelah pertemuan.
-- **Dikelompokkan berdasarkan rumpun dan minat:** kader, Fasilitator, dan Admin melihat data dalam dua tingkat ini.
+- **Status selalu terlihat:** status permintaan, penugasan, siklus, asesmen, rujukan, dan refleksi memakai label yang jelas, bukan hanya warna.
+- **Ringan secara desain:** pencatatan sesi, pengiriman penugasan, dan refleksi harus cukup cepat untuk dilakukan dari ponsel.
+- **Dikelompokkan berdasarkan rumpun dan minat:** Kader, Fasilitator, dan Admin melihat data dalam dua tingkat ini; penugasan dan sesi berada di tingkat Kader–Fasilitator.
 - **Privasi sesuai peran:** data pribadi dan kontak hanya muncul di tempat yang memang dibutuhkan peran tersebut; kontak Mentor tidak tampil untuk Kader.
 
 ### Layar & Alur
-Peta layar tingkat tinggi (tata letak dan status rinci akan ditentukan dalam [DESIGN.md](./DESIGN.md) dan [FSD.md](./FSD.md)):
-- Publik: halaman informasi publik (`/`) berisi ringkasan program, 4 rumpun dan 20 minat, alur pendampingan, berita terbaru dari situs resmi IMM Uinsa Surabaya, serta tombol Masuk dan Daftar sebagai Kader.
-- Autentikasi: pendaftaran mandiri Kader, masuk, ganti kata sandi saat pertama masuk untuk akun buatan Admin, dan pengaturan ulang kata sandi melalui Admin.
-- Kader: pemilihan 1–3 minat beserta rumpunnya, beranda berisi langkah berikutnya, detail pendampingan (rencana, sesi, rujukan, asesmen), pusat notifikasi.
-- Fasilitator: beranda berisi permintaan dan kader binaan yang dikelompokkan per rumpun/minat, beban terhadap kapasitas, ruang kerja pendampingan, formulir rujukan Mentor, tinjauan akhir siklus.
-- Mentor: beranda rujukan masuk, detail rujukan beserta konteks kader, catatan pendampingan dan hasil, pusat notifikasi.
-- Admin: antrean pencocokan, pengguna dan akun dorman, katalog 4 rumpun dan 20 minat beserta kompetensi, cakupan dan kapasitas Fasilitator, profil dan minat keahlian Mentor, dasbor dan ringkasan bulanan, pusat notifikasi.
+Peta layar tingkat tinggi (tata letak dan status rinci ditentukan dalam [DESIGN.md](./DESIGN.md) dan [FSD.md](./FSD.md)):
+- Publik: halaman informasi publik (`/`) berisi ringkasan program, 4 rumpun dan 20 minat, alur pendampingan (termasuk 3 penugasan dan rujukan Mentor), berita terbaru dari situs resmi IMM Uinsa Surabaya, serta tombol Masuk dan Daftar sebagai Kader.
+- Autentikasi & onboarding: pendaftaran mandiri Kader dengan username dan password, masuk dengan username, pelengkapan biodata Kader setelah masuk, orientasi minat + pemilihan satu Fasilitator, ganti kata sandi saat pertama masuk untuk akun buatan Admin, dan pengaturan ulang kata sandi melalui Admin.
+- Kader: dasbor langkah berikutnya, Rencana Pengembangan (3 penugasan), siklus minat (rujukan Mentor, catatan pertemuan, refleksi dan rencana aksi, asesmen), sesi pendampingan, pusat notifikasi, profil.
+- Fasilitator: beranda permintaan dan Kader binaan, ruang kerja Kader (3 penugasan, sesi, siklus minat, rujukan Mentor, tinjauan akhir), pusat notifikasi.
+- Mentor: beranda rujukan masuk, detail rujukan beserta konteks Kader, daftar catatan pertemuan, catatan hasil, pusat notifikasi.
+- Admin: antrean pencocokan, pengguna dan akun dorman, katalog 4 rumpun dan 20 minat beserta kompetensi, kapasitas Fasilitator, profil dan minat keahlian Mentor, semester, dasbor dan ringkasan bulanan, ekspor laporan, pusat notifikasi.
 
 ### Interaksi Utama
 | Interaksi | Pemicu | Perilaku | Umpan Balik |
 |-----------|--------|----------|-------------|
-| Buka halaman informasi publik | Pengunjung membuka `/` | Menampilkan informasi program, 4 rumpun dan 20 minat, alur, berita terbaru dari situs resmi IMM Uinsa Surabaya, serta tombol Masuk dan Daftar | Halaman tampil tanpa login; berita dimuat dari endpoint publik dan memiliki keadaan memuat/kosong/gagal; bila gagal tampil tautan ke situs resmi; tombol mengarah ke `/masuk` atau `/daftar`; pengguna yang sudah masuk diarahkan ke dasbor |
-| Daftar dan kirim pilihan minat | Kader mendaftar lalu mengirim 1–3 minat dan tujuan | Sistem memvalidasi data, memetakan rumpun, dan mengarahkan setiap minat ke Fasilitator atau antrean Admin | Akun aktif; konfirmasi dengan status, rumpun per minat, dan langkah berikutnya |
-| Terima atau tolak permintaan | Fasilitator menanggapi permintaan | Terima membuat pendampingan aktif; tolak wajib beralasan | Status diperbarui di kedua dasbor; kader yang ditolak melihat pilihan berikutnya |
-| Terbitkan rencana pengembangan | Fasilitator menerbitkan draf | Wajib 1–3 tujuan yang valid | Status rencana menjadi `aktif` dan teks tujuan terkunci |
+| Buka halaman informasi publik | Pengunjung membuka `/` | Menampilkan informasi program, 4 rumpun dan 20 minat, alur, berita terbaru, serta tombol Masuk dan Daftar | Halaman tampil tanpa login; berita memiliki keadaan memuat/kosong/gagal; pengguna masuk diarahkan ke dasbor |
+| Selesaikan onboarding | Kader mengirim biodata, 1–3 minat, dan pilihan Fasilitator | Sistem memvalidasi, memetakan rumpun, dan membuat satu permintaan pendampingan | Status `menunggu` atau `belum_terhubung`; dasbor terbuka dengan langkah berikutnya |
+| Terima atau tolak permintaan | Fasilitator menanggapi permintaan | Terima membuat pendampingan aktif dan siklus minat aktif; tolak wajib beralasan | Status diperbarui di kedua dasbor; Kader melihat pilihan berikutnya |
+| Beri penugasan | Fasilitator menyimpan penugasan (maks. 3) | Wajib judul, instruksi, hasil yang diharapkan, dan tenggat | Penugasan muncul di dasbor Kader; penghitung "x/3" |
+| Kirim penugasan | Kader mengirim catatan dan tautan bukti | Mengubah status menjadi `dikumpulkan`; tautan harus URL valid | Status diperbarui; Fasilitator mendapat notifikasi |
+| Tinjau penugasan | Fasilitator menerima atau meminta revisi | Terima mengunci penugasan; revisi wajib umpan balik | Kader mendapat notifikasi; setelah 3 diterima, status `siap_rujukan` |
 | Catat sesi | Fasilitator menyimpan formulir sesi | Memvalidasi tanggal dan isian wajib | Sesi muncul di linimasa; tanda sesi terakhir hilang |
-| Buat rujukan Mentor | Fasilitator menyimpan rujukan | Memilih Mentor aktif yang sesuai dan wajib mencentang persetujuan kader | Rujukan muncul di beranda Mentor; kontak Mentor tidak tampil untuk Kader |
-| Terima atau tolak rujukan | Mentor menanggapi rujukan | Terima mengubah status menjadi `diterima` dan memberi tahu Fasilitator untuk menyerahkan kontak Mentor kepada kader; tolak wajib beralasan | Status rujukan diperbarui dan tercatat di riwayat |
-| Pengalihan oleh Admin | Admin mengganti Fasilitator pendampingan aktif | Wajib Fasilitator baru yang memenuhi syarat dan alasan | Akses berpindah, riwayat dipertahankan, pihak terkait melihat perubahan |
-| Tindak lanjut akun dorman | Sistem mendeteksi akun tidak masuk 6 bulan | Sistem memberi notifikasi dalam aplikasi kepada Admin; status akun tidak berubah otomatis | Admin memutuskan nonaktifkan, biarkan, atau aktifkan kembali; keputusan tercatat |
+| Buat rujukan Mentor | Fasilitator menyimpan rujukan pada siklus minat | Hanya jika `siap_rujukan`; memilih Mentor aktif yang sesuai dan mencentang persetujuan Kader | Rujukan muncul di beranda Mentor; kontak Mentor tidak tampil untuk Kader |
+| Respons rujukan | Mentor menerima atau menolak | Terima mengubah status menjadi `diterima`; tolak wajib alasan | Fasilitator mendapat kontak Mentor dan memberikannya kepada Kader di luar platform |
+| Tambah catatan pertemuan | Mentor menyimpan catatan pertemuan | Wajib tanggal dan catatan; dapat menambah beberapa catatan | Catatan tampil untuk Kader, Fasilitator, dan Admin; Kader mendapat notifikasi |
+| Tutup rujukan | Mentor menandai `selesai` | Wajib sedikitnya satu catatan pertemuan dan catatan hasil | Catatan terkunci; Kader dan Fasilitator mendapat notifikasi |
+| Refleksi Kader | Kader mengirim refleksi dan rencana aksi | Refleksi 5–500 karakter; 1–3 langkah dengan tenggat | Fasilitator mendapat notifikasi; syarat penutupan siklus terpenuhi |
+| Tinjauan akhir siklus | Fasilitator membuka/menutup tinjauan | Syarat: asesmen awal, `siap_rujukan`, rujukan selesai dengan refleksi, komentar | Kader mengisi asesmen akhir; siklus menjadi `selesai` dan catatan terkunci |
+| Pengalihan/pengakhiran Admin | Admin mengalihkan atau mengakhiri pendampingan | Wajib Fasilitator baru (saat pengalihan) atau alasan (keduanya) | Akses berpindah atau siklus aktif menjadi `diakhiri`; riwayat dipertahankan |
+| Tindak lanjut akun dorman | Sistem mendeteksi akun tidak masuk 6 bulan | Notifikasi ke Admin; status akun tidak berubah otomatis | Admin memutuskan nonaktifkan, biarkan, atau aktifkan kembali |
 
 ---
 
 ## 8. Peluncuran & Rilis
 
 **Kriteria Peluncuran:**
-- Semua kriteria penerimaan P0 lulus Uji Penerimaan Pengguna (UAT), termasuk pemeriksaan akses untuk keempat peran.
+- Semua kriteria penerimaan P0 lulus Uji Penerimaan Pengguna (UAT), termasuk pemeriksaan akses untuk keempat peran dan migrasi aturan Opsi B (satu Fasilitator per Kader, 3 penugasan, catatan pertemuan Mentor).
 - Katalog rekomendasi pada Lampiran A telah ditinjau Bidang Perkaderan; empat rumpun dan 20 minat aktif terkonfigurasi, masing-masing dengan 3–5 kompetensi dan sedikitnya satu Mentor aktif.
-- Fasilitator aktif dengan cakupan 1–2 minat dan kapasitas total yang memadai untuk target sekitar 150 kader; Admin telah dilatih tentang pencocokan, data induk, pengelolaan Mentor, keputusan akun dorman, dan tinjauan bulanan.
-- Pemberitahuan privasi dan teks persetujuan kader untuk berbagi data kepada Mentor telah disetujui; aturan penyimpanan data tanpa penghapusan otomatis telah disosialisasikan.
-- Pencadangan dan pemulihan telah diuji; metrik dasbor telah diverifikasi terhadap data percontohan yang disiapkan; notifikasi dalam aplikasi diuji.
+- Fasilitator aktif dengan kapasitas Kader total yang memadai untuk target sekitar 150 Kader; Admin telah dilatih tentang pencocokan Kader–Fasilitator, kapasitas per Kader, data induk, pengelolaan Mentor, keputusan akun dorman, dan tinjauan bulanan.
+- Pemberitahuan privasi dan teks persetujuan Kader untuk berbagi data kepada Mentor telah disetujui; aturan penyimpanan data tanpa penghapusan otomatis telah disosialisasikan.
+- Pencadangan dan pemulihan telah diuji; metrik dasbor telah diverifikasi terhadap data percontohan; notifikasi dalam aplikasi diuji.
 
 **Rencana Peluncuran:**
-- **Tahap 1 — Percontohan (satu semester, 26 minggu):** Peluncuran pada Minggu ke-10 dengan target sekitar 150 kader, 4 rumpun, 20 minat aktif, Fasilitator dengan cakupan dan kapasitas memadai, serta sedikitnya 1 Mentor aktif per minat. Kumpulkan data dasar, tinjau pada tengah percontohan (Minggu ke-23) dan akhir percontohan (Minggu ke-36) terhadap BO-001 sampai BO-006.
-- **Tahap 2 — Peluncuran penuh:** Jika target tercapai atau terdapat rencana perbaikan yang kredibel, buka seluruh kapasitas Fasilitator dan Mentor yang disetujui untuk kader berikutnya dan aktifkan butir P1 (ekspor laporan).
+- **Tahap 1 — Percontohan (satu semester, 26 minggu):** Peluncuran pada Minggu ke-10 dengan target sekitar 150 Kader, 4 rumpun, 20 minat aktif, Fasilitator dengan kapasitas Kader memadai, serta sedikitnya 1 Mentor aktif per minat. Kumpulkan data dasar, tinjau pada tengah percontohan (Minggu ke-23) dan akhir percontohan (Minggu ke-36) terhadap BO-001 sampai BO-006.
+- **Tahap 2 — Peluncuran penuh:** Jika target tercapai atau terdapat rencana perbaikan yang kredibel, buka seluruh kapasitas Fasilitator dan Mentor yang disetujui untuk Kader berikutnya dan aktifkan butir P1 (ekspor laporan).
 - **Tahap 3 — Peningkatan:** Evaluasi butir P2 berdasarkan volume rujukan dan kebutuhan keterlibatan.
 
 **Peristiwa Analitik:**
 
 | Peristiwa | Pemicu | Properti | Tujuan |
 |------------|--------|----------|--------|
-| `minat_dikirim` | Kader mengirim pilihan minat | `id_minat`, `id_rumpun`, `punya_preferensi`, `status_permintaan` | Mengukur permintaan per minat/rumpun dan hasil pengarahan (BO-002) |
-| `koneksi_diterima` | Fasilitator atau Admin mengaktifkan pendampingan | `id_minat`, `id_rumpun`, `jumlah_hari_sejak_permintaan`, `ditugaskan_oleh` | Mengukur kecepatan pencocokan dan tingkat pengecualian (BO-002) |
-| `rencana_diterbitkan` | Fasilitator menerbitkan rencana pengembangan | `id_minat`, `id_rumpun`, `jumlah_hari_sejak_aktivasi`, `jumlah_tujuan` | Mengukur ketepatan waktu penyusunan rencana (BO-001) |
+| `onboarding_dikirim` | Kader mengirim onboarding (biodata, minat, Fasilitator) | `jumlah_minat`, `punya_preferensi`, `status_permintaan` | Mengukur permintaan per Kader/rumpun dan hasil pengarahan (BO-002) |
+| `koneksi_diterima` | Fasilitator atau Admin mengaktifkan pendampingan | `jumlah_hari_sejak_permintaan`, `ditugaskan_oleh`, `jumlah_minat` | Mengukur kecepatan pencocokan dan tingkat pengecualian (BO-002) |
+| `penugasan_ditetapkan` | Fasilitator membuat penugasan ketiga (penugasan lengkap 3) | `id_pendampingan`, `jumlah_hari_sejak_aktivasi`, `jumlah_penugasan` | Mengukur ketepatan waktu penetapan 3 penugasan (BO-001) |
+| `penugasan_diterima` | Fasilitator menerima kiriman penugasan Kader | `id_penugasan`, `jumlah_hari_sejak_diberikan` | Memantau penyelesaian penugasan |
 | `sesi_dicatat` | Fasilitator menyimpan catatan sesi | `id_pendampingan`, `jumlah_hari_sejak_sesi_sebelumnya` | Memantau keberlanjutan pendampingan (BO-003) |
-| `rujukan_dibuat` | Fasilitator membuat rujukan Mentor | `id_minat`, `id_mentor`, `tertaut_tujuan` | Mengukur volume penjembatanan ke Mentor (BO-006) |
+| `rujukan_dibuat` | Fasilitator membuat rujukan Mentor | `id_minat`, `id_rumpun`, `id_mentor`, `jumlah_hari_sejak_siap_rujukan` | Mengukur volume dan kecepatan penjembatanan ke Mentor (BO-006) |
+| `pertemuan_mentor_dicatat` | Mentor menambah catatan pertemuan | `id_rujukan`, `jumlah_pertemuan` | Memantau keterlibatan Mentor |
 | `rujukan_direspons` | Mentor menerima atau menolak rujukan | `status_tujuan`, `jumlah_hari_sejak_rujukan` | Mengukur kecepatan respons Mentor (BO-006) |
-| `rujukan_ditutup` | Rujukan menjadi `selesai` atau `dibatalkan` | `status_tujuan`, `id_minat` | Mengukur penyelesaian rujukan (BO-006) |
+| `rujukan_ditutup` | Rujukan menjadi `selesai` atau `dibatalkan` | `status_tujuan`, `id_minat`, `jumlah_pertemuan` | Mengukur penyelesaian rujukan (BO-006) |
+| `refleksi_kader_dikirim` | Kader mengirim refleksi dan rencana aksi | `id_minat`, `jumlah_langkah_rencana_aksi` | Memantau tindak lanjut setelah pertemuan Mentor |
 | `asesmen_dikirim` | Kader mengirim asesmen awal atau akhir | `jenis_asesmen`, `rata_rata_skor` (tanpa komentar) | Mengukur kelengkapan asesmen dan pertumbuhan (BO-004) |
+| `siklus_dimulai` | Kader memulai siklus minat baru | `id_minat`, `nomor_siklus` | Memantau siklus berulang tanpa mengulang 3 penugasan |
 | `dasbor_dibuka` | Admin membuka ringkasan bulanan | `periode` | Mengukur kebiasaan tinjauan bulanan (BO-005) |
 
 > Peristiwa analitik hanya menyimpan ID dan agregat; nama, kontak, dan catatan bebas tidak disertakan.
@@ -436,32 +468,37 @@ Peta layar tingkat tinggi (tata letak dan status rinci akan ditentukan dalam [DE
 | Ketergantungan | Penanggung Jawab | Dampak jika Terlambat |
 |----------------|------------------|------------------------|
 | Persetujuan BRD/PRD dan lingkup percontohan | Pengurus IMM Uinsa Surabaya, Bidang Perkaderan | Pembangunan tertunda dan lingkup melenceng |
-| Peninjauan dan persetujuan Bidang Perkaderan atas katalog 20 minat rekomendasi (Lampiran A) beserta 3–5 kompetensi per minat | Bidang Perkaderan | Katalog belum final untuk percontohan; pencocokan dan asesmen belum memiliki dasar yang disepakati |
-| Daftar Fasilitator dengan cakupan 1–2 minat dan kapasitas pendampingan | Admin Perkaderan | Tidak ada sisi pasokan untuk pencocokan; percontohan tidak dapat diluncurkan |
+| Peninjauan dan persetujuan Bidang Perkaderan atas katalog 20 minat rekomendasi (Lampiran A) beserta 3–5 kompetensi per minat | Bidang Perkaderan | Katalog belum final untuk percontohan; rujukan dan asesmen belum memiliki dasar yang disepakati |
+| Daftar Fasilitator aktif dengan kapasitas Kader | Admin Perkaderan | Tidak ada sisi pasokan untuk pencocokan; percontohan tidak dapat diluncurkan |
 | Daftar Mentor dengan minat keahlian, kontak, dan persetujuan; sedikitnya 1 Mentor aktif per minat | Bidang Perkaderan, Admin Perkaderan | Minat tidak dapat diaktifkan; rujukan Mentor tidak dapat berjalan |
+| Penyesuaian kode dan migrasi data dari model lama (cakupan Fasilitator per minat, rencana tujuan) ke model baru (satu Fasilitator per Kader, 3 penugasan, catatan pertemuan, refleksi) | Pengembang / Pemelihara | Implementasi tidak sesuai aturan; data lama tidak dapat dipakai |
 | Server, domain melalui Cloudflare (CF), dan akses pemelihara | Pemohon / Pemelihara | Tidak ada lingkungan UAT atau peluncuran |
-| Pemberitahuan privasi dan teks persetujuan kader serta kontak Mentor | Pengurus IMM Uinsa Surabaya | Peluncuran harus ditunda demi kepatuhan |
+| Pemberitahuan privasi dan teks persetujuan Kader serta kontak Mentor | Pengurus IMM Uinsa Surabaya | Peluncuran harus ditunda demi kepatuhan |
 | Sumber dana dari proposal dan kepastian biaya server/domain | Pemohon / Pengurus IMM Uinsa Surabaya | Peluncuran dapat tertunda atau kapasitas server tidak memadai |
-| Ketersediaan waktu Mentor selama percontohan | Mentor | Rujukan tidak menghasilkan dampak nyata bagi kader |
+| Ketersediaan waktu Mentor selama percontohan | Mentor | Rujukan tidak menghasilkan dampak nyata bagi Kader |
 
 ### Risiko
 
 | Risiko | Kemungkinan | Dampak | Mitigasi |
 |--------|-------------|--------|----------|
-| Fasilitator kelebihan beban untuk 150 kader dengan 1–3 minat masing-masing | Sedang | Tinggi | Batas kapasitas pendampingan aktif, visibilitas beban, pengalihan oleh Admin, target pencocokan 7 hari, hitung kebutuhan Fasilitator sebelum peluncuran |
+| Fasilitator kelebihan beban untuk 150 Kader dengan masing-masing 1–3 minat | Sedang | Tinggi | Batas kapasitas Kader aktif, visibilitas beban, pengalihan oleh Admin, target pencocokan 7 hari, hitung kebutuhan Fasilitator sebelum peluncuran |
+| Fasilitator kurang menguasai minat spesifik Kader karena pembinaan lintas rumpun | Sedang | Sedang | Peran Fasilitator sebagai pembina proses dan jembatan; pakar minat tetap Mentor melalui rujukan; pilih Mentor yang sesuai minat siklus |
 | Katalog 20 minat rekomendasi belum ditinjau atau disesuaikan Bidang Perkaderan | Sedang | Tinggi | Tinjau Lampiran A sebelum Minggu ke-9, sunting melalui Admin bila perlu, verifikasi Mentor aktif per minat |
 | Kebutuhan Mentor tidak sebanding dengan 20 minat aktif | Sedang | Tinggi | Rekrut sedikitnya 1 Mentor aktif per minat sebelum minat diaktifkan, pantau kekurangan Mentor di dasbor, jadwalkan penambahan Mentor |
-| Kader tidak menyelesaikan rencana atau asesmen | Sedang | Tinggi | Dorongan langkah berikutnya, tanda 14 hari, formulir ringan, orientasi melalui Pengurus |
+| 3 penugasan tidak relevan, terlalu sulit, atau tidak ditinjau | Sedang | Tinggi | Panduan penulisan penugasan untuk Fasilitator, status dan tenggat yang jelas, tanda lewat tenggat dan menunggu tinjauan, evaluasi contoh penugasan saat percontohan |
+| Kader tidak menyelesaikan penugasan, refleksi, atau asesmen | Sedang | Tinggi | Dorongan langkah berikutnya, tanda lewat tenggat, notifikasi dalam aplikasi, formulir ringan, orientasi melalui Pengurus |
 | Fasilitator melewatkan pencatatan sesi | Sedang | Tinggi | Formulir catatan sesi ringkas, tanda tidak aktif 30 hari, notifikasi dalam aplikasi, tinjauan bulanan |
 | Mentor lambat atau tidak merespons rujukan | Sedang | Sedang | Hanya Mentor aktif yang dapat dirujuk, tanda 3 hari kerja, pengingat dalam aplikasi, Fasilitator dapat membatalkan dan merujuk ke Mentor lain |
+| Catatan pertemuan Mentor tidak lengkap atau Kader tidak menulis refleksi | Sedang | Sedang | Wajib minimal satu catatan pertemuan untuk menutup rujukan; semua catatan dapat dibaca Kader; refleksi dan rencana aksi wajib sebelum siklus ditutup; tanda di dasbor |
 | Kontak Mentor atau data pribadi bocor | Rendah | Tinggi | Akses sesuai peran, kontak Mentor tidak ditampilkan kepada Kader, hanya Admin/Fasilitator/Mentor pemilik data, catatan audit, tanpa kontak di dasbor |
 | Skor asesmen diri terlalu tinggi atau tidak konsisten | Sedang | Sedang | Anker 1–5 yang jelas, 3–5 kompetensi konkret per minat, komentar tinjauan Fasilitator, triangulasi dengan catatan sesi, bukan nilai formal |
 | Akun dorman menumpuk tanpa keputusan | Sedang | Sedang | Tanda otomatis setelah 6 bulan tanpa masuk, notifikasi ke Admin, daftar keputusan di dasbor, data tetap tersimpan |
+| Kode dan data lama belum mengikuti aturan baru | Sedang | Tinggi | Rencana migrasi di TSD, uji regresi FSD, cadangan sebelum migrasi, rilis backend lebih dulu dengan kompatibilitas mundur |
 | Perluasan lingkup menunda peluncuran | Sedang | Sedang | Bekukan P0, tunda P1/P2, perubahan wajib disetujui Pemilik Produk |
 | Ketergantungan pada satu pemelihara | Sedang | Sedang | Arsitektur sederhana, dokumentasi operasional di TSD, sedikitnya dua Admin dan satu pemelihara cadangan |
 
 ### Pertanyaan Terbuka
-Tidak ada pertanyaan terbuka yang menghambat. Beberapa hal sengaja dikosongkan dan dicatat di [BRD](./BRD.md): tanggal mulai percontohan, nama pemelihara, dan kolom nama/tanda tangan persetujuan BRD.
+Tidak ada pertanyaan terbuka yang menghambat. Keputusan Opsi B (satu Kader satu Fasilitator), 3 penugasan sekali per Kader, catatan pertemuan Mentor yang dapat dibaca Kader, serta syarat penutupan siklus sudah ditetapkan. Beberapa hal sengaja dikosongkan dan dicatat di [BRD](./BRD.md): tanggal mulai percontohan, nama pemelihara, dan kolom nama/tanda tangan persetujuan BRD.
 
 ---
 
@@ -521,16 +558,20 @@ Katalog berikut adalah rekomendasi produk: 20 minat dalam 4 rumpun, masing-masin
 - **Kader:** Anggota IMM Uinsa Surabaya yang mendaftar sendiri dan menggunakan platform untuk pengembangan berbasis minat.
 - **Perkaderan:** Proses pengembangan kader di IMM.
 - **Rumpun:** Empat kelompok besar minat: Entrepreneur, Politisi, Akademisi, dan Pengabdi Persyarikatan.
-- **Minat:** Salah satu dari 20 pilihan pengembangan yang dapat dipilih kader; setiap minat terpetakan ke tepat satu rumpun dan memiliki 3–5 kompetensi target.
-- **Fasilitator:** Pendamping yang ditugaskan kepada kader untuk satu minat; membina 1–2 minat, mendampingi maksimal 2 minat per kader, dan menjembatani kader kepada Mentor.
-- **Mentor:** Pakar/ahli pada satu atau beberapa minat yang memiliki akun platform, menerima rujukan, memberi arahan, dan mencatat hasil.
+- **Minat:** Salah satu dari 20 pilihan pengembangan yang dapat dipilih Kader; setiap minat terpetakan ke tepat satu rumpun dan memiliki 3–5 kompetensi target.
+- **Fasilitator:** Pendamping yang ditugaskan kepada Kader; membina lintas minat, memberi 3 penugasan, mencatat sesi, dan menjembatani Kader kepada Mentor.
+- **Mentor:** Pakar/ahli pada satu atau beberapa minat yang memiliki akun platform, menerima rujukan, menambah catatan pertemuan, memberi arahan, dan mencatat hasil.
 - **Admin Perkaderan:** Pengelola operasional platform dari Bidang Perkaderan.
-- **Pendampingan:** Hubungan antara satu kader dan satu Fasilitator untuk satu minat.
-- **Siklus Pendampingan:** Masa berlaku satu pendampingan, dari aktif hingga ditutup; tidak memiliki tanggal kedaluwarsa tetap dan dapat lintas semester.
-- **Rencana Pengembangan:** 1–3 tujuan dengan indikator keberhasilan dan tanggal target untuk satu pendampingan.
-- **Rujukan Mentor:** Pencatatan oleh Fasilitator untuk menjembatani kader kepada Mentor.
-- **Asesmen Awal / Akhir:** Penilaian diri kader pada skala 1–5 untuk setiap kompetensi target minat di awal dan akhir siklus.
-- **Belum Terhubung:** Status permintaan ketika tidak ada Fasilitator yang memenuhi syarat sehingga Admin harus bertindak.
+- **Pendampingan:** Hubungan antara satu Kader dan satu Fasilitator; memiliki status permintaan/aktif/diakhiri dan mencakup 3 penugasan serta sesi.
+- **Siklus Minat:** Satu siklus pengembangan untuk satu minat Kader; berisi rujukan Mentor, catatan pertemuan, refleksi dan rencana aksi, asesmen awal/akhir, serta status `aktif`/`selesai`/`diakhiri`. Siklus dapat berakhir lalu dimulai lagi untuk minat yang sama dengan asesmen awal baru.
+- **Rencana Pengembangan:** Wadah tepat 3 penugasan per Kader pada pendampingan; tidak diulang saat siklus baru.
+- **Penugasan Kader:** Tugas dari Fasilitator berisi judul, instruksi, hasil yang diharapkan, tenggat, status (`diberikan`/`dikumpulkan`/`revisi`/`diterima`), catatan Kader, tautan bukti, dan umpan balik.
+- **Rujukan Mentor:** Pencatatan oleh Fasilitator untuk menjembatani Kader kepada Mentor pada satu siklus minat setelah ketiga penugasan diterima.
+- **Catatan Pertemuan Mentor:** Catatan hasil pertemuan yang ditambahkan Mentor selama rujukan `diterima`; dapat lebih dari satu dan dapat dibaca Kader, Fasilitator, dan Admin.
+- **Refleksi & Rencana Aksi:** Tulisan Kader setelah rujukan Mentor selesai, berisi refleksi dan 1–3 langkah tindak lanjut beserta tenggat; wajib terisi sebelum siklus ditutup.
+- **Asesmen Awal / Akhir:** Penilaian diri Kader pada skala 1–5 untuk setiap kompetensi target minat di awal dan akhir siklus minat.
+- **Siap Rujukan:** Status Kader setelah ketiga penugasan diterima; bertahan untuk siklus berikutnya.
+- **Belum Terhubung:** Status permintaan pendampingan ketika tidak ada Fasilitator yang memenuhi syarat sehingga Admin harus bertindak.
 - **Akun Dorman:** Akun aktif yang tidak pernah masuk selama 6 bulan berturut-turut; ditandai untuk keputusan Admin, tidak dinonaktifkan otomatis.
 - **Dasbor:** Halaman ringkasan status dan metrik sesuai peran pengguna.
 
@@ -544,3 +585,6 @@ Katalog berikut adalah rekomendasi produk: 20 minat dalam 4 rumpun, masing-masin
 | 18 Des 2026 | 0.5 | Penyelarasan untuk FSD: Admin dapat membatalkan permintaan nonaktif dengan alasan; tinjauan akhir siklus mensyaratkan rencana `aktif` dan menutup rencana otomatis; notifikasi pembatalan permintaan ditambahkan; Admin mengatur semester aktif untuk periode bawaan dasbor | Pemilik Produk |
 | 18 Des 2026 | 0.6 | Menambahkan PR-012 halaman informasi publik (Skenario 0, tujuan, layar, interaksi) dengan tombol Masuk dan Daftar sebagai Kader; menyelaraskan referensi dokumen | Pemilik Produk |
 | 18 Des 2026 | 0.7 | Mengganti bagian peran pengguna dan FAQ pada PR-012 dengan berita terbaru dari situs resmi IMM Uinsa Surabaya melalui endpoint publik; memperbarui Skenario 0, layar, interaksi, dan kriteria penerimaan | Pemilik Produk |
+| 18 Des 2026 | 0.8 | Menambahkan kembali FAQ singkat berbentuk accordion, tab rumpun dengan indikator geser, dan dialog detail kompetensi minat pada PR-012; memperbarui kriteria penerimaan | Pemilik Produk |
+| 20 Des 2026 | 0.9 | Mengubah autentikasi menjadi login dengan username; pendaftaran Kader cukup username dan password, biodata lain diisi setelah masuk; memperbarui PR-001, PR-007, NFR, dan layar autentikasi | Pemilik Produk |
+| 20 Des 2026 | 0.10 | Opsi B: satu Kader satu Fasilitator (tanpa cakupan minat), gerbang onboarding, 3 penugasan per Kader menggantikan rencana 1–3 tujuan, rujukan Mentor setelah 3 penugasan diterima, catatan pertemuan Mentor berulang yang dapat dibaca Kader, refleksi dan rencana aksi, syarat penutupan siklus minat, pembaruan tujuan–PR-009/010/012, indikator, layar, analitik, risiko, dan glosarium | Pemilik Produk |

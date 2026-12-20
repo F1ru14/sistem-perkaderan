@@ -4,8 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\RujukanResource;
-use App\Models\Pendampingan;
+use App\Models\CatatanPertemuanMentor;
 use App\Models\RujukanMentor;
+use App\Models\SiklusMinat;
 use App\Models\User;
 use App\Services\RujukanService;
 use Illuminate\Http\Request;
@@ -24,7 +25,7 @@ class RujukanController extends Controller
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ], ['status.in' => 'Filter tidak valid.']);
 
-        $q = RujukanMentor::with(['pendampingan.minat', 'pendampingan.kader', 'mentor', 'tujuan', 'riwayat', 'refleksi'])
+        $q = RujukanMentor::with($this->relasiResource('mentor'))
             ->where('mentor_id', $request->user()->id)
             ->orderByDesc('created_at');
         if (! empty($data['status'])) {
@@ -51,13 +52,13 @@ class RujukanController extends Controller
         return response()->json(['data' => $this->resourceData($rujukan, $viewer)]);
     }
 
-    public function store(Request $request, Pendampingan $pendampingan)
+    public function store(Request $request, SiklusMinat $siklus)
     {
-        Gate::authorize('kelolaFasilitator', $pendampingan);
+        $siklus->load('pendampingan');
+        Gate::authorize('kelolaFasilitator', $siklus->pendampingan);
         $data = $request->validate([
             'mentor_id' => ['required', 'uuid'],
             'alasan_kebutuhan' => ['required', 'string', 'min:5', 'max:500'],
-            'tujuan_id' => ['nullable', 'uuid'],
             'catatan_untuk_mentor' => ['nullable', 'string', 'max:500'],
             'persetujuan_kader' => ['accepted'],
         ], [
@@ -66,9 +67,10 @@ class RujukanController extends Controller
             'alasan_kebutuhan.min' => 'Alasan/kebutuhan wajib diisi (5–500 karakter).',
             'alasan_kebutuhan.max' => 'Alasan/kebutuhan wajib diisi (5–500 karakter).',
             'catatan_untuk_mentor.max' => 'Catatan untuk Mentor maksimal 500 karakter.',
-            'persetujuan_kader.accepted' => 'Persetujuan kader wajib dicentang sebelum rujukan dibuat.',
+            'persetujuan_kader.accepted' => 'Persetujuan Kader wajib dicentang sebelum rujukan dibuat.',
         ]);
-        $rujukan = $this->rujukan->buat($pendampingan, $request->user(), $data);
+        $data['persetujuan_kader'] = $request->boolean('persetujuan_kader');
+        $rujukan = $this->rujukan->buat($siklus, $request->user(), $data);
 
         return response()->json(['data' => $this->resourceData($rujukan->fresh(), $request->user())], 201);
     }
@@ -111,15 +113,57 @@ class RujukanController extends Controller
         return response()->json(['data' => $this->resourceData($hasil, $request->user())]);
     }
 
-    public function catatan(Request $request, RujukanMentor $rujukan)
+    public function pertemuan(Request $request, RujukanMentor $rujukan)
     {
         Gate::authorize('kelolaMentor', $rujukan);
         $data = $request->validate([
-            'catatan_pendampingan' => ['nullable', 'string', 'max:1000'],
-        ], ['catatan_pendampingan.max' => 'Catatan pendampingan maksimal 1000 karakter.']);
-        $hasil = $this->rujukan->catatPendampingan($rujukan, $request->user(), $data['catatan_pendampingan'] ?? null);
+            'tanggal_pertemuan' => ['required', 'date_format:Y-m-d'],
+            'catatan' => ['required', 'string', 'min:5', 'max:1000'],
+            'tanggal_pertemuan_berikutnya' => ['nullable', 'date_format:Y-m-d'],
+        ], [
+            'tanggal_pertemuan.required' => 'Tanggal pertemuan tidak boleh di masa depan.',
+            'tanggal_pertemuan.date_format' => 'Tanggal pertemuan tidak boleh di masa depan.',
+            'catatan.required' => 'Catatan pertemuan wajib diisi (5–1000 karakter).',
+            'catatan.min' => 'Catatan pertemuan wajib diisi (5–1000 karakter).',
+            'catatan.max' => 'Catatan pertemuan wajib diisi (5–1000 karakter).',
+            'tanggal_pertemuan_berikutnya.date_format' => 'Tanggal pertemuan berikutnya harus di masa depan.',
+        ]);
+        $catatan = $this->rujukan->tambahPertemuan($rujukan, $request->user(), $data);
 
-        return response()->json(['data' => $this->resourceData($hasil, $request->user())]);
+        return response()->json(['data' => [
+            'id' => $catatan->id,
+            'rujukan_id' => $catatan->rujukan_id,
+            'tanggal_pertemuan' => $catatan->tanggal_pertemuan->toDateString(),
+            'catatan' => $catatan->catatan,
+            'tanggal_pertemuan_berikutnya' => $catatan->tanggal_pertemuan_berikutnya?->toDateString(),
+            'disunting_pada' => null,
+            'created_at' => $catatan->created_at?->toIso8601String(),
+        ]], 201);
+    }
+
+    public function suntingPertemuan(Request $request, CatatanPertemuanMentor $pertemuan)
+    {
+        $data = $request->validate([
+            'tanggal_pertemuan' => ['sometimes', 'date_format:Y-m-d'],
+            'catatan' => ['sometimes', 'string', 'min:5', 'max:1000'],
+            'tanggal_pertemuan_berikutnya' => ['nullable', 'date_format:Y-m-d'],
+        ], [
+            'tanggal_pertemuan.date_format' => 'Tanggal pertemuan tidak boleh di masa depan.',
+            'catatan.min' => 'Catatan pertemuan wajib diisi (5–1000 karakter).',
+            'catatan.max' => 'Catatan pertemuan wajib diisi (5–1000 karakter).',
+            'tanggal_pertemuan_berikutnya.date_format' => 'Tanggal pertemuan berikutnya harus di masa depan.',
+        ]);
+        $hasil = $this->rujukan->suntingPertemuan($pertemuan, $request->user(), $data);
+
+        return response()->json(['data' => [
+            'id' => $hasil->id,
+            'rujukan_id' => $hasil->rujukan_id,
+            'tanggal_pertemuan' => $hasil->tanggal_pertemuan->toDateString(),
+            'catatan' => $hasil->catatan,
+            'tanggal_pertemuan_berikutnya' => $hasil->tanggal_pertemuan_berikutnya?->toDateString(),
+            'disunting_pada' => $hasil->disunting_pada?->toIso8601String(),
+            'created_at' => $hasil->created_at?->toIso8601String(),
+        ]]);
     }
 
     public function selesai(Request $request, RujukanMentor $rujukan)
@@ -139,12 +183,31 @@ class RujukanController extends Controller
 
     private function resourceData(RujukanMentor $rujukan, User $viewer): array
     {
-        $relasi = ['pendampingan.minat', 'pendampingan.kader', 'mentor', 'tujuan', 'riwayat', 'refleksi'];
-        if (in_array($viewer->role, ['fasilitator', 'admin'], true)) {
-            $relasi[] = 'mentor.mentorProfile';
-        }
-        $rujukan->load($relasi);
+        $rujukan->load($this->relasiResource($viewer->role));
 
         return (new RujukanResource($rujukan, $viewer->role))->resolve();
+    }
+
+    /** @return array<int, string> */
+    private function relasiResource(string $viewerRole): array
+    {
+        $relasi = [
+            'siklusMinat.kader',
+            'siklusMinat.minat',
+            'siklusMinat.kaderMinat',
+            'siklusMinat.pendampingan',
+            'mentor',
+            'catatanPertemuan',
+            'riwayat',
+            'refleksi',
+        ];
+        if (in_array($viewerRole, ['fasilitator', 'admin'], true)) {
+            $relasi[] = 'mentor.mentorProfile';
+        }
+        if ($viewerRole === 'mentor') {
+            $relasi[] = 'mentor.mentorProfile';
+        }
+
+        return $relasi;
     }
 }

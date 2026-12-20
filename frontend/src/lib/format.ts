@@ -49,3 +49,10 @@ export function formatBulan(value: string): string {
     if (Number.isNaN(idx) || !BULAN[idx]) return value;
     return `${BULAN[idx]} ${y}`;
 }
+
+export function tambahHari(tanggal: string, jumlah: number): string {
+    const date = new Date(`${tanggal}T00:00:00Z`);
+    if (Number.isNaN(date.getTime())) return tanggal;
+    date.setUTCDate(date.getUTCDate() + jumlah);
+    return date.toISOString().slice(0, 10);
+}

@@ -26,7 +26,7 @@ class PendampinganController extends Controller
     {
         $user = $request->user();
         $data = $request->validate([
-            'status' => ['nullable', Rule::in(['menunggu', 'belum_terhubung', 'ditolak', 'aktif', 'dibatalkan', 'selesai', 'diakhiri'])],
+            'status' => ['nullable', Rule::in(['menunggu', 'belum_terhubung', 'ditolak', 'aktif', 'dibatalkan', 'diakhiri'])],
             'rumpun' => ['nullable', Rule::in(array_keys(Minat::RUMPUN))],
             'minat_id' => ['nullable', 'uuid'],
             'fasilitator_id' => ['nullable', 'uuid'],
@@ -41,7 +41,7 @@ class PendampinganController extends Controller
             'mentor_id.uuid' => 'Filter tidak valid.',
         ]);
 
-        $q = Pendampingan::with(['minat', 'kader', 'fasilitator', 'rencana.tujuan', 'asesmen', 'rujukan.mentor'])
+        $q = Pendampingan::with($this->relasiDasar())
             ->orderByDesc('created_at');
 
         if ($user->role === 'kader') {
@@ -55,9 +55,10 @@ class PendampinganController extends Controller
         $this->terapkanFilter($q, $data);
         $perPage = (int) ($data['per_page'] ?? 20);
         $paginator = $q->paginate($perPage);
+        $viewerRole = $user->role;
 
         return response()->json([
-            'data' => $paginator->getCollection()->map(fn ($p) => (new PendampinganResource($p))->resolve())->values()->all(),
+            'data' => $paginator->getCollection()->map(fn ($p) => (new PendampinganResource($p, $viewerRole))->resolve())->values()->all(),
             'meta' => [
                 'current_page' => $paginator->currentPage(),
                 'last_page' => $paginator->lastPage(),
@@ -104,16 +105,16 @@ class PendampinganController extends Controller
             $query->where('status', $filters['status']);
         }
         if (! empty($filters['rumpun'])) {
-            $query->whereHas('minat', fn ($q) => $q->where('rumpun', $filters['rumpun']));
+            $query->whereHas('kaderMinat.minat', fn ($q) => $q->where('rumpun', $filters['rumpun']));
         }
         if (! empty($filters['minat_id'])) {
-            $query->where('minat_id', $filters['minat_id']);
+            $query->whereHas('kaderMinat', fn ($q) => $q->where('minat_id', $filters['minat_id']));
         }
         if (! empty($filters['fasilitator_id'])) {
             $query->where('fasilitator_id', $filters['fasilitator_id']);
         }
         if (! empty($filters['mentor_id'])) {
-            $query->whereHas('rujukan', fn ($q) => $q->where('mentor_id', $filters['mentor_id']));
+            $query->whereHas('siklusMinat.rujukan', fn ($q) => $q->where('mentor_id', $filters['mentor_id']));
         }
 
         return $query;
@@ -121,23 +122,13 @@ class PendampinganController extends Controller
 
     public function detailData(Pendampingan $pendampingan, User $viewer): array
     {
-        $relasi = [
-            'minat.kompetensi',
-            'kader',
-            'fasilitator',
-            'rencana.tujuan.riwayat',
+        $relasi = array_merge($this->relasiDasar(), [
             'riwayat',
+            'penugasan.riwayat.aktor',
+            'penugasan.peninjau',
             'catatanSesi.fasilitator',
             'catatanSesi.refleksi',
-            'rujukan.mentor',
-            'rujukan.tujuan',
-            'rujukan.riwayat',
-            'rujukan.refleksi',
-            'asesmen.skor.kompetensi',
-        ];
-        if ($viewer->role !== 'kader') {
-            $relasi[] = 'rujukan.mentor.mentorProfile';
-        }
+        ]);
         $pendampingan->load($relasi);
 
         $aktorIds = $pendampingan->riwayat->pluck('aktor_id')
@@ -147,38 +138,64 @@ class PendampinganController extends Controller
         $aktorMap = User::whereIn('id', $aktorIds)->pluck('name', 'id')->all();
 
         $extra = ['aktor_map' => $aktorMap];
-        if ($pendampingan->review_closed_at) {
-            $extra['perbandingan'] = $this->asesmen->perbandingan($pendampingan);
+        $perbandinganMap = [];
+        $mentorMap = [];
+        foreach ($pendampingan->siklusMinat as $s) {
+            if ($s->review_closed_at) {
+                $perbandinganMap[$s->id] = $this->asesmen->perbandingan($s);
+            }
+            if (in_array($viewer->role, ['fasilitator', 'admin'], true)
+                && $pendampingan->status === 'aktif'
+                && $s->status === 'aktif'
+                && ($viewer->role === 'admin' || $pendampingan->fasilitator_id === $viewer->id)) {
+                $mentorMap[$s->id] = User::where('role', 'mentor')
+                    ->where('status', 'aktif')
+                    ->whereHas('minatMentor', fn ($q) => $q->where('minat.id', $s->minat_id))
+                    ->with(['mentorProfile', 'minatMentor'])
+                    ->orderBy('name')
+                    ->get()
+                    ->map(fn (User $m) => [
+                        'id' => $m->id,
+                        'nama' => $m->name,
+                        'jabatan_organisasi' => $m->mentorProfile?->jabatan_organisasi,
+                        'contact_email' => $m->mentorProfile?->contact_email,
+                        'contact_whatsapp' => $m->mentorProfile?->contact_whatsapp,
+                        'minat_keahlian' => $m->minatMentor->map(fn ($mm) => $mm->nama)->values()->all(),
+                    ])->values()->all();
+            }
         }
-
-        if ($viewer->role === 'fasilitator' && $pendampingan->status === 'aktif' && $pendampingan->fasilitator_id === $viewer->id) {
-            $extra['mentor_tersedia'] = User::where('role', 'mentor')
-                ->where('status', 'aktif')
-                ->whereHas('minatMentor', fn ($q) => $q->where('minat.id', $pendampingan->minat_id))
-                ->with('mentorProfile')
-                ->orderBy('name')
-                ->get()
-                ->map(fn (User $m) => [
-                    'id' => $m->id,
-                    'nama' => $m->name,
-                    'jabatan_organisasi' => $m->mentorProfile?->jabatan_organisasi,
-                    'contact_email' => $m->mentorProfile?->contact_email,
-                    'contact_whatsapp' => $m->mentorProfile?->contact_whatsapp,
-                ])->values()->all();
-        }
+        $extra['perbandingan_map'] = $perbandinganMap;
+        $extra['mentor_tersedia_map'] = $mentorMap;
 
         if ($viewer->role === 'admin' && in_array($pendampingan->status, ['menunggu', 'belum_terhubung', 'ditolak', 'aktif'], true)) {
-            $kandidat = $this->pencocokan->kandidatMemenuhiSyarat($pendampingan->minat, $pendampingan->kader_id, $pendampingan->id)
-                ->filter(fn (User $u) => $u->id !== $pendampingan->fasilitator_id)
+            $extra['fasilitator_tersedia'] = $this->pencocokan->kandidatMemenuhiSyarat(null, false)
                 ->map(fn (User $u) => [
                     'id' => $u->id,
                     'nama' => $u->name,
                     'beban_aktif' => $this->pencocokan->bebanAktif($u->id),
                     'kapasitas' => $u->facilitatorProfile?->kapasitas ?? 0,
                 ])->values()->all();
-            $extra['fasilitator_tersedia'] = $kandidat;
         }
 
         return (new PendampinganDetailResource($pendampingan, $viewer->role, $extra))->resolve();
+    }
+
+    /** @return array<int, string> */
+    private function relasiDasar(): array
+    {
+        return [
+            'kader.kaderProfile',
+            'fasilitator',
+            'kaderMinat.minat',
+            'siklusMinat.kader',
+            'siklusMinat.kaderMinat',
+            'siklusMinat.minat.kompetensi',
+            'siklusMinat.asesmen.skor.kompetensi',
+            'siklusMinat.rujukan.mentor.mentorProfile',
+            'siklusMinat.rujukan.catatanPertemuan',
+            'siklusMinat.rujukan.riwayat',
+            'siklusMinat.rujukan.refleksi',
+            'penugasan',
+        ];
     }
 }

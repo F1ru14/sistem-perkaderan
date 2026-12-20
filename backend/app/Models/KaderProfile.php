@@ -15,13 +15,14 @@ class KaderProfile extends Model
 
     protected $keyType = 'string';
 
-    protected $fillable = ['user_id', 'nim', 'whatsapp', 'angkatan'];
+    protected $fillable = ['user_id', 'nim', 'whatsapp', 'angkatan', 'siap_rujukan'];
 
     protected function casts(): array
     {
         return [
             'whatsapp' => 'encrypted',
             'angkatan' => 'integer',
+            'siap_rujukan' => 'boolean',
         ];
     }
 

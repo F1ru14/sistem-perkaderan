@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -13,7 +14,7 @@ class User extends Authenticatable
     use HasUuids, Notifiable;
 
     protected $fillable = [
-        'name', 'email', 'password', 'role', 'status', 'must_change_password', 'last_login_at',
+        'name', 'username', 'email', 'password', 'role', 'status', 'must_change_password', 'last_login_at',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -42,9 +43,24 @@ class User extends Authenticatable
         return $this->hasOne(MentorProfile::class);
     }
 
-    public function minatFasilitator(): BelongsToMany
+    public function kaderMinat(): HasMany
     {
-        return $this->belongsToMany(Minat::class, 'facilitator_minat', 'fasilitator_id', 'minat_id');
+        return $this->hasMany(KaderMinat::class, 'kader_id');
+    }
+
+    public function pendampinganSebagaiKader(): HasMany
+    {
+        return $this->hasMany(Pendampingan::class, 'kader_id');
+    }
+
+    public function pendampinganSebagaiFasilitator(): HasMany
+    {
+        return $this->hasMany(Pendampingan::class, 'fasilitator_id');
+    }
+
+    public function siklusMinat(): HasMany
+    {
+        return $this->hasMany(SiklusMinat::class, 'kader_id');
     }
 
     public function minatMentor(): BelongsToMany
@@ -60,5 +76,18 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return $this->status === 'aktif';
+    }
+
+    public function onboardingSelesai(): bool
+    {
+        if ($this->role !== 'kader') {
+            return true;
+        }
+        $jumlahMinat = $this->kaderMinat()->count();
+
+        return $this->kaderProfile()->exists()
+            && $jumlahMinat >= 1
+            && $jumlahMinat <= 3
+            && $this->pendampinganSebagaiKader()->exists();
     }
 }

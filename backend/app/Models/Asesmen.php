@@ -13,7 +13,7 @@ class Asesmen extends Model
 
     protected $table = 'asesmen';
 
-    protected $fillable = ['pendampingan_id', 'jenis', 'komentar', 'submitted_at', 'locked_at'];
+    protected $fillable = ['siklus_minat_id', 'jenis', 'komentar', 'submitted_at', 'locked_at'];
 
     protected function casts(): array
     {
@@ -23,9 +23,9 @@ class Asesmen extends Model
         ];
     }
 
-    public function pendampingan(): BelongsTo
+    public function siklusMinat(): BelongsTo
     {
-        return $this->belongsTo(Pendampingan::class);
+        return $this->belongsTo(SiklusMinat::class, 'siklus_minat_id');
     }
 
     public function skor(): HasMany

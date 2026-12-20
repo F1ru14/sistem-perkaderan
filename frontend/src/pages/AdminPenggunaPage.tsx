@@ -14,7 +14,7 @@ export default function AdminPenggunaPage() {
     const [page, setPage] = useState(1);
     const [filter, setFilter] = useState<Record<string, string>>({});
     const [formFilter, setFormFilter] = useState<Record<string, string>>({});
-    const [sandiSementara, setSandiSementara] = useState<{ nama: string; email: string; sandi: string } | null>(null);
+    const [sandiSementara, setSandiSementara] = useState<{ nama: string; username: string; sandi: string } | null>(null);
     const [pesan, setPesan] = useState('');
     const [error, setError] = useState('');
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -33,7 +33,7 @@ export default function AdminPenggunaPage() {
             setError('');
             setErrors({});
             if (res?.data?.password_sementara) {
-                setSandiSementara({ nama: res.data.user.name, email: res.data.user.email, sandi: res.data.data?.password_sementara ?? res.data.password_sementara });
+                setSandiSementara({ nama: res.data.user.name, username: res.data.user.username, sandi: res.data.data?.password_sementara ?? res.data.password_sementara });
             }
             setPesan(vars.url.includes('keputusan') ? 'Keputusan akun dorman dicatat.' : 'Aksi berhasil.');
             qc.invalidateQueries({ queryKey: ['admin', 'pengguna'] });
@@ -50,7 +50,7 @@ export default function AdminPenggunaPage() {
             <PageHeader judul="Pengguna & Akun Dorman" teks="Kelola akun non-Kader, peran, reset password, status akun, dan keputusan akun dorman." />
             {sandiSementara && (
                 <Alert variant="warning">
-                    <p className="font-bold">Password sementara untuk {sandiSementara.nama} ({sandiSementara.email}):</p>
+                    <p className="font-bold">Password sementara untuk {sandiSementara.nama} ({sandiSementara.username}):</p>
                     <p className="text-lg font-mono font-bold my-1 select-all">{sandiSementara.sandi}</p>
                     <p>Tampilkan sekali; bagikan secara aman. Pengguna wajib mengganti password saat pertama login.</p>
                 </Alert>
@@ -63,10 +63,11 @@ export default function AdminPenggunaPage() {
                 <details>
                     <summary className="btn btn-primary">Buat akun non-Kader</summary>
                     <form
-                        className="mt-3 grid grid-cols-1 md:grid-cols-4 gap-3 items-end"
-                        onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); aksi.mutate({ url: '/admin/pengguna', body: { name: fd.get('name'), email: fd.get('email'), role: fd.get('role') } }); e.currentTarget.reset(); }}
+                        className="mt-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3 items-end"
+                        onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); aksi.mutate({ url: '/admin/pengguna', body: { name: fd.get('name'), username: fd.get('username'), email: fd.get('email'), role: fd.get('role') } }); e.currentTarget.reset(); }}
                     >
                         <div><label className="label" htmlFor="name">Nama lengkap</label><input id="name" name="name" minLength={3} maxLength={100} required className="input" /></div>
+                        <div><label className="label" htmlFor="username">Username</label><input id="username" name="username" minLength={3} maxLength={30} pattern="[A-Za-z0-9._-]+" autoCapitalize="none" spellCheck={false} required className="input" /></div>
                         <div><label className="label" htmlFor="email">Email</label><input id="email" name="email" type="email" required className="input" /></div>
                         <div>
                             <label className="label" htmlFor="role">Peran</label>
@@ -91,7 +92,7 @@ export default function AdminPenggunaPage() {
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div>
                                     <p className="font-semibold">{u.name} <span className="muted">({PERAN_LABEL[u.role]})</span></p>
-                                    <p className="muted">{u.email} · Terakhir login: {u.last_login_at ? formatTanggal(u.last_login_at) : 'belum pernah'}</p>
+                                    <p className="muted">@{u.username}{u.email ? ` · ${u.email}` : ''} · Terakhir login: {u.last_login_at ? formatTanggal(u.last_login_at) : 'belum pernah'}</p>
                                 </div>
                                 <StatusBadge status={u.status} />
                             </div>
@@ -119,7 +120,7 @@ export default function AdminPenggunaPage() {
                 className="card grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
                 onSubmit={(e) => { e.preventDefault(); setFilter(Object.fromEntries(Object.entries(formFilter).filter(([, v]) => v !== ''))); setPage(1); }}
             >
-                <div><label className="label" htmlFor="q">Cari nama/email</label><input id="q" className="input" value={formFilter.q ?? ''} onChange={(e) => setFormFilter({ ...formFilter, q: e.target.value })} /></div>
+                <div><label className="label" htmlFor="q">Cari nama/username/email</label><input id="q" className="input" value={formFilter.q ?? ''} onChange={(e) => setFormFilter({ ...formFilter, q: e.target.value })} /></div>
                 <div>
                     <label className="label" htmlFor="peran-filter">Peran</label>
                     <select id="peran-filter" className="input" value={formFilter.role ?? ''} onChange={(e) => setFormFilter({ ...formFilter, role: e.target.value })}>
@@ -148,7 +149,7 @@ export default function AdminPenggunaPage() {
                                 <div className="flex flex-wrap items-start justify-between gap-2">
                                     <div>
                                         <p className="font-semibold">{u.name} <span className="muted">({PERAN_LABEL[u.role]})</span></p>
-                                        <p className="muted">{u.email}{u.profil?.nim ? ` · NIM ${u.profil.nim} · Angkatan ${u.profil.angkatan}` : ''}</p>
+                                        <p className="muted">@{u.username}{u.email ? ` · ${u.email}` : ''}{u.profil?.nim ? ` · NIM ${u.profil.nim} · Angkatan ${u.profil.angkatan}` : ''}</p>
                                         <p className="muted">Terdaftar {formatTanggal(u.created_at)} · Terakhir login: {u.last_login_at ? formatWaktu(u.last_login_at) : 'Belum pernah'}</p>
                                     </div>
                                     <div className="flex flex-wrap gap-1">

@@ -77,17 +77,18 @@ describe('halaman informasi publik', () => {
         await screen.findByText(/Berita Pertama IMM/);
     });
 
-    it('menampilkan alur pendampingan dan 4 berita dalam 4 kolom satu baris, tanpa bagian peran dan FAQ', async () => {
+    it('menampilkan alur pendampingan, 4 berita dalam 4 kolom, dan FAQ', async () => {
         vi.mocked(api.get).mockResolvedValue({ data: { data: berita, meta: { sumber: 'https://www.immuinsasby.com/', tersedia: true } } });
         const { container } = renderLanding();
-        expect(screen.getByText('Lima langkah dari pendaftaran hingga tinjauan akhir')).toBeInTheDocument();
+        expect(screen.getByText('Tujuh langkah dari pendaftaran hingga tinjauan akhir')).toBeInTheDocument();
         expect(await screen.findByText(/Berita Pertama IMM/)).toBeInTheDocument();
         expect(screen.getByText(/Berita Kedua IMM/)).toBeInTheDocument();
         expect(screen.getByText(/Berita Ketiga IMM/)).toBeInTheDocument();
         expect(screen.getByText(/Berita Keempat IMM/)).toBeInTheDocument();
         expect(screen.queryByText('Peran pengguna di platform')).not.toBeInTheDocument();
         expect(screen.queryByText('Peran pengguna')).not.toBeInTheDocument();
-        expect(screen.queryByText('Pertanyaan yang sering diajukan')).not.toBeInTheDocument();
+        expect(screen.getByText('Pertanyaan yang sering diajukan')).toBeInTheDocument();
+        expect(container.querySelector('[data-alur-progress]')).not.toBeNull();
         expect(api.get).toHaveBeenCalledWith('/berita', { params: { limit: 4 } });
 
         expect(container.querySelector('header')).toHaveClass('sticky', 'top-0', 'z-40');
@@ -97,7 +98,7 @@ describe('halaman informasi publik', () => {
         expect(logo).toHaveAttribute('src', '/images/logo-imm-uinsa.png');
         expect(logo).toHaveAttribute('width', '250');
         expect(logo).toHaveAttribute('height', '125');
-        for (const id of ['tentang', 'minat', 'alur', 'berita']) {
+        for (const id of ['tentang', 'minat', 'alur', 'berita', 'faq']) {
             expect(container.querySelector(`#${id}`)).toHaveClass('snap-section');
         }
         expect(container.querySelector('.snap-section-hero')).toBeInTheDocument();
@@ -133,14 +134,41 @@ describe('halaman informasi publik', () => {
         vi.mocked(api.get).mockResolvedValue({ data: { data: berita, meta: { sumber: 'https://www.immuinsasby.com/', tersedia: true } } });
         renderLanding();
         await screen.findByText(/Berita Pertama IMM/);
-        fireEvent.click(screen.getByRole('button', { name: 'Akademisi (5)' }));
+        fireEvent.click(screen.getByRole('tab', { name: 'Akademisi (5)' }));
         expect(screen.getAllByTestId('minat-item')).toHaveLength(5);
         expect(screen.queryByText('Kewirausahaan Sosial')).not.toBeInTheDocument();
         expect(screen.getByText('Penulisan Ilmiah & Publikasi')).toBeInTheDocument();
         expect(screen.getByText('Menampilkan 5 minat Akademisi dari 20 minat.')).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: 'Semua (20)' }));
+        fireEvent.click(screen.getByRole('tab', { name: 'Semua (20)' }));
         expect(screen.getAllByTestId('minat-item')).toHaveLength(20);
         expect(screen.getByText('Menampilkan semua 20 minat.')).toBeInTheDocument();
+    });
+
+    it('membuka detail kompetensi minat dan menutupnya dengan Esc', async () => {
+        vi.mocked(api.get).mockResolvedValue({ data: { data: berita, meta: { sumber: 'https://www.immuinsasby.com/', tersedia: true } } });
+        renderLanding();
+        await screen.findByText(/Berita Pertama IMM/);
+        fireEvent.click(screen.getByRole('button', { name: /Kewirausahaan Sosial/ }));
+        const dialog = screen.getByRole('dialog');
+        expect(dialog).toHaveTextContent('Kewirausahaan Sosial');
+        expect(dialog).toHaveTextContent('Memetakan masalah sosial dan peluang usaha');
+        expect(dialog).toHaveTextContent('Daftar dan pilih minat ini');
+        fireEvent.keyDown(document, { key: 'Escape' });
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('membuka dan menutup jawaban FAQ', async () => {
+        vi.mocked(api.get).mockResolvedValue({ data: { data: berita, meta: { sumber: 'https://www.immuinsasby.com/', tersedia: true } } });
+        renderLanding();
+        await screen.findByText(/Berita Pertama IMM/);
+        const tombol = screen.getByRole('button', { name: 'Apakah Kader wajib memilih 3 minat sekaligus?' });
+        expect(tombol).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByText(/Tidak. Kader memilih 1 sampai 3 minat/)).toBeInTheDocument();
+        fireEvent.click(tombol);
+        expect(tombol).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.queryByText(/Tidak. Kader memilih 1 sampai 3 minat/)).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Bagaimana jika saya belum tahu ingin memilih Fasilitator siapa?' }));
+        expect(screen.getByText(/Biarkan sistem merekomendasikan Fasilitator/)).toBeInTheDocument();
     });
 
     it('menampilkan keadaan gagal muat berita dengan tautan ke situs resmi', async () => {

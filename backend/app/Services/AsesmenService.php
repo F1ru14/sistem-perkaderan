@@ -5,8 +5,11 @@ namespace App\Services;
 use App\Exceptions\StateConflictException;
 use App\Models\Asesmen;
 use App\Models\AsesmenSkor;
+use App\Models\KaderMinat;
+use App\Models\KaderProfile;
 use App\Models\Pendampingan;
-use App\Models\PendampinganRiwayat;
+use App\Models\RujukanMentor;
+use App\Models\SiklusMinat;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -18,8 +21,7 @@ class AsesmenService
         private AnalitikService $analitik,
     ) {}
 
-    /** @param array<string, int|string> $skor */
-    public function simpan(Pendampingan $pendampingan, User $kader, string $jenis, array $skor, ?string $komentar): Asesmen
+    public function kirim(SiklusMinat $siklus, User $kader, string $jenis, array $skor, ?string $komentar): Asesmen
     {
         if (! in_array($jenis, ['awal', 'akhir'], true)) {
             abort(404);
@@ -28,128 +30,164 @@ class AsesmenService
             throw ValidationException::withMessages(['komentar' => 'Komentar asesmen maksimal 500 karakter.']);
         }
 
-        return DB::transaction(function () use ($pendampingan, $kader, $jenis, $skor, $komentar) {
-            $p = Pendampingan::whereKey($pendampingan->id)->lockForUpdate()->firstOrFail();
-            if ($p->kader_id !== $kader->id) {
-                abort(403);
+        return DB::transaction(function () use ($siklus, $kader, $jenis, $skor, $komentar) {
+            $s = SiklusMinat::whereKey($siklus->id)->lockForUpdate()->firstOrFail();
+            $p = Pendampingan::whereKey($s->pendampingan_id)->lockForUpdate()->firstOrFail();
+            if ($s->kader_id !== $kader->id) {
+                abort(403, 'Anda tidak berwenang mengakses halaman ini.');
             }
-            if ($p->status !== 'aktif') {
-                throw new StateConflictException('Pendampingan tidak aktif; asesmen hanya dapat dibaca.');
+            if ($p->status !== 'aktif' || $s->status !== 'aktif') {
+                throw new StateConflictException('Siklus atau pendampingan tidak aktif; asesmen hanya dapat dibaca.');
             }
-            if ($jenis === 'akhir' && ! $p->review_opened_at) {
+            if ($jenis === 'akhir' && ! $s->review_opened_at) {
                 throw new StateConflictException('Asesmen akhir belum tersedia sampai tinjauan akhir siklus dibuka.');
             }
-
-            $existing = Asesmen::where('pendampingan_id', $p->id)->where('jenis', $jenis)->lockForUpdate()->first();
-            if ($existing && $existing->isLocked()) {
-                throw new StateConflictException('Asesmen sudah terkunci dan tidak dapat disunting.', 'ASSESSMENT_LOCKED');
-            }
-
-            $p->load('minat.kompetensi');
-            $kompetensi = $p->minat->kompetensi;
-            $bersih = [];
-            foreach ($kompetensi as $k) {
-                $nilai = $skor[$k->id] ?? null;
-                if (! is_numeric($nilai) || (int) $nilai != $nilai || (int) $nilai < 1 || (int) $nilai > 5) {
-                    throw ValidationException::withMessages(['skor' => 'Nilai setiap kompetensi wajib diisi dengan angka 1–5.']);
-                }
-                $bersih[$k->id] = (int) $nilai;
-            }
-
-            $baru = $existing === null;
+            $existing = Asesmen::where('siklus_minat_id', $s->id)->where('jenis', $jenis)->lockForUpdate()->first();
             if ($existing) {
-                $existing->update(['komentar' => $komentar]);
-                $asesmen = $existing;
-            } else {
-                $asesmen = Asesmen::create([
-                    'pendampingan_id' => $p->id,
-                    'jenis' => $jenis,
-                    'komentar' => $komentar,
-                    'submitted_at' => now(),
-                ]);
-            }
-
-            AsesmenSkor::where('asesmen_id', $asesmen->id)->delete();
-            foreach ($bersih as $kompetensiId => $nilai) {
-                AsesmenSkor::create([
-                    'asesmen_id' => $asesmen->id,
-                    'kompetensi_id' => $kompetensiId,
-                    'skor' => $nilai,
-                ]);
-            }
-
-            if ($baru) {
-                if ($p->fasilitator_id) {
-                    $label = $jenis === 'awal' ? 'awal' : 'akhir';
-                    $this->notifikasi->kirim(
-                        $p->fasilitator_id,
-                        'asesmen_dikirim',
-                        'Asesmen dikirim',
-                        "{$kader->name} mengirim asesmen {$label} minat {$p->minat->nama}.",
-                        'pendampingan',
-                        $p->id,
-                        "asesmen_dikirim:{$asesmen->id}",
-                    );
+                if ($existing->isLocked()) {
+                    throw new StateConflictException('Asesmen sudah terkunci dan tidak dapat disunting.', 'ASSESSMENT_LOCKED');
                 }
-                $this->analitik->catat('asesmen_dikirim', $kader, [
-                    'jenis_asesmen' => $jenis,
-                    'rata_rata_skor' => round(array_sum($bersih) / max(1, count($bersih)), 2),
-                ]);
+                throw new StateConflictException('Asesmen sudah dikirim. Gunakan pembaruan asesmen.');
             }
+
+            $bersih = $this->validasiSkor($s, $skor);
+            $asesmen = Asesmen::create([
+                'siklus_minat_id' => $s->id,
+                'jenis' => $jenis,
+                'komentar' => $komentar,
+                'submitted_at' => now(),
+            ]);
+            $this->tulisSkor($asesmen, $bersih);
+
+            if ($p->fasilitator_id) {
+                $s->load('minat');
+                $label = $jenis === 'awal' ? 'awal' : 'akhir';
+                $this->notifikasi->kirim(
+                    $p->fasilitator_id,
+                    'asesmen_dikirim',
+                    'Asesmen dikirim',
+                    "{$kader->name} mengirim asesmen {$label} minat {$s->minat->nama}.",
+                    'pendampingan',
+                    $p->id,
+                    "asesmen_dikirim:{$asesmen->id}",
+                );
+            }
+            $this->analitik->catat('asesmen_dikirim', $kader, [
+                'jenis_asesmen' => $jenis,
+                'rata_rata_skor' => round(array_sum($bersih) / max(1, count($bersih)), 2),
+            ]);
 
             return $asesmen->fresh('skor');
         });
     }
 
-    public function bukaTinjauan(Pendampingan $pendampingan, User $fasilitator): Pendampingan
+    public function sunting(Asesmen $asesmen, User $kader, array $skor, ?string $komentar): Asesmen
     {
-        return DB::transaction(function () use ($pendampingan, $fasilitator) {
-            $p = Pendampingan::whereKey($pendampingan->id)->lockForUpdate()->firstOrFail();
-            if ($p->status !== 'aktif' || $p->fasilitator_id !== $fasilitator->id) {
-                throw new StateConflictException('Data sudah berubah. Muat ulang halaman lalu coba lagi.');
+        if ($komentar !== null && mb_strlen($komentar) > 500) {
+            throw ValidationException::withMessages(['komentar' => 'Komentar asesmen maksimal 500 karakter.']);
+        }
+
+        return DB::transaction(function () use ($asesmen, $kader, $skor, $komentar) {
+            $a = Asesmen::whereKey($asesmen->id)->lockForUpdate()->firstOrFail();
+            $s = SiklusMinat::whereKey($a->siklus_minat_id)->lockForUpdate()->firstOrFail();
+            $p = Pendampingan::whereKey($s->pendampingan_id)->lockForUpdate()->firstOrFail();
+            if ($s->kader_id !== $kader->id) {
+                abort(403, 'Anda tidak berwenang mengakses halaman ini.');
             }
-            if ($p->review_opened_at) {
-                throw new StateConflictException('Tinjauan akhir siklus sudah dibuka.');
+            if ($a->isLocked()) {
+                throw new StateConflictException('Asesmen sudah terkunci dan tidak dapat disunting.', 'ASSESSMENT_LOCKED');
             }
-            $p->load('rencana', 'minat');
-            $asesmenAwal = $p->asesmen()->where('jenis', 'awal')->exists();
-            if (! $asesmenAwal) {
-                throw new StateConflictException('Asesmen awal kader belum dikirim.', 'REVIEW_NOT_READY');
-            }
-            if (! $p->rencana || $p->rencana->status !== 'aktif') {
-                throw new StateConflictException('Rencana pengembangan belum diterbitkan.', 'REVIEW_NOT_READY');
+            if ($p->status !== 'aktif' || $s->status !== 'aktif') {
+                throw new StateConflictException('Siklus atau pendampingan tidak aktif; asesmen hanya dapat dibaca.');
             }
 
-            $p->update(['review_opened_at' => now()]);
+            $bersih = $this->validasiSkor($s, $skor);
+            $a->update(['komentar' => $komentar]);
+            AsesmenSkor::where('asesmen_id', $a->id)->delete();
+            $this->tulisSkor($a, $bersih);
+
+            return $a->fresh('skor');
+        });
+    }
+
+    public function bukaTinjauan(SiklusMinat $siklus, User $fasilitator): SiklusMinat
+    {
+        return DB::transaction(function () use ($siklus, $fasilitator) {
+            $s = SiklusMinat::whereKey($siklus->id)->lockForUpdate()->firstOrFail();
+            $p = Pendampingan::whereKey($s->pendampingan_id)->lockForUpdate()->firstOrFail();
+            if ($p->status !== 'aktif' || $p->fasilitator_id !== $fasilitator->id) {
+                throw new StateConflictException('Pendampingan tidak aktif atau Anda bukan Fasilitator saat ini.');
+            }
+            if ($s->status !== 'aktif') {
+                throw new StateConflictException('Siklus minat tidak aktif.');
+            }
+            if ($s->review_opened_at) {
+                throw new StateConflictException('Tinjauan akhir siklus sudah dibuka.');
+            }
+
+            $s->load('minat');
+            $kurang = [];
+            if (! Asesmen::where('siklus_minat_id', $s->id)->where('jenis', 'awal')->exists()) {
+                $kurang[] = 'asesmen_awal_belum_dikirim';
+            }
+            $siap = KaderProfile::where('user_id', $s->kader_id)->value('siap_rujukan');
+            if (! $siap) {
+                $kurang[] = 'belum_siap_rujukan';
+            }
+            $rujukanRefleksi = RujukanMentor::where('siklus_minat_id', $s->id)
+                ->where('status', 'selesai')
+                ->with('refleksi')
+                ->get()
+                ->contains(fn (RujukanMentor $r) => $r->refleksi
+                    && filled($r->refleksi->isi)
+                    && ! empty($r->refleksi->rencana_aksi));
+            if (! $rujukanRefleksi) {
+                $kurang[] = 'rujukan_selesai_belum_direfleksikan';
+            }
+            if ($kurang !== []) {
+                $pesan = match (true) {
+                    in_array('asesmen_awal_belum_dikirim', $kurang, true) && count($kurang) === 1 => 'Asesmen awal kader belum dikirim.',
+                    in_array('belum_siap_rujukan', $kurang, true) && count($kurang) === 1 => 'Kader belum menyelesaikan 3 penugasan.',
+                    default => 'Selesaikan minimal satu rujukan Mentor dan refleksi Kader sebelum menutup siklus.',
+                };
+                throw new StateConflictException($pesan, 'REVIEW_NOT_READY', ['syarat_kurang' => $kurang]);
+            }
+
+            $s->update(['review_opened_at' => now()]);
             $this->notifikasi->kirim(
                 $p->kader_id,
                 'tinjauan_dibuka',
                 'Tinjauan akhir siklus dibuka',
-                "Fasilitator membuka tinjauan akhir siklus minat {$p->minat->nama}. Silakan isi asesmen akhir.",
+                "Fasilitator membuka tinjauan akhir siklus minat {$s->minat->nama}. Silakan isi asesmen akhir.",
                 'pendampingan',
                 $p->id,
-                "tinjauan_dibuka:{$p->id}",
+                "tinjauan_dibuka:{$s->id}",
             );
 
-            return $p->fresh();
+            return $s->fresh();
         });
     }
 
-    public function tutupTinjauan(Pendampingan $pendampingan, User $fasilitator, string $komentar, bool $konfirmasiTanpaAkhir = false): Pendampingan
+    public function tutupTinjauan(SiklusMinat $siklus, User $fasilitator, string $komentar, bool $konfirmasiTanpaAkhir = false): SiklusMinat
     {
-        if (mb_strlen(trim($komentar)) < 5 || mb_strlen(trim($komentar)) > 500) {
+        $komentar = trim($komentar);
+        if (mb_strlen($komentar) < 5 || mb_strlen($komentar) > 500) {
             throw ValidationException::withMessages(['komentar_tinjauan' => 'Komentar tinjauan wajib diisi (5–500 karakter).']);
         }
 
-        return DB::transaction(function () use ($pendampingan, $fasilitator, $komentar, $konfirmasiTanpaAkhir) {
-            $p = Pendampingan::whereKey($pendampingan->id)->lockForUpdate()->firstOrFail();
+        return DB::transaction(function () use ($siklus, $fasilitator, $komentar, $konfirmasiTanpaAkhir) {
+            $s = SiklusMinat::whereKey($siklus->id)->lockForUpdate()->firstOrFail();
+            $p = Pendampingan::whereKey($s->pendampingan_id)->lockForUpdate()->firstOrFail();
             if ($p->status !== 'aktif' || $p->fasilitator_id !== $fasilitator->id) {
-                throw new StateConflictException('Data sudah berubah. Muat ulang halaman lalu coba lagi.');
+                throw new StateConflictException('Pendampingan tidak aktif atau Anda bukan Fasilitator saat ini.');
             }
-            if (! $p->review_opened_at) {
+            if ($s->status !== 'aktif') {
+                throw new StateConflictException('Siklus minat tidak aktif.');
+            }
+            if (! $s->review_opened_at) {
                 throw new StateConflictException('Tinjauan akhir siklus belum dibuka.');
             }
-            $adaAkhir = Asesmen::where('pendampingan_id', $p->id)->where('jenis', 'akhir')->exists();
+            $adaAkhir = Asesmen::where('siklus_minat_id', $s->id)->where('jenis', 'akhir')->exists();
             if (! $adaAkhir && ! $konfirmasiTanpaAkhir) {
                 throw new StateConflictException(
                     'Asesmen akhir kader belum dikirim. Menutup tinjauan akan membuat asesmen akhir tidak dapat diisi.',
@@ -158,7 +196,9 @@ class AsesmenService
                 );
             }
 
-            $p->update([
+            Asesmen::where('siklus_minat_id', $s->id)->whereNull('locked_at')->update(['locked_at' => now()]);
+            app(RujukanService::class)->batalSistemSiklus($s, 'siklus minat ditutup');
+            $s->update([
                 'status' => 'selesai',
                 'review_comment' => $komentar,
                 'review_closed_at' => now(),
@@ -166,33 +206,65 @@ class AsesmenService
                 'closed_by' => $fasilitator->id,
             ]);
 
-            if ($p->rencana && $p->rencana->status === 'aktif') {
-                $p->rencana->update(['status' => 'selesai', 'completed_at' => now()]);
+            return $s->fresh();
+        });
+    }
+
+    public function mulaiSiklusBaru(KaderMinat $kaderMinat, User $kader): SiklusMinat
+    {
+        return DB::transaction(function () use ($kaderMinat, $kader) {
+            $km = KaderMinat::whereKey($kaderMinat->id)->lockForUpdate()->firstOrFail();
+            if ($km->kader_id !== $kader->id) {
+                abort(403, 'Anda tidak berwenang mengakses halaman ini.');
             }
-            Asesmen::where('pendampingan_id', $p->id)->whereNull('locked_at')->update(['locked_at' => now()]);
+            $p = Pendampingan::where('kader_id', $kader->id)->where('status', 'aktif')->lockForUpdate()->first();
+            if (! $p) {
+                throw new StateConflictException('Pendampingan tidak aktif.');
+            }
+            $aktif = SiklusMinat::where('kader_id', $kader->id)
+                ->where('minat_id', $km->minat_id)
+                ->where('status', 'aktif')
+                ->exists();
+            if ($aktif) {
+                throw new StateConflictException('Siklus minat untuk minat ini masih aktif.');
+            }
+            $terakhir = SiklusMinat::where('kader_minat_id', $km->id)->orderByDesc('created_at')->first();
+            if (! $terakhir || ! in_array($terakhir->status, ['selesai', 'diakhiri'], true)) {
+                throw new StateConflictException('Siklus minat sebelumnya belum selesai.');
+            }
 
-            PendampinganRiwayat::create([
+            $siklus = SiklusMinat::create([
                 'pendampingan_id' => $p->id,
-                'jenis' => 'status',
-                'status_asal' => 'aktif',
-                'status_tujuan' => 'selesai',
-                'aktor_id' => $fasilitator->id,
-                'alasan' => $komentar,
+                'kader_id' => $kader->id,
+                'kader_minat_id' => $km->id,
+                'minat_id' => $km->minat_id,
+                'status' => 'aktif',
+                'active_at' => now(),
             ]);
+            $siklus->load('minat');
+            if ($p->fasilitator_id) {
+                $this->notifikasi->kirim(
+                    $p->fasilitator_id,
+                    'siklus_baru',
+                    'Siklus minat baru dimulai',
+                    "{$kader->name} memulai siklus baru untuk minat {$siklus->minat->nama}.",
+                    'pendampingan',
+                    $p->id,
+                    "siklus_baru:{$siklus->id}",
+                );
+            }
 
-            app(RujukanService::class)->batalSistem($p, 'pendampingan ditutup');
-
-            return $p->fresh();
+            return $siklus;
         });
     }
 
     /**
      * @return array<int, array{kompetensi: string, awal: int, akhir: int, selisih: int, meningkat: bool}>|null
      */
-    public function perbandingan(Pendampingan $pendampingan): ?array
+    public function perbandingan(SiklusMinat $siklus): ?array
     {
         $asesmen = Asesmen::with('skor')
-            ->where('pendampingan_id', $pendampingan->id)
+            ->where('siklus_minat_id', $siklus->id)
             ->get()
             ->keyBy('jenis');
 
@@ -201,13 +273,12 @@ class AsesmenService
         if (! $awal || ! $akhir) {
             return null;
         }
-
+        $siklus->loadMissing('minat.kompetensi');
         $skorAwal = $awal->skor->pluck('skor', 'kompetensi_id');
         $skorAkhir = $akhir->skor->pluck('skor', 'kompetensi_id');
-        $kompetensi = $pendampingan->minat->kompetensi;
 
         $hasil = [];
-        foreach ($kompetensi as $k) {
+        foreach ($siklus->minat->kompetensi as $k) {
             if (! $skorAwal->has($k->id) || ! $skorAkhir->has($k->id)) {
                 continue;
             }
@@ -223,5 +294,37 @@ class AsesmenService
         }
 
         return $hasil;
+    }
+
+    /** @param array<string, int|string> $skor */
+    private function validasiSkor(SiklusMinat $siklus, array $skor): array
+    {
+        $siklus->load('minat.kompetensi');
+        $kompetensi = $siklus->minat->kompetensi;
+        if (count($skor) !== $kompetensi->count()) {
+            throw ValidationException::withMessages(['skor' => 'Nilai setiap kompetensi wajib diisi dengan angka 1–5.']);
+        }
+        $bersih = [];
+        foreach ($kompetensi as $k) {
+            $nilai = $skor[$k->id] ?? null;
+            if (! is_numeric($nilai) || (int) $nilai != $nilai || (int) $nilai < 1 || (int) $nilai > 5) {
+                throw ValidationException::withMessages(['skor' => 'Nilai setiap kompetensi wajib diisi dengan angka 1–5.']);
+            }
+            $bersih[$k->id] = (int) $nilai;
+        }
+
+        return $bersih;
+    }
+
+    /** @param array<string, int> $bersih */
+    private function tulisSkor(Asesmen $asesmen, array $bersih): void
+    {
+        foreach ($bersih as $kompetensiId => $nilai) {
+            AsesmenSkor::create([
+                'asesmen_id' => $asesmen->id,
+                'kompetensi_id' => $kompetensiId,
+                'skor' => $nilai,
+            ]);
+        }
     }
 }

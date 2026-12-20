@@ -2,17 +2,19 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Exceptions\StateConflictException;
+use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AsesmenResource;
 use App\Http\Resources\PendampinganResource;
 use App\Http\Resources\RefleksiRujukanResource;
 use App\Http\Resources\RefleksiSesiResource;
+use App\Http\Resources\SiklusMinatResource;
 use App\Models\Asesmen;
 use App\Models\CatatanSesi;
-use App\Models\Minat;
+use App\Models\KaderMinat;
 use App\Models\Pendampingan;
 use App\Models\RujukanMentor;
+use App\Models\SiklusMinat;
 use App\Services\AsesmenService;
 use App\Services\PencocokanService;
 use App\Services\RujukanService;
@@ -28,40 +30,39 @@ class KaderController extends Controller
 
     public function fasilitatorTersedia(Request $request)
     {
-        $data = $request->validate([
-            'minat_ids' => ['required', 'array', 'min:1', 'max:3'],
-            'minat_ids.*' => ['distinct', Rule::exists('minat', 'id')->where('status', 'aktif')],
-        ], [
-            'minat_ids.required' => 'Pilih 1–3 minat aktif tanpa duplikat.',
-            'minat_ids.*.exists' => 'Pilih 1–3 minat aktif tanpa duplikat.',
-            'minat_ids.*.distinct' => 'Pilih 1–3 minat aktif tanpa duplikat.',
-        ]);
+        $kandidat = $this->pencocokan->kandidatMemenuhiSyarat()
+            ->map(fn ($u) => [
+                'id' => $u->id,
+                'nama' => $u->name,
+                'beban_aktif' => $this->pencocokan->bebanAktif($u->id),
+                'kapasitas' => $u->facilitatorProfile?->kapasitas ?? 0,
+            ])->values()->all();
 
-        $hasil = [];
-        foreach ($data['minat_ids'] as $minatId) {
-            $minat = Minat::findOrFail($minatId);
-            $hasil[$minatId] = $this->pencocokan->kandidatMemenuhiSyarat($minat, $request->user()->id)
-                ->map(fn ($u) => [
-                    'id' => $u->id,
-                    'nama' => $u->name,
-                    'beban_aktif' => $this->pencocokan->bebanAktif($u->id),
-                ])->values()->all();
-        }
-
-        return response()->json(['data' => $hasil]);
+        return response()->json(['data' => $kandidat]);
     }
 
-    public function permintaanMinat(Request $request)
+    public function permintaanPendampingan(Request $request)
     {
         $kader = $request->user();
-        $input = $request->validate([
-            'minat' => ['required', 'array', 'min:1', 'max:3'],
-            'minat.*.minat_id' => ['required', 'distinct', Rule::exists('minat', 'id')->where('status', 'aktif')],
-            'minat.*.motivasi' => ['required', 'string', 'max:300'],
-            'minat.*.tujuan_awal' => ['required', 'array', 'min:1', 'max:3'],
-            'minat.*.tujuan_awal.*' => ['required', 'string', 'max:200'],
-            'minat.*.fasilitator_id' => ['nullable', 'uuid'],
-        ], [
+        if (! $kader->kaderProfile) {
+            throw new ApiException(403, 'ONBOARDING_REQUIRED', 'Lengkapi biodata terlebih dahulu sebelum memilih minat.');
+        }
+
+        $sudahAdaMinat = KaderMinat::where('kader_id', $kader->id)->exists();
+        $rules = [
+            'fasilitator_id' => ['nullable', 'uuid'],
+        ];
+        if (! $sudahAdaMinat) {
+            $rules += [
+                'minat' => ['required', 'array', 'min:1', 'max:3'],
+                'minat.*.minat_id' => ['required', 'distinct', Rule::exists('minat', 'id')->where('status', 'aktif')],
+                'minat.*.motivasi' => ['required', 'string', 'max:300'],
+                'minat.*.tujuan_awal' => ['required', 'array', 'min:1', 'max:3'],
+                'minat.*.tujuan_awal.*' => ['required', 'string', 'max:200'],
+            ];
+        }
+
+        $input = $request->validate($rules, [
             'minat.required' => 'Pilih 1–3 minat aktif tanpa duplikat.',
             'minat.min' => 'Pilih 1–3 minat aktif tanpa duplikat.',
             'minat.max' => 'Pilih 1–3 minat aktif tanpa duplikat.',
@@ -69,43 +70,38 @@ class KaderController extends Controller
             'minat.*.minat_id.distinct' => 'Pilih 1–3 minat aktif tanpa duplikat.',
             'minat.*.minat_id.exists' => 'Pilih 1–3 minat aktif tanpa duplikat.',
             'minat.*.motivasi.required' => 'Motivasi wajib diisi (maks. 300 karakter).',
-            'minat.*.motivasi.max' => 'Motivasi maksimal 300 karakter.',
+            'minat.*.motivasi.max' => 'Motivasi wajib diisi (maks. 300 karakter).',
             'minat.*.tujuan_awal.required' => 'Isi 1–3 tujuan awal; setiap tujuan maks. 200 karakter.',
             'minat.*.tujuan_awal.min' => 'Isi 1–3 tujuan awal; setiap tujuan maks. 200 karakter.',
             'minat.*.tujuan_awal.max' => 'Isi 1–3 tujuan awal; setiap tujuan maks. 200 karakter.',
-            'minat.*.tujuan_awal.*.required' => 'Setiap tujuan awal wajib diisi (maks. 200 karakter).',
-            'minat.*.tujuan_awal.*.max' => 'Setiap tujuan awal maksimal 200 karakter.',
+            'minat.*.tujuan_awal.*.required' => 'Isi 1–3 tujuan awal; setiap tujuan maks. 200 karakter.',
+            'minat.*.tujuan_awal.*.max' => 'Isi 1–3 tujuan awal; setiap tujuan maks. 200 karakter.',
+            'fasilitator_id.uuid' => 'Fasilitator yang dipilih sudah tidak tersedia. Pilih Fasilitator lain atau gunakan rekomendasi sistem.',
         ]);
 
-        $payload = [
-            'minat_ids' => [],
-            'motivasi' => [],
-            'tujuan_awal' => [],
-            'fasilitator_pilihan' => [],
-        ];
-        foreach ($input['minat'] as $item) {
-            $id = $item['minat_id'];
-            $payload['minat_ids'][] = $id;
-            $payload['motivasi'][$id] = trim($item['motivasi']);
-            $payload['tujuan_awal'][$id] = array_values(array_map(fn ($t) => trim((string) $t), $item['tujuan_awal']));
-            $payload['fasilitator_pilihan'][$id] = $item['fasilitator_id'] ?? null;
-        }
-
-        try {
-            $dibuat = $this->pencocokan->ajukanPermintaan($kader, $payload);
-        } catch (ValidationException $e) {
-            $mapped = [];
-            foreach ($e->errors() as $key => $messages) {
-                $kunci = str_starts_with($key, 'fasilitator_pilihan.') ? 'minat' : $key;
-                $mapped[$kunci] = array_merge($mapped[$kunci] ?? [], $messages);
+        $payload = ['fasilitator_id' => $input['fasilitator_id'] ?? null];
+        if (! $sudahAdaMinat) {
+            $minat = [];
+            foreach ($input['minat'] as $item) {
+                $motivasi = trim((string) $item['motivasi']);
+                $tujuan = array_values(array_map(fn ($t) => trim((string) $t), $item['tujuan_awal']));
+                if ($motivasi === '' || array_filter($tujuan, fn ($t) => $t === '') !== []) {
+                    throw ValidationException::withMessages(['minat' => 'Lengkapi motivasi dan 1–3 tujuan awal untuk setiap minat.']);
+                }
+                $minat[] = [
+                    'minat_id' => $item['minat_id'],
+                    'motivasi' => $motivasi,
+                    'tujuan_awal' => $tujuan,
+                ];
             }
-            throw ValidationException::withMessages($mapped);
+            $payload['minat'] = $minat;
         }
 
-        $dibuat->each(fn ($p) => $p->load(['minat', 'kader', 'fasilitator', 'rencana.tujuan', 'asesmen', 'rujukan.mentor']));
+        $pendampingan = $this->pencocokan->ajukanPermintaan($kader, $payload);
+        $pendampingan->load(['kader.kaderProfile', 'fasilitator', 'kaderMinat.minat', 'siklusMinat.minat.kompetensi', 'siklusMinat.asesmen.skor', 'siklusMinat.rujukan.mentor', 'siklusMinat.rujukan.catatanPertemuan', 'siklusMinat.rujukan.riwayat', 'siklusMinat.rujukan.refleksi', 'penugasan']);
 
         return response()->json([
-            'data' => $dibuat->map(fn ($p) => (new PendampinganResource($p))->resolve())->values()->all(),
+            'data' => (new PendampinganResource($pendampingan, 'kader'))->resolve(),
         ], 201);
     }
 
@@ -113,9 +109,9 @@ class KaderController extends Controller
     {
         Gate::authorize('batalkanSebagaiKader', $pendampingan);
         $p = $this->pencocokan->batalkanKader($pendampingan, $request->user());
-        $p->load(['minat', 'kader', 'fasilitator', 'rencana.tujuan', 'asesmen', 'rujukan.mentor']);
+        $p->load(['kader.kaderProfile', 'fasilitator', 'kaderMinat.minat', 'siklusMinat.minat', 'penugasan']);
 
-        return response()->json(['data' => (new PendampinganResource($p))->resolve()]);
+        return response()->json(['data' => (new PendampinganResource($p, 'kader'))->resolve()]);
     }
 
     public function refleksiSesi(Request $request, CatatanSesi $sesi)
@@ -136,33 +132,33 @@ class KaderController extends Controller
         Gate::authorize('refleksiKader', $rujukan);
         $data = $request->validate([
             'isi' => ['required', 'string', 'max:500'],
+            'rencana_aksi' => ['required', 'array', 'min:1', 'max:3'],
+            'rencana_aksi.*.tindakan' => ['required', 'string', 'max:200'],
+            'rencana_aksi.*.tenggat' => ['required', 'date_format:Y-m-d'],
         ], [
-            'isi.required' => 'Refleksi hasil wajib diisi.',
-            'isi.max' => 'Refleksi hasil maksimal 500 karakter.',
+            'isi.required' => 'Refleksi wajib diisi (5–500 karakter).',
+            'isi.max' => 'Refleksi wajib diisi (5–500 karakter).',
+            'rencana_aksi.required' => 'Isi 1–3 langkah rencana aksi; tenggat tidak boleh sebelum hari ini.',
+            'rencana_aksi.min' => 'Isi 1–3 langkah rencana aksi; tenggat tidak boleh sebelum hari ini.',
+            'rencana_aksi.max' => 'Isi 1–3 langkah rencana aksi; tenggat tidak boleh sebelum hari ini.',
+            'rencana_aksi.*.tindakan.required' => 'Isi 1–3 langkah rencana aksi; tenggat tidak boleh sebelum hari ini.',
+            'rencana_aksi.*.tindakan.max' => 'Isi 1–3 langkah rencana aksi; tenggat tidak boleh sebelum hari ini.',
+            'rencana_aksi.*.tenggat.required' => 'Isi 1–3 langkah rencana aksi; tenggat tidak boleh sebelum hari ini.',
+            'rencana_aksi.*.tenggat.date_format' => 'Isi 1–3 langkah rencana aksi; tenggat tidak boleh sebelum hari ini.',
         ]);
-        $refleksi = app(RujukanService::class)->refleksiKader($rujukan, $request->user(), $data['isi']);
+        $refleksi = app(RujukanService::class)->refleksiKader($rujukan, $request->user(), $data['isi'], $data['rencana_aksi']);
 
         return response()->json(['data' => (new RefleksiRujukanResource($refleksi))->resolve()]);
     }
 
-    public function storeAsesmen(Request $request, Pendampingan $pendampingan, string $jenis)
+    public function storeAsesmen(Request $request, SiklusMinat $siklus, string $jenis)
     {
         if (! in_array($jenis, ['awal', 'akhir'], true)) {
             abort(404);
         }
-        if ($pendampingan->kader_id !== $request->user()->id) {
-            abort(403, 'Anda tidak berwenang mengakses halaman ini.');
-        }
         $data = $this->validasiAsesmen($request);
-        $existing = Asesmen::where('pendampingan_id', $pendampingan->id)->where('jenis', $jenis)->first();
-        if ($existing) {
-            if ($existing->isLocked()) {
-                throw new StateConflictException('Asesmen sudah terkunci dan tidak dapat disunting.', 'ASSESSMENT_LOCKED');
-            }
-            throw new StateConflictException('Asesmen sudah dikirim. Gunakan pembaruan asesmen.');
-        }
-        $asesmen = app(AsesmenService::class)->simpan(
-            $pendampingan,
+        $asesmen = app(AsesmenService::class)->kirim(
+            $siklus,
             $request->user(),
             $jenis,
             $this->petakanSkor($data['skor']),
@@ -175,8 +171,8 @@ class KaderController extends Controller
 
     public function updateAsesmen(Request $request, Asesmen $asesmen)
     {
-        $asesmen->load(['pendampingan', 'skor']);
-        if ($asesmen->pendampingan->kader_id !== $request->user()->id) {
+        $asesmen->load(['siklusMinat.pendampingan', 'skor']);
+        if ($asesmen->siklusMinat->kader_id !== $request->user()->id) {
             abort(403, 'Anda tidak berwenang mengakses halaman ini.');
         }
         $data = $request->validate([
@@ -194,16 +190,18 @@ class KaderController extends Controller
             ? $this->petakanSkor($data['skor'])
             : $asesmen->skor->pluck('skor', 'kompetensi_id')->map(fn ($v) => (int) $v)->all();
         $komentar = $request->exists('komentar') ? ($data['komentar'] ?? null) : $asesmen->komentar;
-        $hasil = app(AsesmenService::class)->simpan(
-            $asesmen->pendampingan,
-            $request->user(),
-            $asesmen->jenis,
-            $skor,
-            $komentar,
-        );
+        $hasil = app(AsesmenService::class)->sunting($asesmen, $request->user(), $skor, $komentar);
         $hasil->load('skor.kompetensi');
 
         return response()->json(['data' => (new AsesmenResource($hasil))->resolve()]);
+    }
+
+    public function mulaiSiklusBaru(Request $request, KaderMinat $kaderMinat)
+    {
+        $siklus = app(AsesmenService::class)->mulaiSiklusBaru($kaderMinat, $request->user());
+        $siklus->load(['minat.kompetensi', 'asesmen.skor', 'rujukan.mentor', 'rujukan.catatanPertemuan', 'rujukan.riwayat', 'rujukan.refleksi']);
+
+        return response()->json(['data' => (new SiklusMinatResource($siklus, 'kader'))->resolve()], 201);
     }
 
     /** @return array{skor: array<int, array{kompetensi_id: string, skor: int}>, komentar?: ?string} */

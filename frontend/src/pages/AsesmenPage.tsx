@@ -3,13 +3,15 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Alert, ErrorList } from '../components/Alert';
 import { Loading } from '../components/Loading';
+import { RumpunBadge } from '../components/RumpunBadge';
+import { StatusBadge } from '../components/StatusBadge';
 import { useAuth } from '../features/auth/AuthContext';
 import { api, errorMessage, fieldErrors } from '../lib/api';
 import { formatWaktu } from '../lib/format';
 import type { PendampinganDetail } from '../lib/types';
 
 export default function AsesmenPage() {
-    const { id = '', jenis = 'awal' } = useParams();
+    const { id = '', siklusId = '', jenis = 'awal' } = useParams();
     const { user } = useAuth();
     const qc = useQueryClient();
     const [skor, setSkor] = useState<Record<string, number>>({});
@@ -23,18 +25,20 @@ export default function AsesmenPage() {
         queryFn: async () => (await api.get(`/pendampingan/${id}`)).data.data as PendampinganDetail,
         enabled: !!id,
     });
-    const asesmen = p?.asesmen[jenis as 'awal' | 'akhir'] ?? null;
+    const siklus = p?.siklus_minat.find((s) => s.id === siklusId);
+    const asesmen = siklus?.asesmen[jenis as 'awal' | 'akhir'] ?? null;
+    const kompetensi = siklus?.minat.kompetensi ?? [];
 
     useEffect(() => {
-        if (!p) return;
-        const awal = p.asesmen[jenis as 'awal' | 'akhir'];
+        if (!siklus) return;
+        const awal = siklus.asesmen[jenis as 'awal' | 'akhir'];
         const map: Record<string, number> = {};
-        (p.minat.kompetensi ?? []).forEach((k) => {
+        (siklus.minat.kompetensi ?? []).forEach((k) => {
             map[k.id] = awal?.skor.find((s) => s.kompetensi_id === k.id)?.skor ?? 0;
         });
         setSkor(map);
         setKomentar(awal?.komentar ?? '');
-    }, [p, jenis]);
+    }, [siklus, jenis]);
 
     const simpan = useMutation({
         mutationFn: async () => {
@@ -43,13 +47,14 @@ export default function AsesmenPage() {
                 komentar: komentar || null,
             };
             if (asesmen) return (await api.patch(`/asesmen/${asesmen.id}`, payload)).data;
-            return (await api.post(`/pendampingan/${id}/asesmen/${jenis}`, payload)).data;
+            return (await api.post(`/siklus/${siklusId}/asesmen/${jenis}`, payload)).data;
         },
         onSuccess: () => {
             setError('');
             setErrors({});
             setPesan(asesmen ? 'Asesmen berhasil diperbarui.' : 'Asesmen berhasil dikirim.');
             qc.invalidateQueries({ queryKey: ['pendampingan', id] });
+            qc.invalidateQueries({ queryKey: ['dasbor'] });
         },
         onError: (e) => {
             setPesan('');
@@ -60,13 +65,14 @@ export default function AsesmenPage() {
 
     if (isLoading) return <Loading />;
     if (!p) return <Alert variant="danger">Data tidak ditemukan.</Alert>;
+    if (!siklus) return <Alert variant="danger">Siklus minat tidak ditemukan.</Alert>;
     if (!['awal', 'akhir'].includes(jenis)) return <Alert variant="danger">Jenis asesmen tidak valid.</Alert>;
 
-    const isKader = user?.role === 'kader' && p.kader?.id === user.id;
+    const isKaderPemilik = user?.role === 'kader' && p.kader?.id === user.id;
     const label = jenis === 'awal' ? 'Asesmen Awal' : 'Asesmen Akhir';
-    const tersedia = jenis === 'awal' || !!p.review_opened_at;
-    const bisaIsi = isKader && p.status === 'aktif' && tersedia && (!asesmen || !asesmen.locked);
-    const kompetensi = p.minat.kompetensi ?? [];
+    const tersedia = jenis === 'awal' || !!siklus.review_opened_at;
+    const siklusAktif = siklus.status === 'aktif' && p.status === 'aktif';
+    const bisaIsi = isKaderPemilik && siklusAktif && tersedia && (!asesmen || !asesmen.locked);
 
     return (
         <div className="space-y-4">
@@ -74,12 +80,16 @@ export default function AsesmenPage() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <h2 className="text-2xl font-bold">{label}</h2>
-                        <p className="muted mt-1">{p.minat.nama} · Kader: {p.kader?.nama}</p>
+                        <p className="muted mt-1">{siklus.minat.nama} · Kader: {p.kader?.nama}</p>
+                        <div className="flex flex-wrap items-center gap-2 mt-2">
+                            <RumpunBadge rumpun={siklus.minat.rumpun} />
+                            <StatusBadge status={siklus.status} />
+                        </div>
                     </div>
                     <Link to={`/pendampingan/${p.id}`} className="btn btn-secondary btn-sm">Kembali ke pendampingan</Link>
                 </div>
-                {['selesai', 'diakhiri'].includes(p.status) && (
-                    <div className="alert alert-info mt-3">Pendampingan telah {p.status === 'selesai' ? 'selesai' : 'diakhiri'}. Asesmen hanya dapat dibaca.</div>
+                {!siklusAktif && (
+                    <div className="alert alert-info mt-3">Siklus minat atau pendampingan tidak aktif. Asesmen hanya dapat dibaca.</div>
                 )}
             </div>
             {pesan && <Alert variant="success">{pesan}</Alert>}
@@ -152,14 +162,14 @@ export default function AsesmenPage() {
                 </div>
             )}
 
-            {p.asesmen.perbandingan && (
+            {siklus.asesmen.perbandingan && (
                 <div className="card">
                     <h3 className="section-title mb-2">Perbandingan awal–akhir</h3>
                     <div className="overflow-x-auto">
                         <table className="table">
                             <thead><tr><th>Kompetensi</th><th>Awal</th><th>Akhir</th><th>Selisih</th></tr></thead>
                             <tbody>
-                                {p.asesmen.perbandingan.map((row, i) => (
+                                {siklus.asesmen.perbandingan.map((row, i) => (
                                     <tr key={i}>
                                         <td>{row.kompetensi}</td><td>{row.awal}</td><td>{row.akhir}</td>
                                         <td><span className={`badge ${row.meningkat ? 'badge-success' : 'badge-neutral'}`}>{row.selisih > 0 ? '+' : ''}{row.selisih}</span> {row.meningkat ? 'Meningkat' : ''}</td>

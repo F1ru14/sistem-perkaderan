@@ -6,7 +6,7 @@ import type { User } from '../../lib/types';
 interface AuthContextValue {
     user: User | null;
     loading: boolean;
-    login: (email: string, password: string) => Promise<User>;
+    login: (username: string, password: string) => Promise<User>;
     register: (payload: Record<string, unknown>) => Promise<User>;
     logout: () => Promise<void>;
     refresh: () => Promise<User | null>;
@@ -55,9 +55,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         };
     }, [queryClient]);
 
-    const login = useCallback(async (email: string, password: string) => {
+    const login = useCallback(async (username: string, password: string) => {
         await ensureCsrf();
-        const res = await api.post('/login', { email, password });
+        const res = await api.post('/login', { username, password });
         const u = res.data.data.user as User;
         setUser(u);
         return u;

@@ -98,13 +98,25 @@ export default function AdminDashboardPage({ ringkasanMode = false }: { ringkasa
     const ambangList: Array<{ key: keyof AdminDasborData['ambang']; judul: string }> = [
         { key: 'permintaan_menunggu', judul: 'Permintaan menunggu >3 hari' },
         { key: 'permintaan_belum_terhubung', judul: 'Belum terhubung >7 hari' },
-        { key: 'rencana_draf', judul: 'Rencana draf >14 hari' },
+        { key: 'penugasan_belum_lengkap', judul: '3 penugasan belum lengkap >14 hari' },
+        { key: 'penugasan_lewat_tenggat', judul: 'Penugasan lewat tenggat' },
+        { key: 'penugasan_dikumpulkan', judul: 'Penugasan dikumpulkan menunggu tinjauan' },
         { key: 'tanpa_sesi', judul: 'Tanpa sesi >30 hari' },
         { key: 'asesmen_awal_terlambat', judul: 'Asesmen awal terlambat' },
         { key: 'asesmen_akhir_terlambat', judul: 'Asesmen akhir terlambat' },
         { key: 'rujukan_menunggu', judul: 'Rujukan menunggu >3 hari kerja' },
+        { key: 'rujukan_selesai_belum_refleksi', judul: 'Rujukan selesai belum direfleksikan' },
         { key: 'akun_dorman', judul: 'Akun dorman' },
     ];
+
+    const labelItem = (item: any) => {
+        if (item.kader) {
+            const minat = item.minat?.nama ?? item.minat ?? item.judul ?? (item.kader_minat ?? []).map((km: { minat?: { nama?: string } }) => km.minat?.nama).filter(Boolean).join(', ');
+            return `${item.kader.nama} · ${minat}`;
+        }
+        if (item.name) return `${item.name} (${item.username ?? item.email ?? '-'})`;
+        return item.minat?.nama ?? item.judul ?? '-';
+    };
 
     return (
         <div className="space-y-5">
@@ -187,7 +199,7 @@ export default function AdminDashboardPage({ ringkasanMode = false }: { ringkasa
                             <div className="card card-sm"><p className="muted">Kader aktif</p><p className="metric">{d.operasional.kader_aktif}</p></div>
                             <div className="card card-sm"><p className="muted">Pendampingan aktif</p><p className="metric">{d.operasional.pendampingan_aktif}</p></div>
                             <div className="card card-sm">
-                                <p className="muted">Kelengkapan asesmen (aktif)</p>
+                                <p className="muted">Kelengkapan asesmen (siklus aktif)</p>
                                 <p className="text-lg font-bold">{d.operasional.kelengkapan_asesmen.asesmen_awal}/{d.operasional.kelengkapan_asesmen.total_aktif} awal</p>
                                 <p className="text-lg font-bold">{d.operasional.kelengkapan_asesmen.asesmen_akhir}/{d.operasional.kelengkapan_asesmen.total_aktif} akhir</p>
                             </div>
@@ -222,7 +234,7 @@ export default function AdminDashboardPage({ ringkasanMode = false }: { ringkasa
                                             <ul className="list-disc pl-5 text-sm mt-1">
                                                 {items.slice(0, 3).map((item) => (
                                                     <li key={item.id}>
-                                                        {item.kader ? `${item.kader.nama} · ${item.minat?.nama ?? ''}` : item.mentor ? `${item.kader?.nama ?? ''} · ${item.mentor.nama}` : item.name ? `${item.name} (${item.email})` : item.minat?.nama}
+                                                        {item.pendampingan_id ? <Link to={`/pendampingan/${item.pendampingan_id}`}>{labelItem(item)}</Link> : labelItem(item)}
                                                     </li>
                                                 ))}
                                             </ul>
@@ -234,11 +246,11 @@ export default function AdminDashboardPage({ ringkasanMode = false }: { ringkasa
                     </section>
                     <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                         <div className="card">
-                            <h3 className="section-title mb-2">Pendampingan aktif per minat</h3>
-                            {d.operasional.per_minat.length === 0 ? <p className="muted">Belum ada pendampingan aktif.</p> : (
+                            <h3 className="section-title mb-2">Sebaran siklus minat per rumpun/minat</h3>
+                            {d.operasional.per_minat.length === 0 ? <p className="muted">Belum ada siklus minat.</p> : (
                                 <div className="overflow-x-auto">
                                     <table className="table">
-                                        <thead><tr><th>Rumpun</th><th>Minat</th><th>Aktif</th></tr></thead>
+                                        <thead><tr><th>Rumpun</th><th>Minat</th><th>Siklus</th></tr></thead>
                                         <tbody>{d.operasional.per_minat.map((row, i) => <tr key={i}><td>{row.rumpun}</td><td>{row.minat}</td><td>{row.jumlah}</td></tr>)}</tbody>
                                     </table>
                                 </div>

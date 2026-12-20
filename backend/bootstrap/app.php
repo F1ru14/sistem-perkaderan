@@ -2,6 +2,7 @@
 
 use App\Exceptions\ApiException;
 use App\Exceptions\StateConflictException;
+use App\Http\Middleware\EnsureOnboardingCompleted;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\SecurityHeaders;
@@ -31,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureRole::class,
             'password.changed' => EnsurePasswordChanged::class,
+            'onboarding.gate' => EnsureOnboardingCompleted::class,
             'throttle.writes' => ThrottleWrites::class,
         ]);
         $middleware->statefulApi();

@@ -11,7 +11,7 @@ class AsesmenResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'pendampingan_id' => $this->pendampingan_id,
+            'siklus_minat_id' => $this->siklus_minat_id,
             'jenis' => $this->jenis,
             'komentar' => $this->komentar,
             'submitted_at' => $this->submitted_at?->toIso8601String(),
