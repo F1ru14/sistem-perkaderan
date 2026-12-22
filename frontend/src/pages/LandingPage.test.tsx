@@ -59,13 +59,19 @@ describe('halaman informasi publik', () => {
     it('menampilkan identitas program, 4 rumpun, 20 minat, dan tombol Login/Daftar', async () => {
         vi.mocked(api.get).mockResolvedValue({ data: { data: berita, meta: { sumber: 'https://www.immuinsasby.com/', tersedia: true } } });
         renderLanding();
-        expect(screen.getAllByRole('heading', { name: /Platform Digital Perkaderan IMM Uinsa Surabaya/i }).length).toBeGreaterThan(0);
-        expect(screen.getAllByText('IMM Uinsa Surabaya').length).toBeGreaterThan(0);
-        expect(screen.getByText(/Platform digital perkaderan IMM Uinsa Surabaya: perjalanan berjenjang yang tercatat dan terukur/)).toBeInTheDocument();
+        expect(screen.getAllByRole('heading', { name: /Platform Digital Perkaderan IMM UINSA Surabaya/i }).length).toBeGreaterThan(0);
+        expect(screen.getAllByText('IMM UINSA Surabaya').length).toBeGreaterThan(0);
+        expect(screen.getByText(/Perjalanan berjenjang yang tercatat dan terukur: dari memilih 1 sampai 3 minat/)).toBeInTheDocument();
+        expect(screen.queryByText(/Platform digital perkaderan IMM UINSA Surabaya: perjalanan/)).not.toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Pelajari Alur' })).toHaveAttribute('href', '#alur');
+        expect(screen.queryByText('Sudah punya akun? Gunakan tombol Login.')).not.toBeInTheDocument();
         expect(screen.getByText('4 Rumpun, 20 Minat Pengembangan')).toBeInTheDocument();
+        expect(screen.getByText('Cakupan program')).toBeInTheDocument();
+        expect(screen.getByText('Rumpun minat')).toBeInTheDocument();
+        expect(screen.getByText('Tahap alur pendampingan')).toBeInTheDocument();
         expect(screen.getAllByTestId('minat-item')).toHaveLength(20);
-        expect(screen.getByText('Entrepreneur')).toBeInTheDocument();
-        expect(screen.getByText('Pengabdi Persyarikatan')).toBeInTheDocument();
+        expect(screen.getAllByText('Entrepreneur').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('Pengabdi Persyarikatan').length).toBeGreaterThan(0);
 
         const login = screen.getAllByRole('link', { name: /Login/i });
         expect(login.length).toBeGreaterThan(0);
@@ -175,7 +181,7 @@ describe('halaman informasi publik', () => {
         vi.mocked(api.get).mockRejectedValue(new Error('jaringan gagal'));
         renderLanding();
         expect(await screen.findByText(/Berita terbaru belum dapat dimuat/)).toBeInTheDocument();
-        const tautanSitus = screen.getAllByRole('link', { name: /situs resmi IMM Uinsa Surabaya/i });
+        const tautanSitus = screen.getAllByRole('link', { name: /situs resmi IMM UINSA Surabaya/i });
         expect(tautanSitus.length).toBeGreaterThan(0);
         expect(tautanSitus.every((el) => el.getAttribute('href') === 'https://www.immuinsasby.com/')).toBe(true);
     });

@@ -59,11 +59,11 @@ export default function LoginPage() {
         <div ref={rootRef} className="min-h-screen md:grid md:grid-cols-5">
             <section className="bg-motif-dark text-white px-6 py-8 md:col-span-2 md:flex md:flex-col md:justify-between md:p-10">
                 <div>
-                    <img data-auth-hero src="/images/logo-imm-uinsa.png" alt="IMM Uinsa Surabaya" width={250} height={125} className="h-12 w-auto mb-4" />
+                    <img data-auth-hero src="/images/logo-imm-uinsa.png" alt="IMM UINSA Surabaya" width={250} height={125} className="h-12 w-auto mb-4" />
                     <h1 data-auth-hero className="text-2xl md:text-3xl font-bold leading-tight">
                         Platform Digital Perkaderan
                         <br />
-                        IMM Uinsa Surabaya
+                        IMM UINSA Surabaya
                     </h1>
                 </div>
                 <div data-auth-hero className="hidden md:block mt-8">

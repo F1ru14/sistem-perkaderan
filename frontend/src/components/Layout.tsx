@@ -127,7 +127,7 @@ export function Layout() {
             </a>
             <aside className="hidden md:flex md:flex-col md:fixed md:inset-y-0 md:left-0 md:w-20 lg:w-[248px] bg-[var(--color-primary)] text-white z-20">
                 <div className="p-4 flex flex-col items-center lg:items-start gap-1">
-                    <NavLink to="/dasbor" className="text-white no-underline font-bold leading-tight text-center lg:text-left" aria-label="Platform Digital Perkaderan IMM Uinsa Surabaya">
+                    <NavLink to="/dasbor" className="text-white no-underline font-bold leading-tight text-center lg:text-left" aria-label="Platform Digital Perkaderan IMM UINSA Surabaya">
                         <span className="lg:hidden text-lg" aria-hidden="true">
                             IMM
                         </span>
@@ -164,7 +164,7 @@ export function Layout() {
 
             <div className="flex-1 md:ml-20 lg:ml-[248px] min-w-0">
                 <header className="md:hidden sticky top-0 z-20 bg-[var(--color-primary)] text-white flex items-center justify-between px-4 h-14">
-                    <NavLink to="/dasbor" className="text-white no-underline inline-flex items-center" aria-label="Platform Digital Perkaderan IMM Uinsa Surabaya">
+                    <NavLink to="/dasbor" className="text-white no-underline inline-flex items-center" aria-label="Platform Digital Perkaderan IMM UINSA Surabaya">
                         <img src="/images/logo-imm-uinsa.png" alt="" width={250} height={125} className="h-8 w-auto" />
                     </NavLink>
                     <div className="flex items-center gap-1">
@@ -182,7 +182,7 @@ export function Layout() {
                     </div>
                 </header>
                 <div className="hidden md:flex h-16 items-center justify-between px-6 lg:px-8 bg-white border-b border-[var(--color-border)] sticky top-0 z-10">
-                    <h1 className="text-lg font-semibold text-[var(--color-text)]">Platform Digital Perkaderan IMM Uinsa Surabaya</h1>
+                    <h1 className="text-lg font-semibold text-[var(--color-text)]">Platform Digital Perkaderan IMM UINSA Surabaya</h1>
                     <div className="flex items-center gap-2">
                         <NavLink to="/notifikasi" className="relative inline-flex items-center justify-center w-11 h-11 rounded-full text-[var(--color-primary)]" aria-label={`Notifikasi, ${unread ?? 0} belum dibaca`}>
                             <Bell size={22} aria-hidden="true" />

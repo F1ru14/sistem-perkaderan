@@ -25,13 +25,13 @@ const WHATSAPP_IMM = 'https://whatsapp.com/channel/0029VanUO2dFcow2Gdxqon1h';
 const BATAS_BERITA = 4;
 
 const ALUR = [
-    { judul: 'Daftar akun Kader', teks: 'Buat username dan password. Akun Kader langsung aktif tanpa persetujuan Admin.' },
-    { judul: 'Lengkapi biodata', teks: 'Isi nama lengkap, email, NIM, nomor WhatsApp, dan angkatan sebelum masuk ke orientasi minat.' },
-    { judul: 'Pilih minat dan Fasilitator', teks: 'Pilih 1 sampai 3 minat dari 4 rumpun, tulis motivasi dan tujuan awal, lalu pilih satu Fasilitator atau tanpa preferensi.' },
-    { judul: 'Kerjakan 3 penugasan', teks: 'Satu Fasilitator mendampingi seluruh minatmu dan memberi 3 penugasan. Kirim catatan dan tautan bukti, lalu terima atau revisi.' },
-    { judul: 'Rujukan Mentor', teks: 'Setelah siap rujukan, Fasilitator membuat rujukan per siklus minat. Mentor memberi arahan melalui catatan pertemuan yang dapat kamu baca.' },
-    { judul: 'Refleksi dan rencana aksi', teks: 'Setelah rujukan selesai, tulis refleksi dan rencana aksi 1 sampai 3 langkah sebagai tindak lanjut.' },
-    { judul: 'Asesmen dan tinjauan', teks: 'Isi asesmen awal dan akhir tiap siklus, lalu Fasilitator menutup tinjauan. Siklus baru dapat dimulai tanpa mengulang 3 penugasan.' },
+    { judul: 'Daftar akun Kader', kategori: 'Pendaftaran', teks: 'Buat username dan password. Akun Kader langsung aktif tanpa persetujuan Admin.' },
+    { judul: 'Lengkapi biodata', kategori: 'Profil', teks: 'Isi nama lengkap, email, NIM, nomor WhatsApp, dan angkatan sebelum masuk ke orientasi minat.' },
+    { judul: 'Pilih minat dan Fasilitator', kategori: 'Pemilihan', teks: 'Pilih 1 sampai 3 minat dari 4 rumpun, tulis motivasi dan tujuan awal, lalu pilih satu Fasilitator atau tanpa preferensi.' },
+    { judul: 'Kerjakan 3 penugasan', kategori: 'Penugasan', teks: 'Satu Fasilitator mendampingi seluruh minatmu dan memberi 3 penugasan. Kirim catatan dan tautan bukti; Fasilitator menerima atau meminta revisi.' },
+    { judul: 'Rujukan Mentor', kategori: 'Mentoring', teks: 'Setelah siap rujukan, Fasilitator membuat rujukan per siklus minat. Mentor menambah catatan pertemuan yang dapat kamu baca, lalu menutup rujukan dengan catatan hasil.' },
+    { judul: 'Refleksi dan rencana aksi', kategori: 'Refleksi', teks: 'Setelah rujukan selesai, tulis refleksi dan 1 sampai 3 langkah rencana aksi beserta tenggatnya. Refleksi dan rencana aksi wajib terisi sebelum siklus ditutup.' },
+    { judul: 'Asesmen dan tinjauan', kategori: 'Evaluasi', teks: 'Isi asesmen awal saat siklus dimulai, lalu asesmen akhir setelah Fasilitator membuka tinjauan. Fasilitator menutup tinjauan; siklus baru dapat dimulai dengan asesmen awal baru tanpa mengulang 3 penugasan.' },
 ];
 
 const MANFAAT = [
@@ -64,7 +64,7 @@ const FAQ = [
     },
     {
         tanya: 'Berapa lama satu siklus pendampingan berlangsung?',
-        jawaban: 'Siklus minat tidak memiliki tanggal kedaluwarsa tetap dan dapat berlangsung lintas semester. Setiap Kader mengerjakan 3 penugasan, lalu siklus ditutup melalui tinjauan akhir setelah rujukan Mentor selesai, refleksi dan rencana aksi terisi, serta asesmen awal dan akhir dikirim atau dikonfirmasi Fasilitator.',
+        jawaban: 'Siklus minat tidak memiliki tanggal kedaluwarsa tetap dan dapat berlangsung lintas semester. Setiap Kader mengerjakan 3 penugasan, lalu siklus ditutup melalui tinjauan akhir setelah rujukan Mentor selesai, refleksi dan rencana aksi terisi, serta asesmen awal terkirim. Asesmen akhir diisi setelah tinjauan dibuka, atau Fasilitator dapat menutup tinjauan tanpa asesmen akhir setelah konfirmasi.',
     },
     {
         tanya: 'Apakah kontak Mentor ditampilkan kepada Kader?',
@@ -120,6 +120,7 @@ export default function LandingPage() {
     const dialogRef = useRef<HTMLDivElement>(null);
     const tutupDialogRef = useRef<HTMLButtonElement>(null);
     const [bagianAktif, setBagianAktif] = useState('');
+    const [headerTergulir, setHeaderTergulir] = useState(false);
     const [rumpunAktif, setRumpunAktif] = useState('semua');
     const [tampilKeAtas, setTampilKeAtas] = useState(false);
     const [minatDipilih, setMinatDipilih] = useState<{ rumpun: RumpunPublik; minat: MinatPublik } | null>(null);
@@ -139,6 +140,7 @@ export default function LandingPage() {
             }
             setBagianAktif(aktif);
             setTampilKeAtas(window.scrollY > 320);
+            setHeaderTergulir(window.scrollY > 8);
         };
         const jadwalkan = () => {
             if (frame) return;
@@ -388,10 +390,14 @@ export default function LandingPage() {
                 Lewati ke konten utama
             </a>
 
-            <header className="sticky top-0 z-40 bg-[var(--color-primary)] text-white">
+            <header
+                className={`sticky top-0 z-40 border-b border-black/10 bg-[var(--color-primary)] text-white transition-shadow duration-300 ${
+                    headerTergulir ? 'shadow-[0_2px_8px_rgba(23,35,29,0.08)]' : 'shadow-none'
+                }`}
+            >
                 <div className="mx-auto max-w-[1180px] px-4 md:px-6 lg:px-8">
                     <div className="flex min-h-16 flex-wrap items-center justify-between gap-2 py-1">
-                        <Link to="/" className="text-white no-underline min-h-11 inline-flex items-center" aria-label="Platform Digital Perkaderan IMM Uinsa Surabaya">
+                        <Link to="/" className="text-white no-underline min-h-11 inline-flex items-center" aria-label="Platform Digital Perkaderan IMM UINSA Surabaya">
                             <img src="/images/logo-imm-uinsa.png" alt="" width={250} height={125} className="h-9 sm:h-10 w-auto" />
                         </Link>
                         <nav className="hidden md:flex items-center gap-1" aria-label="Navigasi informasi publik">
@@ -439,20 +445,19 @@ export default function LandingPage() {
             <section className="snap-section-hero bg-motif-dark text-white flex items-center pt-[var(--header-h,64px)]">
                 <div className="mx-auto w-full max-w-[1180px] px-4 md:px-6 lg:px-8 py-8 md:py-12 grid grid-cols-1 lg:grid-cols-5 gap-8 items-center">
                     <div className="lg:col-span-3">
-                        <p data-hero className="text-sm text-white/85 mb-2">IMM Uinsa Surabaya</p>
-                        <h1 data-hero className="text-3xl md:text-5xl font-bold leading-tight">Platform Digital Perkaderan IMM Uinsa Surabaya</h1>
+                        <p data-hero className="text-sm text-white/85 mb-2">IMM UINSA Surabaya</p>
+                        <h1 data-hero className="text-3xl md:text-5xl font-bold leading-tight">Platform Digital Perkaderan IMM UINSA Surabaya</h1>
                         <p data-hero className="mt-4 text-base md:text-lg text-white/90 max-w-2xl leading-relaxed">
-                            Platform digital perkaderan IMM Uinsa Surabaya: perjalanan berjenjang yang tercatat dan terukur, dari memilih 1 sampai 3 minat dari 4 rumpun, pendampingan bersama Fasilitator, rujukan kepada Mentor, hingga asesmen awal dan akhir serta tinjauan akhir siklus.
+                            Perjalanan berjenjang yang tercatat dan terukur: dari memilih 1 sampai 3 minat dari 4 rumpun, pendampingan bersama Fasilitator, rujukan kepada Mentor, hingga asesmen awal dan akhir serta tinjauan akhir siklus.
                         </p>
                         <div data-hero className="mt-6 flex flex-col sm:flex-row gap-3">
                             <Link to="/daftar" className="btn bg-white text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)] no-underline">
                                 Daftar sebagai Kader
                             </Link>
-                            <Link to="/masuk" className="btn border border-white/70 text-white hover:bg-white/10 no-underline">
-                                Login
-                            </Link>
+                            <a href="#alur" className="btn border border-white/70 text-white hover:bg-white/10 no-underline">
+                                Pelajari Alur
+                            </a>
                         </div>
-                        <p data-hero className="mt-3 text-sm text-white/80">Sudah punya akun? Gunakan tombol Login.</p>
                     </div>
                     <div data-hero className="lg:col-span-2 rounded-2xl border border-white/20 bg-[var(--color-primary-hover)] p-5">
                         <p className="text-sm font-semibold text-white/90">Cakupan program</p>
@@ -588,18 +593,33 @@ export default function LandingPage() {
                             <h2 className="text-2xl md:text-3xl font-bold mt-1">Tujuh langkah dari pendaftaran hingga tinjauan akhir</h2>
                             <p className="muted mt-3">Setiap tahap tercatat di platform agar kader dan Fasilitator mengetahui langkah berikutnya.</p>
                         </div>
-                        <div className="relative lg:col-span-8 pl-5">
-                            <span aria-hidden="true" className="absolute bottom-3 left-0 top-3 w-0.5 rounded-full bg-[var(--color-border)]" />
-                            <span data-alur-progress aria-hidden="true" className="absolute bottom-3 left-0 top-3 w-0.5 origin-top rounded-full bg-[var(--color-primary)]" />
-                            <ol data-reveal-list>
+                        <div className="relative lg:col-span-8">
+                            <span aria-hidden="true" className="absolute bottom-5 left-[15px] top-5 w-0.5 -translate-x-1/2 rounded-full bg-[var(--color-border)]" />
+                            <span data-alur-progress aria-hidden="true" className="absolute bottom-5 left-[15px] top-5 w-0.5 origin-top -translate-x-1/2 rounded-full bg-[var(--color-primary)]" />
+                            <ol data-reveal-list className="space-y-3">
                                 {ALUR.map((langkah, idx) => (
-                                    <li key={langkah.judul} className={`grid grid-cols-[auto_1fr] gap-4 py-4 ${idx === 0 ? '' : 'border-t border-[var(--color-border)]'}`}>
-                                        <span className="text-2xl font-bold text-[var(--color-primary)] leading-none pt-0.5" aria-hidden="true">
-                                            {String(idx + 1).padStart(2, '0')}
+                                    <li key={langkah.judul} className="relative pl-9">
+                                        <span
+                                            aria-hidden="true"
+                                            className="absolute left-[15px] top-5 z-10 grid h-4 w-4 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-[var(--color-primary)] bg-white shadow-[0_0_0_3px_var(--color-bg)]"
+                                        >
+                                            <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-primary)]" />
                                         </span>
-                                        <div>
-                                            <h3 className="font-bold text-lg">{langkah.judul}</h3>
-                                            <p className="muted mt-1">{langkah.teks}</p>
+                                        <div className="rounded-xl border border-[#7a1c24]/10 bg-white p-3 shadow-[0_1px_2px_rgba(23,35,29,0.04)] sm:p-4">
+                                            <div className="grid grid-cols-[auto_1fr] gap-3">
+                                                <span className="text-2xl font-bold leading-none text-[var(--color-primary)] pt-0.5" aria-hidden="true">
+                                                    {String(idx + 1).padStart(2, '0')}
+                                                </span>
+                                                <div>
+                                                    <div className="flex flex-wrap items-start justify-between gap-2">
+                                                        <h3 className="font-bold text-lg">{langkah.judul}</h3>
+                                                        <span className="rounded-full bg-[var(--color-primary-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--color-primary)]">
+                                                            {langkah.kategori}
+                                                        </span>
+                                                    </div>
+                                                    <p className="muted mt-1">{langkah.teks}</p>
+                                                </div>
+                                            </div>
                                         </div>
                                     </li>
                                 ))}
@@ -613,17 +633,17 @@ export default function LandingPage() {
                         <div data-reveal className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
                             <div className="max-w-3xl">
                                 <p className="text-sm font-semibold text-[var(--color-primary)]">Berita</p>
-                                <h2 className="text-2xl md:text-3xl font-bold mt-1">Berita terbaru dari IMM Uinsa Surabaya</h2>
+                                <h2 className="text-2xl md:text-3xl font-bold mt-1">Berita terbaru dari IMM UINSA Surabaya</h2>
                                 <p className="muted mt-3">Kabar kegiatan dan tulisan terbaru dari situs resmi IMM UIN Sunan Ampel Surabaya.</p>
                             </div>
                             <a href={SITUS_IMM} target="_blank" rel="noopener noreferrer" className="btn btn-secondary shrink-0 w-fit">
-                                Kunjungi situs IMM Uinsa Surabaya
+                                Kunjungi situs IMM UINSA Surabaya
                             </a>
                         </div>
                         <div className="mt-6">
                             {memuatBerita ? (
                                 <div role="status" aria-live="polite" className="space-y-4">
-                                    <p className="muted">Memuat berita terbaru dari situs IMM Uinsa Surabaya...</p>
+                                    <p className="muted">Memuat berita terbaru dari situs IMM UINSA Surabaya...</p>
                                     <div aria-hidden="true" className="grid animate-pulse grid-cols-1 gap-x-5 gap-y-6 motion-reduce:animate-none sm:grid-cols-2 lg:grid-cols-4">
                                         {[0, 1, 2, 3].map((item) => (
                                             <div key={item} className="border-t border-[var(--color-border)] pt-4 space-y-3">
@@ -637,16 +657,16 @@ export default function LandingPage() {
                                 </div>
                             ) : !beritaTersedia ? (
                                 <div className="alert alert-warning space-y-2" role="status">
-                                    <p>Berita terbaru belum dapat dimuat dari situs IMM Uinsa Surabaya.</p>
+                                    <p>Berita terbaru belum dapat dimuat dari situs IMM UINSA Surabaya.</p>
                                     <a href={SITUS_IMM} target="_blank" rel="noopener noreferrer">
-                                        Buka situs resmi IMM Uinsa Surabaya
+                                        Buka situs resmi IMM UINSA Surabaya
                                     </a>
                                 </div>
                             ) : berita.length === 0 ? (
                                 <div className="alert alert-info space-y-2" role="status">
                                     <p>Belum ada berita terbaru yang dapat ditampilkan.</p>
                                     <a href={SITUS_IMM} target="_blank" rel="noopener noreferrer">
-                                        Buka situs resmi IMM Uinsa Surabaya
+                                        Buka situs resmi IMM UINSA Surabaya
                                     </a>
                                 </div>
                             ) : (
@@ -765,7 +785,7 @@ export default function LandingPage() {
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8">
                             <div className="lg:col-span-4">
                                 <p className="text-base font-bold text-white">Platform Digital Perkaderan</p>
-                                <p className="text-base font-semibold text-white">IMM Uinsa Surabaya</p>
+                                <p className="text-base font-semibold text-white">IMM UINSA Surabaya</p>
                                 <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/75">
                                     Platform pengembangan kader berbasis minat dan pendampingan berkelanjutan: 4 rumpun, 20 minat, alur tercatat, dan rujukan Mentor.
                                 </p>
@@ -820,7 +840,7 @@ export default function LandingPage() {
                                     <li>
                                         <a href={INSTAGRAM_IMM} target="_blank" rel="noopener noreferrer" className="min-h-11 inline-flex items-center gap-2 no-underline text-sm text-white/85 hover:text-white">
                                             <InstagramIcon className="shrink-0 text-white/80" />
-                                            Instagram IMM Uinsa Surabaya
+                                            Instagram IMM UINSA Surabaya
                                         </a>
                                     </li>
                                     <li>
@@ -832,14 +852,14 @@ export default function LandingPage() {
                                     <li>
                                         <a href={WHATSAPP_IMM} target="_blank" rel="noopener noreferrer" className="min-h-11 inline-flex items-center gap-2 no-underline text-sm text-white/85 hover:text-white">
                                             <MessageCircle size={16} className="shrink-0 text-white/80" aria-hidden="true" />
-                                            Saluran WhatsApp IMM Uinsa
+                                            Saluran WhatsApp IMM UINSA
                                         </a>
                                     </li>
                                 </ul>
                             </div>
                         </div>
                         <div className="mt-4 pt-4 border-t border-white/20 text-sm">
-                            <p className="text-white/75">© {new Date().getFullYear()} Platform Digital Perkaderan IMM Uinsa Surabaya.</p>
+                            <p className="text-white/75">© {new Date().getFullYear()} Platform Digital Perkaderan IMM UINSA Surabaya.</p>
                         </div>
                     </div>
                 </footer>
