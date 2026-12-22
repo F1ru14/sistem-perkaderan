@@ -173,8 +173,9 @@ export default function LandingPage() {
     }, []);
 
     useEffect(() => {
-        if (!rootRef.current) return;
-        return attachSectionSnap(rootRef.current);
+        const root = rootRef.current;
+        if (!root) return;
+        return attachSectionSnap(root);
     }, []);
 
     useLayoutEffect(() => {
@@ -586,9 +587,9 @@ export default function LandingPage() {
                     </div>
                 </section>
 
-                <section id="alur" className="snap-section flex items-center pt-[var(--header-h,64px)] pb-8 md:pb-12">
+                <section id="alur" className="snap-section flex items-center pt-[calc(var(--header-h,64px)+1.5rem)] pb-16 md:pb-20">
                     <div className="mx-auto w-full max-w-[1180px] px-4 md:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
-                        <div data-reveal className="lg:col-span-4">
+                        <div data-reveal className="self-start lg:sticky lg:top-28 lg:col-span-4">
                             <p className="text-sm font-semibold text-[var(--color-primary)]">Alur pendampingan</p>
                             <h2 className="text-2xl md:text-3xl font-bold mt-1">Tujuh langkah dari pendaftaran hingga tinjauan akhir</h2>
                             <p className="muted mt-3">Setiap tahap tercatat di platform agar kader dan Fasilitator mengetahui langkah berikutnya.</p>

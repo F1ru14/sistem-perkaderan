@@ -65,24 +65,61 @@ export function attachSectionSnap(root: HTMLElement): () => void {
 
     const desktop = window.matchMedia('(min-width: 1024px) and (min-height: 700px)');
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const sections = Array.from(root.querySelectorAll<HTMLElement>('.snap-section-hero, .snap-section'));
+    const alur = root.querySelector<HTMLElement>('#alur');
+    const sections = Array.from(root.querySelectorAll<HTMLElement>('.snap-section-hero, .snap-section'))
+        .filter((section) => section !== alur);
     let snap: Snap | null = null;
+    let frame = 0;
+    let alurTerlihat = false;
 
-    const sync = () => {
+    const diAlur = () => {
+        if (!alur) return false;
+        const rect = alur.getBoundingClientRect();
+
+        return rect.top < window.innerHeight && rect.bottom > 0;
+    };
+
+    const bangun = () => {
         snap?.destroy();
         snap = null;
-        if (reduced.matches || sections.length === 0) return;
+        if (reduced.matches || alurTerlihat || sections.length === 0) return;
         snap = new Snap(lenis!, { type: desktop.matches ? 'mandatory' : 'proximity' });
         snap.addElements(sections, { align: 'start' });
     };
 
-    sync();
-    desktop.addEventListener('change', sync);
-    reduced.addEventListener('change', sync);
+    const jadwalkan = () => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(bangun);
+    };
+
+    let observer: IntersectionObserver | null = null;
+    if (alur && typeof IntersectionObserver !== 'undefined') {
+        alurTerlihat = diAlur();
+        observer = new IntersectionObserver((entries) => {
+            const terlihat = entries.some((entry) => entry.isIntersecting);
+            if (terlihat === alurTerlihat) return;
+            alurTerlihat = terlihat;
+            jadwalkan();
+        });
+        observer.observe(alur);
+    }
+
+    const saatResize = () => {
+        alurTerlihat = diAlur();
+        jadwalkan();
+    };
+
+    jadwalkan();
+    desktop.addEventListener('change', jadwalkan);
+    reduced.addEventListener('change', jadwalkan);
+    window.addEventListener('resize', saatResize);
 
     return () => {
-        desktop.removeEventListener('change', sync);
-        reduced.removeEventListener('change', sync);
+        cancelAnimationFrame(frame);
+        observer?.disconnect();
+        desktop.removeEventListener('change', jadwalkan);
+        reduced.removeEventListener('change', jadwalkan);
+        window.removeEventListener('resize', saatResize);
         snap?.destroy();
     };
 }
