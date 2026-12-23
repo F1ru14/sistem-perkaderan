@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\StateConflictException;
 use App\Models\FacilitatorProfile;
 use App\Models\KaderMinat;
+use App\Models\Minat;
 use App\Models\Pendampingan;
 use App\Models\PendampinganRiwayat;
 use App\Models\SiklusMinat;
@@ -24,18 +25,124 @@ class PencocokanService
         private AnalitikService $analitik,
     ) {}
 
+    /**
+     * Serializes every operation that changes or relies on rumpun coverage.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    public function denganKunciCakupan(callable $callback)
+    {
+        $kunci = 'sistem_perkaderan_cakupan_rumpun';
+        $hasil = DB::selectOne('SELECT GET_LOCK(?, 10) AS dikunci', [$kunci]);
+        if (! $hasil || (int) $hasil->dikunci !== 1) {
+            throw new StateConflictException('Data sedang diperbarui. Coba lagi.');
+        }
+
+        try {
+            return $callback();
+        } finally {
+            DB::selectOne('SELECT RELEASE_LOCK(?) AS dilepas', [$kunci]);
+        }
+    }
+
+    /**
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    public function transaksiDenganKunci(callable $callback)
+    {
+        return $this->denganKunciCakupan(fn () => DB::transaction($callback));
+    }
+
     public function bebanAktif(string $fasilitatorId): int
     {
         return Pendampingan::where('fasilitator_id', $fasilitatorId)->where('status', 'aktif')->count();
     }
 
-    public function memenuhiSyarat(User $fasilitator, ?string $kecualiPendampinganId = null): bool
+    /** @return array<int, string> */
+    public function rumpunKader(string $kaderId): array
+    {
+        return KaderMinat::where('kader_id', $kaderId)
+            ->with('minat')
+            ->get()
+            ->map(fn (KaderMinat $km) => $km->minat?->rumpun)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<int, string>  $tambahan
+     * @return array<int, string>
+     */
+    public function rumpunBelumTercakup(?string $kecualiUserId = null, array $tambahan = []): array
+    {
+        $tercakup = User::query()
+            ->where('role', 'fasilitator')
+            ->where('status', 'aktif')
+            ->when($kecualiUserId, fn ($q) => $q->where('id', '!=', $kecualiUserId))
+            ->with('facilitatorProfile')
+            ->get()
+            ->flatMap(fn (User $u) => $u->facilitatorProfile?->rumpun ?? [])
+            ->merge($tambahan)
+            ->unique()
+            ->all();
+
+        return array_values(array_diff(array_keys(Minat::RUMPUN), $tercakup));
+    }
+
+    /** @return array<int, string> */
+    public function rumpunMentor(User $mentor): array
+    {
+        return $mentor->minatMentor
+            ->map(fn (Minat $m) => $m->rumpun)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    public function adaMentorAktifDenganMinat(string $minatId): bool
+    {
+        return User::query()
+            ->where('role', 'mentor')
+            ->where('status', 'aktif')
+            ->whereHas('minatMentor', fn ($q) => $q->where('minat.id', $minatId))
+            ->exists();
+    }
+
+    public function adaMentorAktifUntukRumpun(string $rumpun, ?string $kecualiUserId = null, ?string $kecualiMinatId = null): bool
+    {
+        return User::query()
+            ->where('role', 'mentor')
+            ->where('status', 'aktif')
+            ->when($kecualiUserId, fn ($q) => $q->where('id', '!=', $kecualiUserId))
+            ->whereHas('minatMentor', function ($q) use ($rumpun, $kecualiMinatId) {
+                $q->where('rumpun', $rumpun);
+                if ($kecualiMinatId) {
+                    $q->where('minat.id', '!=', $kecualiMinatId);
+                }
+            })
+            ->exists();
+    }
+
+    /** @param array<int, string> $rumpun */
+    public function memenuhiSyarat(User $fasilitator, ?string $kecualiPendampinganId = null, array $rumpun = []): bool
     {
         if ($fasilitator->role !== 'fasilitator' || ! $fasilitator->isActive()) {
             return false;
         }
         $profil = $fasilitator->facilitatorProfile;
         if (! $profil) {
+            return false;
+        }
+        if ($rumpun !== [] && array_diff($rumpun, $profil->rumpun ?? []) !== []) {
             return false;
         }
         $beban = Pendampingan::where('fasilitator_id', $fasilitator->id)
@@ -46,8 +153,11 @@ class PencocokanService
         return $beban < $profil->kapasitas;
     }
 
-    /** @return Collection<int, User> */
-    public function kandidatMemenuhiSyarat(?string $kecualiPendampinganId = null, bool $kunci = false): Collection
+    /**
+     * @param  array<int, string>  $rumpun
+     * @return Collection<int, User>
+     */
+    public function kandidatMemenuhiSyarat(?string $kecualiPendampinganId = null, bool $kunci = false, array $rumpun = []): Collection
     {
         $query = User::query()
             ->where('role', 'fasilitator')
@@ -67,7 +177,7 @@ class PencocokanService
         }
 
         return $kandidat
-            ->filter(fn (User $u) => $this->memenuhiSyarat($u, $kecualiPendampinganId))
+            ->filter(fn (User $u) => $this->memenuhiSyarat($u, $kecualiPendampinganId, $rumpun))
             ->sortBy(fn (User $u) => sprintf('%06d-%s', $this->bebanAktif($u->id), $u->id))
             ->values();
     }
@@ -77,7 +187,7 @@ class PencocokanService
      */
     public function ajukanPermintaan(User $kader, array $data): Pendampingan
     {
-        return DB::transaction(function () use ($kader, $data) {
+        return $this->transaksiDenganKunci(function () use ($kader, $data) {
             User::whereKey($kader->id)->lockForUpdate()->first();
 
             $terbuka = Pendampingan::where('kader_id', $kader->id)
@@ -103,19 +213,20 @@ class PencocokanService
                 }
             }
 
+            $wajibRumpun = $this->rumpunKader($kader->id);
             $fasilitator = null;
             $pilihan = $data['fasilitator_id'] ?? null;
             if ($pilihan) {
                 $profil = FacilitatorProfile::where('user_id', $pilihan)->lockForUpdate()->first();
                 $calon = $profil ? User::with('facilitatorProfile')->find($pilihan) : null;
-                if (! $calon || ! $profil || ! $this->memenuhiSyarat($calon)) {
+                if (! $calon || ! $profil || ! $this->memenuhiSyarat($calon, null, $wajibRumpun)) {
                     throw ValidationException::withMessages([
-                        'fasilitator_id' => 'Fasilitator yang dipilih sudah tidak tersedia. Pilih Fasilitator lain atau gunakan rekomendasi sistem.',
+                        'fasilitator_id' => 'Fasilitator yang dipilih sudah tidak tersedia atau tidak mencakup rumpun minatmu. Pilih Fasilitator lain atau gunakan rekomendasi sistem.',
                     ]);
                 }
                 $fasilitator = $calon;
             } else {
-                $fasilitator = $this->kandidatMemenuhiSyarat(null, true)->first();
+                $fasilitator = $this->kandidatMemenuhiSyarat(null, true, $wajibRumpun)->first();
             }
 
             $status = $fasilitator ? 'menunggu' : 'belum_terhubung';
@@ -160,7 +271,7 @@ class PencocokanService
 
     public function terima(Pendampingan $pendampingan, User $fasilitator): Pendampingan
     {
-        return DB::transaction(function () use ($pendampingan, $fasilitator) {
+        return $this->transaksiDenganKunci(function () use ($pendampingan, $fasilitator) {
             $p = Pendampingan::whereKey($pendampingan->id)->lockForUpdate()->firstOrFail();
             if ($p->status !== 'menunggu' || $p->fasilitator_id !== $fasilitator->id) {
                 throw new StateConflictException(self::PESAN_KONFLIK);
@@ -168,7 +279,7 @@ class PencocokanService
 
             $profil = FacilitatorProfile::where('user_id', $fasilitator->id)->lockForUpdate()->first();
             $f = User::with('facilitatorProfile')->find($fasilitator->id);
-            if (! $f || ! $profil || ! $this->memenuhiSyarat($f)) {
+            if (! $f || ! $profil || ! $this->memenuhiSyarat($f, null, $this->rumpunKader($p->kader_id))) {
                 $p->update(['status' => 'belum_terhubung', 'fasilitator_id' => null]);
                 PendampinganRiwayat::create([
                     'pendampingan_id' => $p->id,
@@ -177,7 +288,7 @@ class PencocokanService
                     'status_tujuan' => 'belum_terhubung',
                     'fasilitator_asal' => $fasilitator->id,
                     'aktor_id' => $fasilitator->id,
-                    'alasan' => 'Kapasitas Fasilitator penuh',
+                    'alasan' => 'Kapasitas penuh atau cakupan rumpun tidak sesuai',
                 ]);
 
                 return $p->fresh();
@@ -225,7 +336,7 @@ class PencocokanService
 
     public function tugaskan(Pendampingan $pendampingan, User $admin, string $fasilitatorId, ?string $catatan = null): Pendampingan
     {
-        return DB::transaction(function () use ($pendampingan, $admin, $fasilitatorId, $catatan) {
+        return $this->transaksiDenganKunci(function () use ($pendampingan, $admin, $fasilitatorId, $catatan) {
             $p = Pendampingan::whereKey($pendampingan->id)->lockForUpdate()->firstOrFail();
             if (! in_array($p->status, Pendampingan::STATUS_NONAKTIF, true)) {
                 throw new StateConflictException(self::PESAN_KONFLIK);
@@ -233,7 +344,7 @@ class PencocokanService
 
             $profil = FacilitatorProfile::where('user_id', $fasilitatorId)->lockForUpdate()->first();
             $f = $profil ? User::with('facilitatorProfile')->find($fasilitatorId) : null;
-            if (! $f || ! $profil || ! $this->memenuhiSyarat($f)) {
+            if (! $f || ! $profil || ! $this->memenuhiSyarat($f, null, $this->rumpunKader($p->kader_id))) {
                 throw ValidationException::withMessages(['fasilitator_id' => 'Fasilitator tidak memenuhi syarat.']);
             }
 
@@ -277,7 +388,7 @@ class PencocokanService
 
     public function alihkan(Pendampingan $pendampingan, User $admin, string $fasilitatorBaruId, string $alasan): Pendampingan
     {
-        return DB::transaction(function () use ($pendampingan, $admin, $fasilitatorBaruId, $alasan) {
+        return $this->transaksiDenganKunci(function () use ($pendampingan, $admin, $fasilitatorBaruId, $alasan) {
             $p = Pendampingan::whereKey($pendampingan->id)->lockForUpdate()->firstOrFail();
             if ($p->status !== 'aktif') {
                 throw new StateConflictException(self::PESAN_KONFLIK);
@@ -289,7 +400,7 @@ class PencocokanService
             $lama = $p->fasilitator_id;
             $profil = FacilitatorProfile::where('user_id', $fasilitatorBaruId)->lockForUpdate()->first();
             $f = $profil ? User::with('facilitatorProfile')->find($fasilitatorBaruId) : null;
-            if (! $f || ! $profil || ! $this->memenuhiSyarat($f)) {
+            if (! $f || ! $profil || ! $this->memenuhiSyarat($f, null, $this->rumpunKader($p->kader_id))) {
                 throw ValidationException::withMessages(['fasilitator_id' => 'Fasilitator tidak memenuhi syarat.']);
             }
 

@@ -59,14 +59,22 @@ export default function OnboardingPage() {
         },
     });
 
-    if (user?.role === 'kader' && !user.profil) return <Navigate to="/lengkapi-biodata" replace />;
-    if (isLoading || (user?.onboarding_selesai && loadingTerkini && !berhasil)) return <Loading />;
-
     const daftar = minat ?? [];
-    const semuaFasilitator = fasilitator ?? [];
+    const kandidatFasilitator = fasilitator ?? [];
     const terbaru = (terkini ?? []).slice().sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
     const bisaAjukanUlang = Boolean(user?.onboarding_selesai && terbaru && ['ditolak', 'dibatalkan'].includes(terbaru.status));
     const sudahMengirim = Boolean(user?.onboarding_selesai && !berhasil && !bisaAjukanUlang);
+    const daftarMinatTersimpan: KaderMinat[] = terbaru?.kader_minat ?? [];
+    const rumpunDiminta = Array.from(new Set(
+        (bisaAjukanUlang && daftarMinatTersimpan.length > 0
+            ? daftarMinatTersimpan.map((km) => km.minat?.rumpun)
+            : daftar.filter((m) => dipilih.includes(m.id)).map((m) => m.rumpun)
+        ).filter((r): r is string => Boolean(r)),
+    )).sort();
+    const semuaFasilitator = kandidatFasilitator.filter((f) => rumpunDiminta.every((r) => f.rumpun.includes(r)));
+
+    if (user?.role === 'kader' && !user.profil) return <Navigate to="/lengkapi-biodata" replace />;
+    if (isLoading || (user?.onboarding_selesai && loadingTerkini && !berhasil)) return <Loading />;
 
     if (berhasil) {
         return (
@@ -136,13 +144,18 @@ export default function OnboardingPage() {
         );
     }
 
-    const daftarMinatTersimpan: KaderMinat[] = terbaru?.kader_minat ?? [];
     const toggle = (id: string) => {
-        setDipilih((prev) => {
-            if (prev.includes(id)) return prev.filter((x) => x !== id);
-            if (prev.length >= 3) return prev;
-            return [...prev, id];
-        });
+        const next = dipilih.includes(id)
+            ? dipilih.filter((x) => x !== id)
+            : dipilih.length >= 3 ? dipilih : [...dipilih, id];
+        setDipilih(next);
+        if (fasilitatorId) {
+            const rumpunBaru = Array.from(new Set(daftar.filter((m) => next.includes(m.id)).map((m) => m.rumpun)));
+            const fas = kandidatFasilitator.find((f) => f.id === fasilitatorId);
+            if (!fas || !rumpunBaru.every((r) => fas.rumpun.includes(r))) {
+                setFasilitatorId('');
+            }
+        }
     };
     const ubah = (id: string, patch: Partial<Pilihan>) => {
         setData((prev) => {
@@ -175,7 +188,7 @@ export default function OnboardingPage() {
     const pilihanFasilitator = (
         <div className="card space-y-3">
             <h3 className="section-title">Pilih satu Fasilitator</h3>
-            <p className="muted text-sm">Satu Fasilitator mendampingi seluruh minatmu; tidak ada batas minat per Fasilitator.</p>
+            <p className="muted text-sm">Satu Fasilitator mendampingi seluruh minatmu. Pilihan di bawah hanya Fasilitator yang cakupan rumpunnya mencakup semua rumpun minat yang dipilih.</p>
             <div>
                 <label htmlFor="fasilitator" className="label">Fasilitator</label>
                 <select id="fasilitator" className="input" value={fasilitatorId} onChange={(e) => setFasilitatorId(e.target.value)}>
@@ -187,7 +200,11 @@ export default function OnboardingPage() {
                     ))}
                 </select>
                 {semuaFasilitator.length === 0 && (
-                    <p className="field-hint">Belum ada Fasilitator tersedia. Pilih "Tanpa preferensi" agar Admin menugaskan.</p>
+                    <p className="field-hint">
+                        {rumpunDiminta.length > 0
+                            ? 'Belum ada Fasilitator tersedia untuk rumpun minat yang dipilih. Pilih "Tanpa preferensi" agar Admin menugaskan.'
+                            : 'Belum ada Fasilitator tersedia. Pilih "Tanpa preferensi" agar Admin menugaskan.'}
+                    </p>
                 )}
                 <FieldErrorText message={errors.fasilitator_id} />
             </div>
@@ -239,7 +256,7 @@ export default function OnboardingPage() {
 
     return (
         <div className="space-y-6">
-            <PageHeader judul="Orientasi Minat" teks="Pilih 1–3 minat aktif, isi motivasi dan tujuan awal, lalu pilih satu Fasilitator." />
+            <PageHeader judul="Orientasi Minat" teks="Pilih 1–3 minat aktif, isi motivasi dan tujuan awal, lalu pilih satu Fasilitator yang mencakup rumpun minatmu." />
             {serverError && <Alert variant="danger">{serverError}</Alert>}
             <ErrorList errors={errors} />
 

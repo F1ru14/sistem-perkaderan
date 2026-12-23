@@ -20,11 +20,12 @@ class RujukanService
         private NotifikasiService $notifikasi,
         private AuditService $audit,
         private AnalitikService $analitik,
+        private PencocokanService $pencocokan,
     ) {}
 
     public function buat(SiklusMinat $siklus, User $fasilitator, array $data): RujukanMentor
     {
-        return DB::transaction(function () use ($siklus, $fasilitator, $data) {
+        return $this->pencocokan->transaksiDenganKunci(function () use ($siklus, $fasilitator, $data) {
             $s = SiklusMinat::whereKey($siklus->id)->lockForUpdate()->firstOrFail();
             $s->load('pendampingan', 'minat', 'kader');
             $p = $s->pendampingan;
@@ -43,7 +44,11 @@ class RujukanService
             if (! $mentor || $mentor->role !== 'mentor' || ! $mentor->isActive()) {
                 throw ValidationException::withMessages(['mentor_id' => 'Mentor tidak lagi memenuhi syarat.']);
             }
-            $cakupan = DB::table('mentor_minat')->where('mentor_id', $mentor->id)->where('minat_id', $s->minat_id)->exists();
+            $cakupan = DB::table('mentor_minat')
+                ->join('minat', 'minat.id', '=', 'mentor_minat.minat_id')
+                ->where('mentor_minat.mentor_id', $mentor->id)
+                ->where('minat.rumpun', $s->minat->rumpun)
+                ->exists();
             if (! $cakupan) {
                 throw ValidationException::withMessages(['mentor_id' => 'Mentor tidak lagi memenuhi syarat.']);
             }

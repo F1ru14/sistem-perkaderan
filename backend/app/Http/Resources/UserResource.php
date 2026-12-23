@@ -36,6 +36,7 @@ class UserResource extends JsonResource
             return [
                 'kapasitas' => $this->facilitatorProfile->kapasitas,
                 'beban_aktif' => $this->pendampinganSebagaiFasilitator()->where('status', 'aktif')->count(),
+                'rumpun' => $this->facilitatorProfile->rumpun ?? [],
             ];
         }
         if ($this->role === 'mentor' && $this->mentorProfile) {

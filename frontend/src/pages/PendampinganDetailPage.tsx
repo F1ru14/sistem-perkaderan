@@ -730,7 +730,7 @@ function SiklusCard({ p, s, canManage, isKaderPemilik, onAction, onCreatedRujuka
                     !p.siap_rujukan ? (
                         <Alert variant="warning">Selesaikan 3 penugasan terlebih dahulu.</Alert>
                     ) : (s.mentor_tersedia ?? []).length === 0 ? (
-                        <Alert variant="warning">Belum ada Mentor aktif untuk minat ini.</Alert>
+                        <Alert variant="warning">Belum ada Mentor aktif untuk rumpun ini.</Alert>
                     ) : (
                         <details>
                             <summary className="btn btn-primary btn-sm">Buat rujukan Mentor</summary>
@@ -762,10 +762,11 @@ function FormRujukan({ s, onCreated, onError }: { s: SiklusMinat; onCreated: (id
                     <option value="">Pilih Mentor</option>
                     {mentors.map((m) => (
                         <option key={m.id} value={m.id}>
-                            {m.nama}{m.jabatan_organisasi ? `, ${m.jabatan_organisasi}` : ''} · {(m.minat_keahlian ?? []).join(', ')} · {m.contact_email || m.contact_whatsapp}
+                            {m.minat_sama ? 'Minat sama' : 'Satu rumpun'} · {m.nama}{m.jabatan_organisasi ? `, ${m.jabatan_organisasi}` : ''} · {(m.minat_keahlian ?? []).join(', ')} · {m.contact_email || m.contact_whatsapp}
                         </option>
                     ))}
                 </select>
+                <p className="field-hint">Mentor dengan minat keahlian yang sama dengan siklus ini ditampilkan lebih dulu. Mentor dari rumpun yang sama juga dapat dipilih.</p>
             </div>
             <div>
                 <label htmlFor={`alasan-${s.id}`} className="label">Alasan/kebutuhan (5–500 karakter)</label>

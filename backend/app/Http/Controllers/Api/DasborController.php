@@ -159,6 +159,7 @@ class DasborController extends Controller
                 'per_minat' => $data['per_minat']->all(),
                 'per_fasilitator' => $data['per_fasilitator']->all(),
                 'mentor_per_minat' => $data['mentor_per_minat']->all(),
+                'mentor_per_rumpun' => $data['mentor_per_rumpun']->all(),
                 'pendampingan_total' => $data['pendampingan_total'],
                 'rujukan_total' => $data['rujukan_total'],
             ],

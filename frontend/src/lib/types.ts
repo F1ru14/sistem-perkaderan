@@ -205,6 +205,8 @@ export interface MentorTersedia {
     contact_email: string | null;
     contact_whatsapp: string | null;
     minat_keahlian?: string[];
+    rumpun?: string[];
+    minat_sama?: boolean;
 }
 
 export interface FasilitatorTersedia {
@@ -212,6 +214,7 @@ export interface FasilitatorTersedia {
     nama: string;
     beban_aktif: number;
     kapasitas: number;
+    rumpun: string[];
 }
 
 export interface SiklusMinat {
@@ -336,6 +339,7 @@ export interface AdminDasborData {
         per_minat: Array<{ rumpun: string; minat: string; jumlah: number }>;
         per_fasilitator: Array<{ nama: string; aktif: number; kapasitas: number }>;
         mentor_per_minat: Array<{ nama: string; rumpun: string; jumlah: number }>;
+        mentor_per_rumpun: Array<{ rumpun: string; label: string; jumlah: number }>;
         pendampingan_total: number;
         rujukan_total: number;
     };

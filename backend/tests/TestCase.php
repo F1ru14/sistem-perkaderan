@@ -39,7 +39,8 @@ abstract class TestCase extends \Illuminate\Foundation\Testing\TestCase
         ]);
     }
 
-    protected function buatFasilitator(string $nama = 'Fasilitator', int $kapasitas = 5): User
+    /** @param array<int, string>|null $rumpun */
+    protected function buatFasilitator(string $nama = 'Fasilitator', int $kapasitas = 5, ?array $rumpun = null): User
     {
         $user = User::create([
             'name' => $nama,
@@ -50,7 +51,10 @@ abstract class TestCase extends \Illuminate\Foundation\Testing\TestCase
             'status' => 'aktif',
             'must_change_password' => false,
         ]);
-        $user->facilitatorProfile()->create(['kapasitas' => $kapasitas]);
+        $user->facilitatorProfile()->create([
+            'kapasitas' => $kapasitas,
+            'rumpun' => $rumpun ?? array_keys(Minat::RUMPUN),
+        ]);
 
         return $user;
     }

@@ -24,7 +24,10 @@ class DatabaseSeeder extends Seeder
             ['username' => 'fasilitator'],
             ['name' => 'Fasilitator Demo', 'email' => 'fasilitator@imm.test', 'password' => Hash::make('Fasilitator123'), 'role' => 'fasilitator', 'status' => 'aktif', 'must_change_password' => false],
         );
-        $fasilitator->facilitatorProfile()->firstOrCreate(['user_id' => $fasilitator->id], ['kapasitas' => 10]);
+        $fasilitator->facilitatorProfile()->firstOrCreate(
+            ['user_id' => $fasilitator->id],
+            ['kapasitas' => 10, 'rumpun' => array_keys(Minat::RUMPUN)],
+        );
 
         $mentor = User::firstOrCreate(
             ['username' => 'mentor'],

@@ -39,6 +39,7 @@ class AdminUserResource extends JsonResource
             return [
                 'kapasitas' => $this->facilitatorProfile->kapasitas,
                 'beban_aktif' => $this->pendampinganSebagaiFasilitator()->where('status', 'aktif')->count(),
+                'rumpun' => $this->facilitatorProfile->rumpun ?? [],
             ];
         }
         if ($this->role === 'mentor' && $this->mentorProfile) {
@@ -48,6 +49,7 @@ class AdminUserResource extends JsonResource
                 'contact_email' => $this->mentorProfile->contact_email,
                 'contact_whatsapp' => $this->mentorProfile->contact_whatsapp,
                 'minat_keahlian' => $this->minatMentor->map(fn ($m) => (new MinatRingkasResource($m))->resolve())->values()->all(),
+                'rumpun' => $this->minatMentor->pluck('rumpun')->unique()->values()->all(),
             ];
         }
 

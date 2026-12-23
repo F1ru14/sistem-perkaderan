@@ -5,16 +5,20 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AdminUserResource;
 use App\Models\Minat;
+use App\Models\RujukanMentor;
 use App\Models\User;
 use App\Services\AuditService;
+use App\Services\PencocokanService;
 use App\Support\Validasi;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class MentorController extends Controller
 {
-    public function __construct(private AuditService $audit) {}
+    public function __construct(
+        private AuditService $audit,
+        private PencocokanService $pencocokan,
+    ) {}
 
     public function update(Request $request, User $user)
     {
@@ -65,36 +69,46 @@ class MentorController extends Controller
         }
         $data = $validator->validated();
 
-        foreach ($data['minat_keahlian'] as $minatId) {
-            $m = Minat::find($minatId);
-            if (! $m || $m->status !== 'aktif') {
-                throw ValidationException::withMessages(['minat_keahlian' => 'Pilih sedikitnya satu minat keahlian.']);
-            }
-        }
-        $user->load('minatMentor');
-        $lama = $user->minatMentor->pluck('id')->all();
         $baru = $data['minat_keahlian'];
-        foreach (array_diff($lama, $baru) as $minatId) {
-            $m = Minat::find($minatId);
-            if (! $m || $m->status !== 'aktif') {
-                continue;
+        $user = $this->pencocokan->transaksiDenganKunci(function () use ($user, $data, $wa, $baru, $request) {
+            $segar = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            if ($segar->role !== 'mentor') {
+                abort(404);
             }
-            $lain = DB::table('mentor_minat')
-                ->join('users', 'users.id', '=', 'mentor_minat.mentor_id')
-                ->where('mentor_minat.minat_id', $minatId)
-                ->where('users.role', 'mentor')
-                ->where('users.status', 'aktif')
-                ->where('users.id', '!=', $user->id)
-                ->count();
-            if ($lain === 0) {
-                throw ValidationException::withMessages([
-                    'minat_keahlian' => "Mentor ini satu-satunya Mentor aktif untuk minat {$m->nama}. Tambahkan Mentor pengganti atau nonaktifkan minatnya.",
-                ]);
-            }
-        }
+            $segar->load(['mentorProfile', 'minatMentor']);
 
-        DB::transaction(function () use ($user, $data, $wa, $lama, $baru, $request) {
-            $profil = $user->mentorProfile;
+            $daftarMinat = Minat::whereIn('id', $baru)->get()->keyBy('id');
+            foreach ($baru as $minatId) {
+                $m = $daftarMinat->get($minatId);
+                if (! $m || $m->status !== 'aktif') {
+                    throw ValidationException::withMessages(['minat_keahlian' => 'Pilih sedikitnya satu minat keahlian.']);
+                }
+            }
+
+            $lama = $segar->minatMentor->pluck('id')->all();
+            $rumpunLama = $segar->minatMentor->pluck('rumpun')->unique()->values()->all();
+            $rumpunBaru = $daftarMinat->pluck('rumpun')->unique()->values()->all();
+            if ($segar->isActive()) {
+                foreach (array_diff($rumpunLama, $rumpunBaru) as $rumpun) {
+                    $label = Minat::RUMPUN[$rumpun] ?? $rumpun;
+                    $rujukanAktif = RujukanMentor::where('mentor_id', $segar->id)
+                        ->whereIn('status', ['menunggu', 'diterima'])
+                        ->whereHas('siklusMinat.minat', fn ($q) => $q->where('rumpun', $rumpun))
+                        ->exists();
+                    if ($rujukanAktif) {
+                        throw ValidationException::withMessages([
+                            'minat_keahlian' => "Mentor masih memiliki rujukan aktif untuk rumpun {$label}. Selesaikan atau batalkan rujukan sebelum melepas rumpun ini.",
+                        ]);
+                    }
+                    if (! $this->pencocokan->adaMentorAktifUntukRumpun($rumpun, $segar->id)) {
+                        throw ValidationException::withMessages([
+                            'minat_keahlian' => "Mentor ini satu-satunya Mentor aktif untuk rumpun {$label}. Tambahkan Mentor pengganti atau ubah minat keahliannya.",
+                        ]);
+                    }
+                }
+            }
+
+            $profil = $segar->mentorProfile;
             $sebelum = [
                 'minat' => $lama,
                 'jabatan_organisasi' => $profil?->jabatan_organisasi,
@@ -102,23 +116,23 @@ class MentorController extends Controller
                 'punya_surel' => filled($profil?->contact_email),
                 'punya_wa' => filled($profil?->contact_whatsapp),
             ];
-            $user->mentorProfile()->updateOrCreate(['user_id' => $user->id], [
+            $segar->mentorProfile()->updateOrCreate(['user_id' => $segar->id], [
                 'jabatan_organisasi' => $data['jabatan_organisasi'] ?? null,
                 'biografi' => $data['biografi'] ?? null,
                 'contact_email' => $data['contact_email'] ?? null,
                 'contact_whatsapp' => $wa,
             ]);
-            $user->minatMentor()->sync($baru);
-            $this->audit->catat($request->user(), 'atur_mentor', 'pengguna', $user->id, $sebelum, [
+            $segar->minatMentor()->sync($baru);
+            $this->audit->catat($request->user(), 'atur_mentor', 'pengguna', $segar->id, $sebelum, [
                 'minat' => $baru,
                 'jabatan_organisasi' => $data['jabatan_organisasi'] ?? null,
                 'biografi' => $data['biografi'] ?? null,
                 'punya_surel' => ! empty($data['contact_email']),
                 'punya_wa' => $wa !== null,
             ]);
-        });
 
-        $user = $user->fresh()->load(['kaderProfile', 'facilitatorProfile', 'mentorProfile', 'minatMentor']);
+            return $segar->fresh()->load(['kaderProfile', 'facilitatorProfile', 'mentorProfile', 'minatMentor']);
+        });
 
         return response()->json(['data' => (new AdminUserResource($user))->resolve()]);
     }

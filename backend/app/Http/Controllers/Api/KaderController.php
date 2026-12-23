@@ -28,7 +28,7 @@ class KaderController extends Controller
 {
     public function __construct(private PencocokanService $pencocokan) {}
 
-    public function fasilitatorTersedia(Request $request)
+    public function fasilitatorTersedia()
     {
         $kandidat = $this->pencocokan->kandidatMemenuhiSyarat()
             ->map(fn ($u) => [
@@ -36,6 +36,7 @@ class KaderController extends Controller
                 'nama' => $u->name,
                 'beban_aktif' => $this->pencocokan->bebanAktif($u->id),
                 'kapasitas' => $u->facilitatorProfile?->kapasitas ?? 0,
+                'rumpun' => $u->facilitatorProfile?->rumpun ?? [],
             ])->values()->all();
 
         return response()->json(['data' => $kandidat]);

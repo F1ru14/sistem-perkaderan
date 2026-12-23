@@ -27,7 +27,7 @@ const BATAS_BERITA = 4;
 const ALUR = [
     { judul: 'Daftar akun Kader', kategori: 'Pendaftaran', teks: 'Buat username dan password. Akun Kader langsung aktif tanpa persetujuan Admin.' },
     { judul: 'Lengkapi biodata', kategori: 'Profil', teks: 'Isi nama lengkap, email, NIM, nomor WhatsApp, dan angkatan sebelum masuk ke orientasi minat.' },
-    { judul: 'Pilih minat dan Fasilitator', kategori: 'Pemilihan', teks: 'Pilih 1 sampai 3 minat dari 4 rumpun, tulis motivasi dan tujuan awal, lalu pilih satu Fasilitator atau tanpa preferensi.' },
+    { judul: 'Pilih minat dan Fasilitator', kategori: 'Pemilihan', teks: 'Pilih 1 sampai 3 minat dari 4 rumpun, tulis motivasi dan tujuan awal, lalu pilih satu Fasilitator yang mencakup rumpun minatmu atau tanpa preferensi.' },
     { judul: 'Kerjakan 3 penugasan', kategori: 'Penugasan', teks: 'Satu Fasilitator mendampingi seluruh minatmu dan memberi 3 penugasan. Kirim catatan dan tautan bukti; Fasilitator menerima atau meminta revisi.' },
     { judul: 'Rujukan Mentor', kategori: 'Mentoring', teks: 'Setelah siap rujukan, Fasilitator membuat rujukan per siklus minat. Mentor menambah catatan pertemuan yang dapat kamu baca, lalu menutup rujukan dengan catatan hasil.' },
     { judul: 'Refleksi dan rencana aksi', kategori: 'Refleksi', teks: 'Setelah rujukan selesai, tulis refleksi dan 1 sampai 3 langkah rencana aksi beserta tenggatnya. Refleksi dan rencana aksi wajib terisi sebelum siklus ditutup.' },
@@ -56,11 +56,11 @@ const TAB_RUMPUN = [
 const FAQ = [
     {
         tanya: 'Apakah Kader wajib memilih 3 minat sekaligus?',
-        jawaban: 'Tidak. Kader memilih 1 sampai 3 minat dari 4 rumpun dan 20 minat yang tersedia. Satu Fasilitator mendampingi seluruh minatmu; tidak ada batas minat per Fasilitator.',
+        jawaban: 'Tidak. Kader memilih 1 sampai 3 minat dari 4 rumpun dan 20 minat yang tersedia. Satu Fasilitator mendampingi seluruh minatmu selama cakupan rumpunnya mencakup semua rumpun minat yang dipilih.',
     },
     {
         tanya: 'Bagaimana jika saya belum tahu ingin memilih Fasilitator siapa?',
-        jawaban: 'Biarkan sistem merekomendasikan Fasilitator aktif dengan beban Kader aktif terendah. Jika belum ada yang memenuhi syarat, permintaan masuk antrean Admin Perkaderan untuk ditugaskan.',
+        jawaban: 'Biarkan sistem merekomendasikan Fasilitator aktif yang mencakup rumpun minatmu dengan beban Kader aktif terendah. Jika belum ada yang memenuhi syarat, permintaan masuk antrean Admin Perkaderan untuk ditugaskan.',
     },
     {
         tanya: 'Berapa lama satu siklus pendampingan berlangsung?',

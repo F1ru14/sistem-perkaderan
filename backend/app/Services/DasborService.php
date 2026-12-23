@@ -299,6 +299,14 @@ class DasborService
             ->orderBy('nama')->get()
             ->map(fn ($m) => ['nama' => $m->nama, 'rumpun' => $m->rumpunLabel(), 'jumlah' => $m->mentor_aktif]);
 
+        $mentorAktif = User::where('role', 'mentor')->where('status', 'aktif')->with('minatMentor')->get();
+        $mentorPerRumpun = collect(Minat::RUMPUN)
+            ->map(fn (string $label, string $rumpun) => [
+                'rumpun' => $rumpun,
+                'label' => $label,
+                'jumlah' => $mentorAktif->filter(fn (User $u) => $u->minatMentor->contains('rumpun', $rumpun))->count(),
+            ])->values();
+
         $kelengkapan = [
             'total_aktif' => $siklusAktif->count(),
             'asesmen_awal' => $siklusAktif->filter(fn ($s) => $s->asesmen->contains('jenis', 'awal'))->count(),
@@ -321,6 +329,7 @@ class DasborService
             'per_minat' => $perMinat,
             'per_fasilitator' => $perFasilitator,
             'mentor_per_minat' => $mentorPerMinat,
+            'mentor_per_rumpun' => $mentorPerRumpun,
             'kelengkapan_asesmen' => $kelengkapan,
             'rujukan_status' => $rujukanStatus,
             'rujukan_total' => $rujukanPeriode->count(),

@@ -6,15 +6,20 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\MinatAdminResource;
 use App\Models\Kompetensi;
 use App\Models\Minat;
+use App\Models\Pendampingan;
+use App\Models\RujukanMentor;
 use App\Services\AuditService;
+use App\Services\PencocokanService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class MinatController extends Controller
 {
-    public function __construct(private AuditService $audit) {}
+    public function __construct(
+        private AuditService $audit,
+        private PencocokanService $pencocokan,
+    ) {}
 
     public function index()
     {
@@ -30,12 +35,12 @@ class MinatController extends Controller
     public function store(Request $request)
     {
         $data = $this->validasi($request);
-        if (($data['status'] ?? 'nonaktif') === 'aktif') {
-            throw ValidationException::withMessages([
-                'status' => 'Tambahkan sedikitnya satu Mentor aktif yang mencakup minat ini.',
-            ]);
-        }
-        $minat = DB::transaction(function () use ($data, $request) {
+        $minat = $this->pencocokan->transaksiDenganKunci(function () use ($data, $request) {
+            if (($data['status'] ?? 'nonaktif') === 'aktif' && ! $this->pencocokan->adaMentorAktifUntukRumpun($data['rumpun'])) {
+                throw ValidationException::withMessages([
+                    'status' => 'Tambahkan sedikitnya satu Mentor aktif yang mencakup rumpun minat ini.',
+                ]);
+            }
             $minat = Minat::create([
                 'nama' => $data['nama'],
                 'deskripsi' => $data['deskripsi'],
@@ -64,56 +69,103 @@ class MinatController extends Controller
     public function update(Request $request, Minat $minat)
     {
         $data = $this->validasi($request, $minat);
-        $minat->load('kompetensi');
-        $statusBaru = $data['status'] ?? $minat->status;
-        $kompetensiBaru = $data['kompetensi'] ?? null;
+        $minat = $this->pencocokan->transaksiDenganKunci(function () use ($minat, $data, $request) {
+            $segar = Minat::whereKey($minat->id)->lockForUpdate()->firstOrFail();
+            $segar->load('kompetensi');
+            $statusBaru = $data['status'] ?? $segar->status;
+            $rumpunBaru = $data['rumpun'] ?? $segar->rumpun;
+            $kompetensiBaru = $data['kompetensi'] ?? null;
 
-        if ($statusBaru === 'aktif') {
-            $jumlahKompetensi = $kompetensiBaru ? count($kompetensiBaru) : $minat->kompetensi->count();
-            if ($jumlahKompetensi < 3 || $jumlahKompetensi > 5) {
-                throw ValidationException::withMessages(['kompetensi' => 'Minat harus memiliki 3–5 kompetensi.']);
-            }
-            $punyaMentor = $minat->mentors()->where('users.status', 'aktif')->exists();
-            if (! $punyaMentor) {
+            if ($rumpunBaru !== $segar->rumpun
+                && $this->pencocokan->adaMentorAktifDenganMinat($segar->id)
+                && ! $this->pencocokan->adaMentorAktifUntukRumpun($segar->rumpun, null, $segar->id)) {
+                $label = Minat::RUMPUN[$segar->rumpun] ?? $segar->rumpun;
                 throw ValidationException::withMessages([
-                    'status' => 'Tambahkan sedikitnya satu Mentor aktif yang mencakup minat ini.',
+                    'rumpun' => "Rumpun {$label} wajib memiliki sedikitnya satu Mentor aktif. Tambahkan Mentor pengganti sebelum memindahkan minat ini.",
                 ]);
             }
-        }
 
-        $punyaSiklus = $minat->siklusMinat()->exists();
-        if ($kompetensiBaru !== null && $punyaSiklus) {
-            $lama = $minat->kompetensi->pluck('nama')->sort()->values()->all();
-            $baru = collect($kompetensiBaru)->pluck('nama')->sort()->values()->all();
-            if ($lama !== $baru) {
-                throw ValidationException::withMessages([
-                    'kompetensi' => 'Daftar kompetensi tidak dapat ditambah/dihapus setelah minat memiliki siklus minat.',
-                ]);
+            if ($rumpunBaru !== $segar->rumpun) {
+                $pendampinganTerdampak = Pendampingan::where('status', 'aktif')
+                    ->whereHas('kaderMinat', fn ($q) => $q->where('minat_id', $segar->id))
+                    ->with(['fasilitator.facilitatorProfile'])
+                    ->get();
+                foreach ($pendampinganTerdampak as $pendampingan) {
+                    $fasilitator = $pendampingan->fasilitator;
+                    $cakupan = $fasilitator?->facilitatorProfile?->rumpun ?? [];
+                    if (! $fasilitator?->isActive() || ! in_array($rumpunBaru, $cakupan, true)) {
+                        $label = Minat::RUMPUN[$rumpunBaru] ?? $rumpunBaru;
+                        throw ValidationException::withMessages([
+                            'rumpun' => "Minat masih dipakai pendampingan aktif Kader yang Fasilitatornya belum mencakup rumpun {$label}. Alihkan atau akhiri pendampingan terlebih dahulu.",
+                        ]);
+                    }
+                }
+
+                $rujukanTerdampak = RujukanMentor::whereIn('status', ['menunggu', 'diterima'])
+                    ->whereHas('siklusMinat', fn ($q) => $q->where('minat_id', $segar->id))
+                    ->with(['mentor.minatMentor'])
+                    ->get();
+                foreach ($rujukanTerdampak as $rujukan) {
+                    $mentor = $rujukan->mentor;
+                    $mencakup = $mentor?->isActive() && $mentor->minatMentor->contains(
+                        fn ($m) => $m->id === $segar->id || $m->rumpun === $rumpunBaru
+                    );
+                    if (! $mencakup) {
+                        $label = Minat::RUMPUN[$rumpunBaru] ?? $rumpunBaru;
+                        throw ValidationException::withMessages([
+                            'rumpun' => "Minat masih dipakai rujukan Mentor aktif yang belum mencakup rumpun {$label}. Selesaikan atau batalkan rujukan terlebih dahulu.",
+                        ]);
+                    }
+                }
             }
-        }
 
-        DB::transaction(function () use ($minat, $data, $kompetensiBaru, $statusBaru, $request) {
+            if ($statusBaru === 'aktif') {
+                $jumlahKompetensi = $kompetensiBaru ? count($kompetensiBaru) : $segar->kompetensi->count();
+                if ($jumlahKompetensi < 3 || $jumlahKompetensi > 5) {
+                    throw ValidationException::withMessages(['kompetensi' => 'Minat harus memiliki 3–5 kompetensi.']);
+                }
+                $adaMentorTarget = $this->pencocokan->adaMentorAktifUntukRumpun($rumpunBaru)
+                    || ($rumpunBaru !== $segar->rumpun && $this->pencocokan->adaMentorAktifDenganMinat($segar->id));
+                if (! $adaMentorTarget) {
+                    $label = Minat::RUMPUN[$rumpunBaru] ?? $rumpunBaru;
+                    throw ValidationException::withMessages([
+                        'status' => "Tambahkan sedikitnya satu Mentor aktif yang mencakup rumpun {$label}.",
+                    ]);
+                }
+            }
+
+            $punyaSiklus = $segar->siklusMinat()->exists();
+            if ($kompetensiBaru !== null && $punyaSiklus) {
+                $lama = $segar->kompetensi->pluck('nama')->sort()->values()->all();
+                $baru = collect($kompetensiBaru)->pluck('nama')->sort()->values()->all();
+                if ($lama !== $baru) {
+                    throw ValidationException::withMessages([
+                        'kompetensi' => 'Daftar kompetensi tidak dapat ditambah/dihapus setelah minat memiliki siklus minat.',
+                    ]);
+                }
+            }
+
             $sebelum = [
-                'nama' => $minat->nama,
-                'deskripsi' => $minat->deskripsi,
-                'rumpun' => $minat->rumpun,
-                'status' => $minat->status,
-                'kompetensi' => $minat->kompetensi->pluck('nama')->all(),
+                'nama' => $segar->nama,
+                'deskripsi' => $segar->deskripsi,
+                'rumpun' => $segar->rumpun,
+                'status' => $segar->status,
+                'kompetensi' => $segar->kompetensi->pluck('nama')->all(),
             ];
-            $minat->update([
-                'nama' => $data['nama'] ?? $minat->nama,
-                'deskripsi' => $data['deskripsi'] ?? $minat->deskripsi,
-                'rumpun' => $data['rumpun'] ?? $minat->rumpun,
+            $segar->update([
+                'nama' => $data['nama'] ?? $segar->nama,
+                'deskripsi' => $data['deskripsi'] ?? $segar->deskripsi,
+                'rumpun' => $rumpunBaru,
                 'status' => $statusBaru,
             ]);
             if ($kompetensiBaru !== null) {
-                $existing = $minat->kompetensi->keyBy('nama');
+                $existing = $segar->kompetensi->keyBy('nama');
                 foreach ($kompetensiBaru as $i => $k) {
                     $urutan = $k['urutan'] ?? ($i + 1);
                     if ($existing->has($k['nama'])) {
                         $existing[$k['nama']]->update(['urutan' => $urutan]);
                     } else {
-                        Kompetensi::create(['minat_id' => $minat->id, 'nama' => $k['nama'], 'urutan' => $urutan]);
+                        Kompetensi::create(['minat_id' => $segar->id, 'nama' => $k['nama'], 'urutan' => $urutan]);
                     }
                 }
                 $namaBaru = collect($kompetensiBaru)->pluck('nama')->all();
@@ -123,13 +175,15 @@ class MinatController extends Controller
                     }
                 }
             }
-            $this->audit->catat($request->user(), 'sunting_minat', 'minat', $minat->id, $sebelum, [
-                'nama' => $minat->nama,
-                'deskripsi' => $minat->deskripsi,
-                'rumpun' => $minat->rumpun,
-                'status' => $minat->status,
-                'kompetensi' => $minat->kompetensi()->pluck('nama')->all(),
+            $this->audit->catat($request->user(), 'sunting_minat', 'minat', $segar->id, $sebelum, [
+                'nama' => $segar->nama,
+                'deskripsi' => $segar->deskripsi,
+                'rumpun' => $segar->rumpun,
+                'status' => $segar->status,
+                'kompetensi' => $segar->kompetensi()->pluck('nama')->all(),
             ]);
+
+            return $segar;
         });
 
         return response()->json(['data' => $this->muat($minat->fresh())]);

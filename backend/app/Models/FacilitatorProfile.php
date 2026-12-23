@@ -15,11 +15,11 @@ class FacilitatorProfile extends Model
 
     protected $keyType = 'string';
 
-    protected $fillable = ['user_id', 'kapasitas'];
+    protected $fillable = ['user_id', 'kapasitas', 'rumpun'];
 
     protected function casts(): array
     {
-        return ['kapasitas' => 'integer'];
+        return ['kapasitas' => 'integer', 'rumpun' => 'array'];
     }
 
     public function user(): BelongsTo

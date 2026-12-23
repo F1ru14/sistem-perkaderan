@@ -273,15 +273,37 @@ export default function AdminDashboardPage({ ringkasanMode = false }: { ringkasa
                             </div>
                         </div>
                         <div className="card lg:col-span-2">
-                            <h3 className="section-title mb-2">Mentor aktif per minat</h3>
+                            <h3 className="section-title mb-2">Cakupan rumpun Mentor aktif</h3>
                             <div className="overflow-x-auto">
                                 <table className="table">
-                                    <thead><tr><th>Rumpun</th><th>Minat</th><th>Mentor aktif</th></tr></thead>
+                                    <thead><tr><th>Rumpun</th><th>Mentor aktif</th><th>Status</th></tr></thead>
+                                    <tbody>
+                                        {d.operasional.mentor_per_rumpun.map((row) => (
+                                            <tr key={row.rumpun}>
+                                                <td>{row.label}</td>
+                                                <td>{row.jumlah}</td>
+                                                <td>
+                                                    {row.jumlah === 0
+                                                        ? <span className="badge badge-danger">Belum ada Mentor</span>
+                                                        : <span className="badge badge-success">Tercakup</span>}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p className="field-hint mt-2">Setiap rumpun wajib memiliki sedikitnya satu Mentor aktif. Cakupan dihitung dari minat keahlian Mentor.</p>
+                        </div>
+                        <div className="card lg:col-span-2">
+                            <h3 className="section-title mb-2">Mentor ahli per minat</h3>
+                            <div className="overflow-x-auto">
+                                <table className="table">
+                                    <thead><tr><th>Rumpun</th><th>Minat</th><th>Mentor ahli</th></tr></thead>
                                     <tbody>
                                         {d.operasional.mentor_per_minat.map((row, i) => (
                                             <tr key={i}>
                                                 <td>{row.rumpun}</td><td>{row.nama}</td>
-                                                <td>{row.jumlah} {row.jumlah === 0 && <span className="badge badge-danger">Kekurangan Mentor</span>}</td>
+                                                <td>{row.jumlah}</td>
                                             </tr>
                                         ))}
                                     </tbody>

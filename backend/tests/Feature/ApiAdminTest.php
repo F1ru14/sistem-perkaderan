@@ -52,6 +52,27 @@ class ApiAdminTest extends TestCase
         $this->actingAs($admin)->patchJson('/api/admin/minat/'.$minat->id, ['status' => 'aktif'])
             ->assertOk()->assertJsonPath('data.status', 'aktif')->assertJsonPath('data.mentor_aktif_count', 1);
 
+        $resPol = $this->actingAs($admin)->postJson('/api/admin/minat', [
+            'nama' => 'Minat Politisi Lain',
+            'deskripsi' => 'Minat lain dalam rumpun yang sama.',
+            'rumpun' => 'politisi',
+            'status' => 'nonaktif',
+            'kompetensi' => [
+                ['nama' => 'Kompetensi A'], ['nama' => 'Kompetensi B'], ['nama' => 'Kompetensi C'],
+            ],
+        ])->assertCreated();
+        $this->actingAs($admin)->patchJson('/api/admin/minat/'.$resPol->json('data.id'), ['status' => 'aktif'])
+            ->assertOk()->assertJsonPath('data.status', 'aktif');
+        $this->actingAs($admin)->postJson('/api/admin/minat', [
+            'nama' => 'Minat Langsung Aktif Juga',
+            'deskripsi' => 'Minat aktif karena rumpun sudah punya Mentor.',
+            'rumpun' => 'politisi',
+            'status' => 'aktif',
+            'kompetensi' => [
+                ['nama' => 'Kompetensi A'], ['nama' => 'Kompetensi B'], ['nama' => 'Kompetensi C'],
+            ],
+        ])->assertCreated()->assertJsonPath('data.status', 'aktif');
+
         $this->actingAs($admin)->getJson('/api/admin/minat')->assertOk()
             ->assertJsonFragment(['nama' => 'Minat Baru']);
 
@@ -172,9 +193,14 @@ class ApiAdminTest extends TestCase
             ->assertOk()->assertJsonPath('data.profil.kapasitas', 6)
             ->assertJsonPath('data.profil.beban_aktif', 3);
 
+        $m3 = $this->buatMinat('Minat F3', 'politisi');
         $mentor = $this->buatMentor('Mentor Tunggal', [$m1->id]);
         $this->actingAs($admin)->patchJson('/api/admin/mentor/'.$mentor->id, [
             'minat_keahlian' => [$m2->id],
+            'contact_email' => 'mentor@test.id',
+        ])->assertOk()->assertJsonPath('data.profil.minat_keahlian.0.id', $m2->id);
+        $this->actingAs($admin)->patchJson('/api/admin/mentor/'.$mentor->id, [
+            'minat_keahlian' => [$m3->id],
             'contact_email' => 'mentor@test.id',
         ])->assertStatus(422)->assertJsonPath('code', 'VALIDATION_FAILED');
         $this->actingAs($admin)->patchJson('/api/admin/mentor/'.$mentor->id, [
@@ -187,6 +213,51 @@ class ApiAdminTest extends TestCase
         $this->assertSame('mentor.baru@test.id', $mentor->mentorProfile->fresh()->contact_email);
         $audit = CatatanAudit::where('aksi', 'atur_mentor')->where('entitas_id', $mentor->id)->firstOrFail();
         $this->assertStringNotContainsString('6281234567890', json_encode($audit->data_sesudah));
+    }
+
+    public function test_penjagaan_cakupan_rumpun_mentor_dan_ringkasan_dasbor(): void
+    {
+        $admin = $this->buatAdmin();
+        $mEnt1 = $this->buatMinat('Minat Ent 1', 'entrepreneur');
+        $mEnt2 = $this->buatMinat('Minat Ent 2', 'entrepreneur');
+        $mPol = $this->buatMinat('Minat Pol 1', 'politisi');
+        $mentorA = $this->buatMentor('Mentor A', [$mEnt1->id]);
+
+        $this->actingAs($admin)->postJson('/api/admin/pengguna/'.$mentorA->id.'/status', ['status' => 'nonaktif'])
+            ->assertStatus(409)->assertJsonPath('code', 'STATE_CONFLICT');
+        $this->actingAs($admin)->patchJson('/api/admin/mentor/'.$mentorA->id, [
+            'minat_keahlian' => [$mPol->id],
+            'contact_email' => 'mentor.a@test.id',
+        ])->assertStatus(422)->assertJsonPath('code', 'VALIDATION_FAILED');
+
+        // Setelah ada Mentor B di Entrepreneur, A boleh pindah ke Politisi.
+        $mentorB = $this->buatMentor('Mentor B', [$mEnt2->id]);
+        $this->actingAs($admin)->patchJson('/api/admin/mentor/'.$mentorA->id, [
+            'minat_keahlian' => [$mPol->id],
+            'contact_email' => 'mentor.a@test.id',
+        ])->assertOk()->assertJsonPath('data.profil.rumpun', ['politisi']);
+        $this->actingAs($admin)->patchJson('/api/admin/mentor/'.$mentorB->id, [
+            'minat_keahlian' => [$mEnt2->id],
+            'contact_email' => 'mentor.b@test.id',
+        ])->assertOk();
+
+        // A satu-satunya Mentor aktif Politisi, B satu-satunya Mentor aktif Entrepreneur.
+        $this->actingAs($admin)->postJson('/api/admin/pengguna/'.$mentorA->id.'/status', ['status' => 'nonaktif'])
+            ->assertStatus(409)->assertJsonPath('code', 'STATE_CONFLICT');
+        $this->actingAs($admin)->postJson('/api/admin/pengguna/'.$mentorB->id.'/status', ['status' => 'nonaktif'])
+            ->assertStatus(409)->assertJsonPath('code', 'STATE_CONFLICT');
+
+        $this->actingAs($admin)->patchJson('/api/admin/minat/'.$mPol->id, ['rumpun' => 'akademisi'])
+            ->assertStatus(422)->assertJsonPath('code', 'VALIDATION_FAILED');
+
+        $ringkasan = collect($this->actingAs($admin)->getJson('/api/admin/dasbor')->assertOk()
+            ->json('data.operasional.mentor_per_rumpun'))->pluck('jumlah', 'rumpun')->all();
+        $this->assertSame([
+            'entrepreneur' => 1,
+            'politisi' => 1,
+            'akademisi' => 0,
+            'pengabdi_persyarikatan' => 0,
+        ], $ringkasan);
     }
 
     public function test_admin_semester_dan_ekspor_csv(): void
@@ -432,5 +503,193 @@ class ApiAdminTest extends TestCase
         $this->actingAs($kader)->postJson('/api/notifikasi/'.$notif->id.'/baca')->assertOk();
         $this->actingAs($kader)->postJson('/api/notifikasi/baca-semua')->assertOk()->assertJsonPath('data.belum_dibaca', 0);
         $this->actingAs($kader)->getJson('/api/notifikasi')->assertOk()->assertJsonStructure(['data', 'meta']);
+    }
+
+    public function test_admin_cakupan_rumpun_fasilitator_dan_penghalang(): void
+    {
+        $admin = $this->buatAdmin();
+        $penuh = $this->buatFasilitator('Fas Penuh', 10);
+        $a = $this->buatFasilitator('Fas A', 5, ['entrepreneur']);
+
+        $this->actingAs($admin)->patchJson('/api/admin/fasilitator/'.$a->id, [
+            'kapasitas' => 6,
+            'rumpun' => ['entrepreneur'],
+        ])->assertOk()
+            ->assertJsonPath('data.profil.kapasitas', 6)
+            ->assertJsonPath('data.profil.rumpun', ['entrepreneur']);
+        $audit = CatatanAudit::where('aksi', 'atur_fasilitator')->where('entitas_id', $a->id)->firstOrFail();
+        $this->assertSame(['entrepreneur'], $audit->data_sesudah['rumpun']);
+
+        $this->actingAs($admin)->patchJson('/api/admin/fasilitator/'.$penuh->id, [
+            'kapasitas' => 10,
+            'rumpun' => ['politisi', 'akademisi', 'pengabdi_persyarikatan'],
+        ])->assertOk();
+
+        $this->actingAs($admin)->patchJson('/api/admin/fasilitator/'.$a->id, [
+            'kapasitas' => 6,
+            'rumpun' => ['politisi'],
+        ])->assertStatus(422)->assertJsonPath('code', 'VALIDATION_FAILED');
+        $this->actingAs($admin)->postJson('/api/admin/pengguna/'.$a->id.'/status', ['status' => 'nonaktif'])
+            ->assertStatus(409)->assertJsonPath('code', 'STATE_CONFLICT');
+        $this->assertSame('aktif', $a->fresh()->status);
+
+        $this->actingAs($admin)->patchJson('/api/admin/fasilitator/'.$a->id, [
+            'kapasitas' => 6,
+            'rumpun' => ['ngawur'],
+        ])->assertStatus(422)->assertJsonPath('code', 'VALIDATION_FAILED');
+        $this->actingAs($admin)->patchJson('/api/admin/fasilitator/'.$a->id, [
+            'kapasitas' => 6,
+            'rumpun' => [],
+        ])->assertStatus(422)->assertJsonPath('code', 'VALIDATION_FAILED');
+
+        $this->actingAs($admin)->patchJson('/api/admin/fasilitator/'.$penuh->id, [
+            'kapasitas' => 10,
+            'rumpun' => array_keys(Minat::RUMPUN),
+        ])->assertOk();
+        $this->actingAs($admin)->patchJson('/api/admin/fasilitator/'.$a->id, [
+            'kapasitas' => 6,
+            'rumpun' => ['politisi'],
+        ])->assertOk()->assertJsonPath('data.profil.rumpun', ['politisi']);
+        $this->actingAs($admin)->postJson('/api/admin/pengguna/'.$a->id.'/status', ['status' => 'nonaktif'])
+            ->assertOk()->assertJsonPath('data.status', 'nonaktif');
+
+        $this->actingAs($admin)->postJson('/api/admin/pengguna', [
+            'name' => 'Fas Baru',
+            'username' => 'fasbaru2',
+            'email' => 'fasbaru2@example.com',
+            'role' => 'fasilitator',
+            'rumpun' => ['akademisi'],
+        ])->assertCreated()->assertJsonPath('data.user.profil.rumpun', ['akademisi']);
+        $this->actingAs($admin)->postJson('/api/admin/pengguna', [
+            'name' => 'Fas Tidak Valid',
+            'username' => 'fasbaru3',
+            'email' => 'fasbaru3@example.com',
+            'role' => 'fasilitator',
+            'rumpun' => ['ngawur'],
+        ])->assertStatus(422);
+    }
+
+    public function test_pelepasan_cakupan_ditolak_saat_pendampingan_atau_rujukan_aktif(): void
+    {
+        $admin = $this->buatAdmin();
+        $mEnt = $this->buatMinat('Minat Ent Aktif', 'entrepreneur');
+        $mPol = $this->buatMinat('Minat Pol Aktif', 'politisi');
+
+        $penuh = $this->buatFasilitator('Fas Penuh Aktif', 10);
+        $fas = $this->buatFasilitator('Fas Aktif', 5, ['entrepreneur', 'politisi']);
+        $kader = $this->buatKader('Kader Dipandu');
+        $this->buatKaderMinat($kader, $mPol);
+        $this->buatPendampingan($kader, $fas, 'aktif');
+
+        $this->actingAs($admin)->patchJson('/api/admin/fasilitator/'.$fas->id, [
+            'kapasitas' => 5,
+            'rumpun' => ['entrepreneur'],
+        ])->assertStatus(422)->assertJsonPath('code', 'VALIDATION_FAILED');
+        $this->assertSame(['entrepreneur', 'politisi'], $fas->facilitatorProfile->fresh()->rumpun);
+
+        $this->actingAs($admin)->patchJson('/api/admin/fasilitator/'.$fas->id, [
+            'kapasitas' => 5,
+            'rumpun' => ['politisi'],
+        ])->assertOk()->assertJsonPath('data.profil.rumpun', ['politisi']);
+
+        $this->buatMentor('Mentor Penuh Aktif', [$mEnt->id, $mPol->id]);
+        $mentor = $this->buatMentor('Mentor Aktif', [$mEnt->id, $mPol->id]);
+        $kader2 = $this->buatKader('Kader Rujukan');
+        $this->buatKaderMinat($kader2, $mPol);
+        $p2 = $this->buatPendampingan($kader2, $penuh, 'aktif');
+        $siklus = $this->buatSiklus($p2, $kader2->kaderMinat()->firstOrFail());
+        $rujukan = RujukanMentor::create([
+            'siklus_minat_id' => $siklus->id,
+            'mentor_id' => $mentor->id,
+            'dibuat_oleh' => $penuh->id,
+            'alasan_kebutuhan' => 'Butuh arahan pada rumpun aktif',
+            'persetujuan_kader_at' => now(),
+            'status' => 'menunggu',
+        ]);
+
+        $this->actingAs($admin)->patchJson('/api/admin/mentor/'.$mentor->id, [
+            'minat_keahlian' => [$mEnt->id],
+            'contact_email' => 'mentor.aktif@test.id',
+        ])->assertStatus(422)->assertJsonPath('code', 'VALIDATION_FAILED');
+        $this->assertDatabaseHas('mentor_minat', ['mentor_id' => $mentor->id, 'minat_id' => $mPol->id]);
+
+        $rujukan->update(['status' => 'selesai']);
+        $this->actingAs($admin)->patchJson('/api/admin/mentor/'.$mentor->id, [
+            'minat_keahlian' => [$mEnt->id],
+            'contact_email' => 'mentor.aktif@test.id',
+        ])->assertOk()->assertJsonPath('data.profil.rumpun', ['entrepreneur']);
+    }
+
+    public function test_minat_aktif_dapat_pindah_rumpun_jika_mentornya_menjadi_penutup_rumpun_baru(): void
+    {
+        $admin = $this->buatAdmin();
+        $mPindah = $this->buatMinat('Minat Pindah Rumpun', 'politisi');
+        $mPolLain = $this->buatMinat('Minat Politisi Penutup', 'politisi');
+        $mTanpaMentor = $this->buatMinat('Minat Tanpa Mentor', 'politisi');
+        $this->buatMentor('Mentor Pemilik Minat', [$mPindah->id]);
+        $this->buatMentor('Mentor Politisi Penutup', [$mPolLain->id]);
+
+        $this->actingAs($admin)->patchJson('/api/admin/minat/'.$mTanpaMentor->id, [
+            'rumpun' => 'akademisi',
+        ])->assertStatus(422)->assertJsonPath('code', 'VALIDATION_FAILED');
+
+        $this->actingAs($admin)->patchJson('/api/admin/minat/'.$mPindah->id, [
+            'rumpun' => 'akademisi',
+        ])->assertOk()->assertJsonPath('data.rumpun', 'akademisi');
+        $this->assertSame('akademisi', $mPindah->fresh()->rumpun);
+    }
+
+    public function test_pindah_rumpun_minat_ditolak_jika_pendampingan_atau_rujukan_aktif_tidak_mencakup_rumpun_baru(): void
+    {
+        $admin = $this->buatAdmin();
+        $mPindah = $this->buatMinat('Minat Dipindah dengan Kader', 'politisi');
+        $mPolLain = $this->buatMinat('Minat Politisi Pendamping', 'politisi');
+        $mAka = $this->buatMinat('Minat Akademisi Tujuan', 'akademisi');
+        $mRujukan = $this->buatMinat('Minat Dipindah dengan Rujukan', 'politisi');
+
+        $mentorPol = $this->buatMentor('Mentor Politisi Penutup', [$mPolLain->id]);
+        $this->buatMentor('Mentor Akademisi Tujuan', [$mAka->id]);
+        $fasPenuh = $this->buatFasilitator('Fas Penuh Pindah', 10);
+        $fas = $this->buatFasilitator('Fas Politisi Saja', 5, ['politisi']);
+
+        $kader = $this->buatKader('Kader Terdampak Pindah');
+        $this->buatKaderMinat($kader, $mPindah);
+        $this->buatPendampingan($kader, $fas, 'aktif');
+
+        $this->actingAs($admin)->patchJson('/api/admin/minat/'.$mPindah->id, [
+            'rumpun' => 'akademisi',
+        ])->assertStatus(422)->assertJsonPath('code', 'VALIDATION_FAILED');
+        $this->assertSame('politisi', $mPindah->fresh()->rumpun);
+
+        $this->actingAs($admin)->patchJson('/api/admin/fasilitator/'.$fas->id, [
+            'kapasitas' => 5,
+            'rumpun' => ['politisi', 'akademisi'],
+        ])->assertOk();
+        $this->actingAs($admin)->patchJson('/api/admin/minat/'.$mPindah->id, [
+            'rumpun' => 'akademisi',
+        ])->assertOk()->assertJsonPath('data.rumpun', 'akademisi');
+
+        $kader2 = $this->buatKader('Kader Rujukan Terdampak');
+        $this->buatKaderMinat($kader2, $mRujukan);
+        $p2 = $this->buatPendampingan($kader2, $fasPenuh, 'aktif');
+        $siklus = $this->buatSiklus($p2, $kader2->kaderMinat()->firstOrFail());
+        $rujukan = RujukanMentor::create([
+            'siklus_minat_id' => $siklus->id,
+            'mentor_id' => $mentorPol->id,
+            'dibuat_oleh' => $fasPenuh->id,
+            'alasan_kebutuhan' => 'Rujukan aktif sebelum pindah rumpun minat',
+            'persetujuan_kader_at' => now(),
+            'status' => 'menunggu',
+        ]);
+
+        $this->actingAs($admin)->patchJson('/api/admin/minat/'.$mRujukan->id, [
+            'rumpun' => 'akademisi',
+        ])->assertStatus(422)->assertJsonPath('code', 'VALIDATION_FAILED');
+        $this->assertSame('politisi', $mRujukan->fresh()->rumpun);
+
+        $rujukan->update(['status' => 'dibatalkan']);
+        $this->actingAs($admin)->patchJson('/api/admin/minat/'.$mRujukan->id, [
+            'rumpun' => 'akademisi',
+        ])->assertOk()->assertJsonPath('data.rumpun', 'akademisi');
     }
 }

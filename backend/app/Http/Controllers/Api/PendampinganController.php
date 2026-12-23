@@ -150,10 +150,11 @@ class PendampinganController extends Controller
                 && ($viewer->role === 'admin' || $pendampingan->fasilitator_id === $viewer->id)) {
                 $mentorMap[$s->id] = User::where('role', 'mentor')
                     ->where('status', 'aktif')
-                    ->whereHas('minatMentor', fn ($q) => $q->where('minat.id', $s->minat_id))
+                    ->whereHas('minatMentor', fn ($q) => $q->where('rumpun', $s->minat->rumpun))
                     ->with(['mentorProfile', 'minatMentor'])
-                    ->orderBy('name')
                     ->get()
+                    ->sortBy(fn (User $m) => sprintf('%d-%s', $m->minatMentor->contains('id', $s->minat_id) ? 0 : 1, strtolower($m->name)))
+                    ->values()
                     ->map(fn (User $m) => [
                         'id' => $m->id,
                         'nama' => $m->name,
@@ -161,6 +162,8 @@ class PendampinganController extends Controller
                         'contact_email' => $m->mentorProfile?->contact_email,
                         'contact_whatsapp' => $m->mentorProfile?->contact_whatsapp,
                         'minat_keahlian' => $m->minatMentor->map(fn ($mm) => $mm->nama)->values()->all(),
+                        'rumpun' => $this->pencocokan->rumpunMentor($m),
+                        'minat_sama' => $m->minatMentor->contains('id', $s->minat_id),
                     ])->values()->all();
             }
         }
@@ -168,12 +171,13 @@ class PendampinganController extends Controller
         $extra['mentor_tersedia_map'] = $mentorMap;
 
         if ($viewer->role === 'admin' && in_array($pendampingan->status, ['menunggu', 'belum_terhubung', 'ditolak', 'aktif'], true)) {
-            $extra['fasilitator_tersedia'] = $this->pencocokan->kandidatMemenuhiSyarat(null, false)
+            $extra['fasilitator_tersedia'] = $this->pencocokan->kandidatMemenuhiSyarat(null, false, $this->pencocokan->rumpunKader($pendampingan->kader_id))
                 ->map(fn (User $u) => [
                     'id' => $u->id,
                     'nama' => $u->name,
                     'beban_aktif' => $this->pencocokan->bebanAktif($u->id),
                     'kapasitas' => $u->facilitatorProfile?->kapasitas ?? 0,
+                    'rumpun' => $u->facilitatorProfile?->rumpun ?? [],
                 ])->values()->all();
         }
 

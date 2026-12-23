@@ -2,11 +2,11 @@
 
 > **Proyek:** Platform Digital Perkaderan IMM Uinsa Surabaya  
 > **Dokumen:** Dokumen Spesifikasi Fungsional (FSD)  
-> **Versi:** 0.14 (Draf)  
+> **Versi:** 0.15 (Draf)  
 > **Status:** Draf  
 > **Pemilik:** Bidang Perkaderan, IMM Uinsa Surabaya (Pemilik Produk)  
-> **Terakhir Diperbarui:** 20 Desember 2026  
-> **Terkait:** [PRD](./PRD.md) v0.10, [BRD](./BRD.md) v0.8, [TSD](./TSD.md) v0.7, [DESIGN](./DESIGN.md) v0.28
+> **Terakhir Diperbarui:** 23 Desember 2026  
+> **Terkait:** [PRD](./PRD.md) v0.11, [BRD](./BRD.md) v0.9, [TSD](./TSD.md) v0.8, [DESIGN](./DESIGN.md) v0.29
 
 ---
 
@@ -58,7 +58,7 @@ Dokumen ini menetapkan perilaku tepat setiap fitur: pelaku, prakondisi, alur, at
 | Melihat kontak Mentor | Tidak | Ya | Ya (miliknya) | Ya |
 | Melihat rujukan & seluruh catatan pertemuan Mentor | Ya (miliknya; tanpa kontak Mentor) | Ya (binaannya) | Ya (yang ditujukan) | Ya |
 | Melihat penugasan Kader | Ya (miliknya) | Ya (binaannya) | — | Ya |
-| Mengelola katalog, akun, peran, kapasitas Fasilitator, profil Mentor, semester | — | — | — | Ya |
+| Mengelola katalog, akun, peran, kapasitas dan cakupan rumpun Fasilitator, profil Mentor, semester | — | — | — | Ya |
 | Memutuskan akun dorman (nonaktifkan/biarkan/aktifkan) | — | — | — | Ya |
 | Melihat dasbor | Ya (miliknya) | Ya (binaannya) | Ya (rujukannya) | Ya (seluruhnya) |
 | Menerima notifikasi | Ya (miliknya) | Ya (miliknya) | Ya (miliknya) | Ya (miliknya + peringatan Admin) |
@@ -137,25 +137,25 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 
 - **Terkait:** PR-001, BR-002 (katalog dari BR-001; Lampiran A PRD)
 - **Aktor:** Kader (utama), Admin (penerima notifikasi)
-- **Prakondisi:** Aplikasi tersedia. Untuk tahap pemilihan minat/fasilitator, tersedia sedikitnya satu minat `aktif` dan satu Fasilitator `aktif`; bila tidak ada, Kader tetap dapat menyimpan biodata dan sistem menampilkan keadaan kosong/antrean Admin.
+- **Prakondisi:** Aplikasi tersedia. Untuk tahap pemilihan minat/Fasilitator, tersedia sedikitnya satu minat `aktif`; setiap rumpun memiliki sedikitnya satu Fasilitator `aktif`; bila tidak ada, Kader tetap dapat menyimpan biodata dan sistem menampilkan keadaan kosong/antrean Admin.
 
 #### Alur Utama
 1. Kader membuka formulir pendaftaran dan membuat username unik serta kata sandi (dengan konfirmasi). Tidak ada biodata lain yang diminta saat mendaftar.
 2. Sistem memvalidasi username dan kekuatan kata sandi, membuat akun Kader berstatus `aktif`, membuat sesi masuk, dan membuat notifikasi Admin "Kader baru mendaftar".
 3. Kader diarahkan ke layar **Lengkapi Biodata**; dasbor belum dapat diakses. Kader mengisi nama lengkap, email, NIM, nomor WhatsApp, dan angkatan. Setelah berhasil, Kader diarahkan ke orientasi onboarding.
 4. Kader memilih 1–3 minat aktif (boleh lintas rumpun); setiap minat menampilkan rumpun secara otomatis. Untuk setiap minat, Kader mengisi motivasi (maks. 300 karakter) dan 1–3 tujuan awal (masing-masing maks. 200 karakter).
-5. Kader memilih **tepat satu Fasilitator** dari daftar Fasilitator `aktif` yang kapasitasnya tersedia, atau memilih "tanpa preferensi". Pilihan tidak dibatasi minat/rumpun. Daftar menampilkan nama Fasilitator dan beban Kader aktif terhadap kapasitas.
+5. Kader memilih **tepat satu Fasilitator** dari daftar Fasilitator `aktif` yang kapasitasnya tersedia dan cakupan rumpunnya mencakup semua rumpun minat yang dipilih, atau memilih "tanpa preferensi". Daftar hanya menampilkan Fasilitator yang memenuhi syarat cakupan rumpun dan menampilkan nama Fasilitator serta beban Kader aktif terhadap kapasitas.
 6. Saat onboarding dikirim, sistem memeriksa ulang seluruh syarat dalam satu transaksi:
-   - Bila Fasilitator dipilih dan masih memenuhi syarat (aktif, kapasitas Kader aktif tersedia): dibuat satu permintaan pendampingan berstatus `menunggu` untuk Kader tersebut.
-   - Bila tanpa preferensi: sistem memilih Fasilitator aktif dengan jumlah Kader aktif paling sedikit; bila sama, dipilih ID Fasilitator terkecil; bila tidak ada yang memenuhi syarat, status `belum_terhubung`.
+   - Bila Fasilitator dipilih dan masih memenuhi syarat (aktif, kapasitas Kader aktif tersedia, cakupan rumpun mencakup semua rumpun minat Kader): dibuat satu permintaan pendampingan berstatus `menunggu` untuk Kader tersebut.
+   - Bila tanpa preferensi: sistem memilih Fasilitator aktif yang cakupan rumpunnya mencakup semua rumpun minat Kader dengan jumlah Kader aktif paling sedikit; bila sama, dipilih ID Fasilitator terkecil; bila tidak ada yang memenuhi syarat, status `belum_terhubung`.
    - Bila tidak ada Fasilitator memenuhi syarat: status `belum_terhubung` dan masuk antrean Admin.
 7. Sistem menyimpan Kader Minat (1–3 minat beserta motivasi dan tujuan awal). Setelah onboarding dikirim, status onboarding Kader menjadi selesai dan dasbor Kader dapat diakses.
 8. Sistem menampilkan halaman konfirmasi berisi daftar minat, rumpun, Fasilitator pilihan/otomatis, status permintaan, dan langkah berikutnya.
 
 #### Alur Alternatif
-- **A1 — Tanpa preferensi:** sistem memilih Fasilitator aktif dengan beban Kader aktif terendah; Kader tidak perlu memilih.
+- **A1 — Tanpa preferensi:** sistem memilih Fasilitator aktif yang cakupan rumpunnya mencakup semua rumpun minat Kader dengan beban Kader aktif terendah; Kader tidak perlu memilih.
 - **A2 — Tidak ada Fasilitator memenuhi syarat:** permintaan dibuat `belum_terhubung`; Kader tetap dapat masuk dasbor dan melihat status.
-- **A3 — Kader memilih lebih dari satu minat:** tetap satu permintaan pendampingan dan satu Fasilitator untuk semua minat; tidak ada pembatasan 2 minat per Fasilitator.
+- **A3 — Kader memilih lebih dari satu minat:** tetap satu permintaan pendampingan dan satu Fasilitator untuk semua minat selama cakupan rumpunnya mencakup semua rumpun minat Kader; tidak ada pembatasan 2 minat per Fasilitator.
 - **A4 — Kader belum menyelesaikan onboarding:** akun tetap `aktif`; setiap upaya membuka dasbor atau data Kader lain diarahkan ke layar onboarding. Backend menolak akses data dengan 403 `ONBOARDING_REQUIRED`.
 - **A5 — Kader tidak menemukan Fasilitator yang diinginkan setelah ditolak:** Kader memilih Fasilitator lain melalui FS-002; daftar minat yang sudah tersimpan dipakai ulang.
 - **A6 — Kader belum bisa memilih minat karena katalog belum aktif:** halaman onboarding menampilkan "Belum ada minat aktif. Silakan hubungi Admin Perkaderan."; biodata tetap tersimpan; onboarding belum selesai.
@@ -163,7 +163,7 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 #### Alur Kesalahan / Pengecualian
 - **E1 — Isian tidak valid:** tampilkan kesalahan per kolom; tidak ada akun/profil/permintaan yang dibuat.
 - **E2 — Username sudah digunakan, atau email/NIM sudah terdaftar saat melengkapi biodata:** tolak dengan pesan kolom; akun/profil tidak dibuat.
-- **E3 — Fasilitator pilihan tidak lagi memenuhi syarat (kapasitas penuh/nonaktif) saat onboarding dikirim:** tolak seluruh pengiriman dengan pesan "Fasilitator yang dipilih sudah tidak tersedia. Pilih Fasilitator lain atau gunakan rekomendasi sistem."; Kader dapat mengubah pilihan tanpa kehilangan isian lain.
+- **E3 — Fasilitator pilihan tidak lagi memenuhi syarat (kapasitas penuh/nonaktif/cakupan rumpun tidak mencakup semua rumpun minat) saat onboarding dikirim:** tolak seluruh pengiriman dengan pesan "Fasilitator yang dipilih sudah tidak tersedia atau tidak mencakup rumpun minatmu. Pilih Fasilitator lain atau gunakan rekomendasi sistem."; Kader dapat mengubah pilihan tanpa kehilangan isian lain.
 - **E4 — Gagal menyimpan karena gangguan server:** tidak ada akun/permintaan setengah jadi; tampilkan pesan umum dan izinkan mencoba lagi.
 - **E5 — Kader sudah memiliki pendampingan berstatus `menunggu`, `belum_terhubung`, atau `aktif`:** pengiriman onboarding/permintaan baru ditolak dengan pesan "Kamu masih memiliki permintaan atau pendampingan yang berjalan."
 
@@ -173,9 +173,9 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 - **FS001-R3:** 1–3 minat per Kader; minat duplikat ditolak.
 - **FS001-R4:** Setiap minat wajib memiliki motivasi (maks. 300 karakter) dan 1–3 tujuan awal (masing-masing maks. 200 karakter).
 - **FS001-R5:** Satu permintaan pendampingan per Kader (bukan per minat). Satu Kader hanya boleh memiliki satu pendampingan berstatus `menunggu`, `belum_terhubung`, atau `aktif`.
-- **FS001-R6:** Fasilitator memenuhi syarat = akun `aktif` berperan Fasilitator dan jumlah Kader dengan pendampingan `aktif` < kapasitas. Tidak ada syarat cakupan minat/rumpun.
-- **FS001-R7:** Beban untuk rekomendasi otomatis = jumlah pendampingan berstatus `aktif` milik Fasilitator (jumlah Kader aktif).
-- **FS001-R8:** Kapasitas diperiksa saat Kader mengirim onboarding, saat Fasilitator menerima, dan saat Admin menugaskan; kapasitas tidak memblokir pengiriman bila Kader memilih "tanpa preferensi" (permintaan menjadi `belum_terhubung` bila tidak ada yang tersedia).
+- **FS001-R6:** Fasilitator memenuhi syarat = akun `aktif` berperan Fasilitator, jumlah Kader dengan pendampingan `aktif` < kapasitas, dan cakupan rumpunnya memuat semua rumpun minat yang dipilih Kader. Cakupan rumpun Fasilitator diatur Admin dan berisi satu sampai empat rumpun; setiap rumpun wajib memiliki sedikitnya satu Fasilitator aktif.
+- **FS001-R7:** Beban untuk rekomendasi otomatis = jumlah pendampingan berstatus `aktif` milik Fasilitator (jumlah Kader aktif). Kandidat rekomendasi hanya Fasilitator yang memenuhi syarat cakupan rumpun Kader.
+- **FS001-R8:** Kapasitas dan cakupan rumpun diperiksa saat Kader mengirim onboarding, saat Fasilitator menerima, dan saat Admin menugaskan/mengalihkan; bila Kader memilih "tanpa preferensi" dan tidak ada Fasilitator yang memenuhi syarat kapasitas maupun cakupan, permintaan menjadi `belum_terhubung`.
 
 #### Isian & Validasi
 
@@ -192,11 +192,11 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 | `minat_ids` | pilihan | Ya | 1–3, semuanya `aktif`, unik | "Pilih 1–3 minat aktif tanpa duplikat." |
 | `motivasi[minat]` | teks | Ya | maks. 300 karakter | "Motivasi untuk {minat} wajib diisi (maks. 300 karakter)." |
 | `tujuan_awal[minat][]` | teks | Ya | 1–3 tujuan per minat, masing-masing maks. 200 karakter | "Isi 1–3 tujuan awal untuk {minat}; setiap tujuan maks. 200 karakter." |
-| `fasilitator_id` | pilihan | Tidak | Satu Fasilitator `aktif` memenuhi syarat (kapasitas tersedia) atau kosong (tanpa preferensi) | "Fasilitator yang dipilih sudah tidak tersedia. Pilih Fasilitator lain atau gunakan rekomendasi sistem." |
+| `fasilitator_id` | pilihan | Tidak | Satu Fasilitator `aktif` yang memenuhi syarat (kapasitas tersedia dan cakupan rumpun mencakup semua rumpun minat Kader) atau kosong (tanpa preferensi) | "Fasilitator yang dipilih sudah tidak tersedia atau tidak mencakup rumpun minatmu. Pilih Fasilitator lain atau gunakan rekomendasi sistem." |
 
 #### Keadaan Antarmuka
 - **Memuat:** kerangka formulir dan katalog; tombol "Daftar…" dan "Simpan & lanjut" nonaktif saat mengirim.
-- **Kosong:** belum ada minat aktif → "Belum ada minat aktif. Silakan hubungi Admin Perkaderan."; belum ada Fasilitator tersedia → daftar menampilkan "Belum ada Fasilitator tersedia. Pilih 'Tanpa preferensi' agar Admin menugaskan."; belum ada permintaan → "Kamu belum memilih minat."
+- **Kosong:** belum ada minat aktif → "Belum ada minat aktif. Silakan hubungi Admin Perkaderan."; belum ada Fasilitator tersedia → daftar menampilkan "Belum ada Fasilitator tersedia. Pilih 'Tanpa preferensi' agar Admin menugaskan." atau "Belum ada Fasilitator tersedia untuk rumpun minat yang dipilih. Pilih 'Tanpa preferensi' agar Admin menugaskan."; belum ada permintaan → "Kamu belum memilih minat."
 - **Kesalahan:** pesan per kolom; pesan umum di atas formulir bila server gagal.
 - **Berhasil:** "Pendaftaran berhasil. Akunmu sudah aktif." → setelah onboarding: "Onboarding selesai. Status permintaanmu: Menunggu respons" atau "Belum terhubung".
 - **Hak akses:** formulir pendaftaran publik; layar onboarding hanya untuk Kader yang sudah masuk; dasbor dan menu lain terkunci sampai onboarding selesai.
@@ -211,8 +211,9 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 - [ ] Pendaftaran cukup username dan password; akun langsung `aktif` tanpa persetujuan Admin; login menggunakan username.
 - [ ] Kader tidak dapat membuka dasbor atau memilih minat sebelum biodata lengkap; setelah onboarding dikirim, dasbor dapat diakses meski permintaan belum diterima.
 - [ ] Kader memilih 1–3 minat aktif; rumpun tampil otomatis; motivasi dan 1–3 tujuan awal wajib per minat.
-- [ ] Kader memilih tepat satu Fasilitator aktif dengan kapasitas tersedia atau tanpa preferensi; tidak ada batas minat per Fasilitator.
+- [ ] Kader memilih tepat satu Fasilitator aktif dengan kapasitas tersedia dan cakupan rumpun yang mencakup semua rumpun minat Kader, atau tanpa preferensi.
 - [ ] Onboarding membuat satu permintaan pendampingan per Kader, bukan satu per minat; status `menunggu`/`belum_terhubung` sesuai aturan.
+- [ ] Pilihan Fasilitator yang tidak mencakup seluruh rumpun minat Kader tidak ditampilkan dan ditolak server; pilihan yang sudah dipilih direset bila Kader mengubah minat ke rumpun di luar cakupannya.
 
 #### Skenario Uji
 
@@ -225,6 +226,8 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 | TC-001-05 | Kader memilih 3 minat dan 1 Fasilitator | Mengirim onboarding | Hanya 1 permintaan pendampingan; tidak ada pembatasan 2 minat; semua minat tersimpan |
 | TC-001-06 | Kader punya pendampingan `menunggu` atau `aktif` | Mencoba mengirim onboarding/permintaan baru | Ditolak; tidak ada pendampingan ganda |
 | TC-001-07 | Fasilitator pilihan menjadi penuh saat onboarding dikirim | Kader mengirim dengan Fasilitator tersebut | Pengiriman ditolak dengan pesan Fasilitator tidak tersedia; Kader dapat memilih lain atau tanpa preferensi |
+| TC-001-08 | Fasilitator A mencakup hanya `entrepreneur`; Fasilitator B mencakup `entrepreneur` dan `politisi` | Kader memilih minat dari rumpun `entrepreneur` dan `politisi`, lalu membuka pemilih Fasilitator; mengirim dengan Fasilitator A | Daftar hanya menampilkan Fasilitator B; pengiriman dengan Fasilitator A ditolak 422 |
+| TC-001-09 | Fasilitator A mencakup `entrepreneur` dan `politisi`; tidak ada Fasilitator lain untuk `akademisi` | Kader memilih minat dari rumpun `akademisi` tanpa preferensi | Permintaan `belum_terhubung` masuk antrean Admin |
 
 ---
 
@@ -236,17 +239,17 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 
 #### Alur Utama
 1. **Fasilitator melihat permintaan:** daftar `menunggu` yang ditujukan kepadanya menampilkan profil singkat Kader, daftar minat dan rumpun, motivasi, tujuan awal tiap minat, serta beban Kader aktif terhadap kapasitas.
-2. **Fasilitator menerima:** sistem memeriksa status `menunggu`, kepemilikan permintaan, dan kapasitas (`jumlah Kader dengan pendampingan aktif < kapasitas`). Jika lolos, status menjadi `aktif`, `active_at` diisi, **satu siklus minat `aktif` dibuat untuk setiap minat Kader**, riwayat penugasan dicatat, dan notifikasi "Permintaan diterima" dikirim ke Kader. Rencana Pengembangan belum dibuat; Fasilitator diminta memberi 3 penugasan.
+2. **Fasilitator menerima:** sistem memeriksa status `menunggu`, kepemilikan permintaan, kapasitas (`jumlah Kader dengan pendampingan aktif < kapasitas`), dan cakupan rumpun Fasilitator mencakup semua rumpun minat Kader. Jika lolos, status menjadi `aktif`, `active_at` diisi, **satu siklus minat `aktif` dibuat untuk setiap minat Kader**, riwayat penugasan dicatat, dan notifikasi "Permintaan diterima" dikirim ke Kader. Rencana Pengembangan belum dibuat; Fasilitator diminta memberi 3 penugasan.
 3. **Fasilitator menolak:** wajib mengisi alasan (5–500 karakter); status menjadi `ditolak`; notifikasi dikirim ke Kader. Kader dapat memilih Fasilitator lain melalui layar status.
-4. **Kader memilih Fasilitator lain setelah ditolak:** Kader memilih Fasilitator aktif lain yang kapasitasnya tersedia atau "tanpa preferensi"; sistem membuat permintaan pendampingan baru (minat yang sudah tersimpan dipakai ulang) berstatus `menunggu` atau `belum_terhubung`. Bila tidak ada, permintaan baru `belum_terhubung`.
-5. **Admin menugaskan permintaan nonaktif:** pada `menunggu`, `belum_terhubung`, atau `ditolak`, Admin memilih Fasilitator aktif yang kapasitasnya tersedia. Status langsung menjadi `aktif` (`active_at` diisi, `assigned_by = admin`), siklus minat untuk tiap minat Kader dibuat, dan notifikasi dikirim ke Kader dan Fasilitator.
-6. **Admin mengalihkan pendampingan aktif:** Admin memilih Fasilitator aktif lain yang kapasitasnya tersedia dan berbeda dari saat ini, serta mengisi alasan (5–500 karakter). Status tetap `aktif`; `fasilitator_id` pada pendampingan diperbarui; seluruh 3 penugasan, sesi, siklus minat, rujukan, catatan pertemuan, refleksi & rencana aksi, dan asesmen tetap; riwayat penugasan mencatat aktor, waktu, Fasilitator lama/baru, dan alasan. Akses Fasilitator lama dicabut; Fasilitator baru memperoleh akses.
+4. **Kader memilih Fasilitator lain setelah ditolak:** Kader memilih Fasilitator aktif lain yang kapasitasnya tersedia dan cakupan rumpunnya mencakup semua rumpun minat tersimpan atau "tanpa preferensi"; sistem membuat permintaan pendampingan baru (minat yang sudah tersimpan dipakai ulang) berstatus `menunggu` atau `belum_terhubung`. Bila tidak ada, permintaan baru `belum_terhubung`.
+5. **Admin menugaskan permintaan nonaktif:** pada `menunggu`, `belum_terhubung`, atau `ditolak`, Admin memilih Fasilitator aktif yang kapasitasnya tersedia dan cakupan rumpunnya mencakup semua rumpun minat Kader. Status langsung menjadi `aktif` (`active_at` diisi, `assigned_by = admin`), siklus minat untuk tiap minat Kader dibuat, dan notifikasi dikirim ke Kader dan Fasilitator.
+6. **Admin mengalihkan pendampingan aktif:** Admin memilih Fasilitator aktif lain yang kapasitasnya tersedia, cakupan rumpunnya sesuai, dan berbeda dari saat ini, serta mengisi alasan (5–500 karakter). Status tetap `aktif`; `fasilitator_id` pada pendampingan diperbarui; seluruh 3 penugasan, sesi, siklus minat, rujukan, catatan pertemuan, refleksi & rencana aksi, dan asesmen tetap; riwayat penugasan mencatat aktor, waktu, Fasilitator lama/baru, dan alasan. Akses Fasilitator lama dicabut; Fasilitator baru memperoleh akses.
 7. **Kader membatalkan permintaan:** hanya untuk pendampingan `menunggu`, `belum_terhubung`, atau `ditolak`; status menjadi `dibatalkan`; bila sebelumnya `menunggu`, Fasilitator mendapat notifikasi.
 8. **Admin membatalkan permintaan nonaktif:** untuk `menunggu`, `belum_terhubung`, atau `ditolak`; wajib alasan (5–500 karakter); status menjadi `dibatalkan`; notifikasi dikirim ke Kader dan Fasilitator (bila ada).
 9. **Admin mengakhiri pendampingan aktif:** wajib alasan (5–500 karakter); status pendampingan menjadi `diakhiri`; seluruh siklus minat `aktif` menjadi `diakhiri`; rujukan `menunggu`/`diterima` pada siklus tersebut otomatis `dibatalkan` dengan alasan sistem "pendampingan diakhiri"; seluruh catatan (penugasan, sesi, siklus, rujukan, catatan pertemuan, refleksi, asesmen) menjadi hanya-baca; notifikasi dikirim ke Kader dan Fasilitator.
 
 #### Alur Alternatif
-- **A1 — Kapasitas penuh saat Fasilitator menekan Terima:** status berubah menjadi `belum_terhubung`; permintaan masuk antrean Admin; Kader melihat status terbaru.
+- **A1 — Kapasitas penuh atau cakupan rumpun tidak sesuai saat Fasilitator menekan Terima:** status berubah menjadi `belum_terhubung`; permintaan masuk antrean Admin; Kader melihat status terbaru.
 - **A2 — Admin menugaskan permintaan `ditolak`/`belum_terhubung`:** langsung `aktif`; siklus minat dibuat; 3 penugasan belum ada dan siap diisi Fasilitator baru.
 - **A3 — Pengalihan pendampingan saat sudah ada 3 penugasan/sesi/rujukan:** seluruh riwayat tetap; Fasilitator baru melihat data yang sama; Fasilitator lama kehilangan akses.
 - **A4 — Admin mengakhiri pendampingan saat ada penugasan belum selesai atau rujukan terbuka:** penugasan/sesi/siklus/rujukan terkunci; rujukan terbuka `dibatalkan`; Kader tidak dapat memulai siklus baru karena pendampingan sudah `diakhiri`.
@@ -254,16 +257,16 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 #### Alur Kesalahan / Pengecualian
 - **E1 — Aksi pada status yang sudah berubah:** HTTP 409, pesan "Data sudah berubah. Muat ulang halaman lalu coba lagi."
 - **E2 — Penolakan tanpa alasan atau pembatalan/pengakhiran Admin tanpa alasan:** validasi kolom; status tidak berubah.
-- **E3 — Fasilitator tidak memenuhi syarat (tidak aktif atau kapasitas penuh):** tolak aksi; tampilkan alasan yang sesuai.
+- **E3 — Fasilitator tidak memenuhi syarat (tidak aktif, kapasitas penuh, atau cakupan rumpun tidak mencakup semua rumpun minat Kader):** tolak aksi; tampilkan alasan yang sesuai.
 - **E4 — Admin mengalihkan ke Fasilitator yang sama:** tolak dengan pesan "Pilih Fasilitator yang berbeda."
 - **E5 — Kader mengakhiri pendampingan aktif:** ditolak; hanya Admin yang dapat mengakhiri (FS-006).
 - **E6 — Kader memilih Fasilitator lain saat pendampingan masih `menunggu`/`belum_terhubung`/`aktif`:** Kader harus membatalkan permintaan lebih dulu (jika nonaktif) atau meminta Admin mengalihkan; sistem menolak permintaan ganda.
 
 #### Aturan Bisnis
 - **FS002-R1:** Hanya Fasilitator yang dituju yang dapat menerima/menolak permintaan `menunggu`.
-- **FS002-R2:** Fasilitator memenuhi syarat = akun `aktif` berperan Fasilitator dan jumlah Kader dengan pendampingan `aktif` < kapasitas. Tidak ada syarat cakupan minat/rumpun.
-- **FS002-R3:** Penugasan Admin atas permintaan nonaktif langsung mengaktifkan pendampingan tanpa persetujuan Fasilitator, tetapi tetap wajib memenuhi syarat kapasitas.
-- **FS002-R4:** Pengalihan pendampingan aktif wajib alasan dan Fasilitator baru yang memenuhi syarat; riwayat 3 penugasan, sesi, siklus, rujukan, catatan pertemuan, refleksi, dan asesmen tidak boleh dihapus.
+- **FS002-R2:** Fasilitator memenuhi syarat = akun `aktif` berperan Fasilitator, jumlah Kader dengan pendampingan `aktif` < kapasitas, dan cakupan rumpunnya memuat semua rumpun minat Kader. Setiap rumpun wajib memiliki sedikitnya satu Fasilitator aktif; Admin mengatur cakupan rumpun Fasilitator.
+- **FS002-R3:** Penugasan Admin atas permintaan nonaktif langsung mengaktifkan pendampingan tanpa persetujuan Fasilitator, tetapi tetap wajib memenuhi syarat kapasitas dan cakupan rumpun Kader.
+- **FS002-R4:** Pengalihan pendampingan aktif wajib alasan dan Fasilitator baru yang memenuhi syarat kapasitas dan cakupan rumpun Kader; riwayat 3 penugasan, sesi, siklus, rujukan, catatan pertemuan, refleksi, dan asesmen tidak boleh dihapus.
 - **FS002-R5:** Pembatalan oleh Admin hanya untuk pendampingan nonaktif dan wajib alasan; pembatalan oleh Kader hanya untuk pendampingan miliknya yang nonaktif.
 - **FS002-R6:** Setiap perubahan status dan penugasan mencatat aktor, waktu, status asal/tujuan, dan alasan bila ada.
 - **FS002-R7:** Pendampingan `aktif` hanya dapat berakhir melalui pengakhiran oleh Admin (`diakhiri`); siklus minat ditutup per minat melalui FS-006.
@@ -276,12 +279,12 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 | Kolom | Tipe | Wajib | Validasi / Aturan | Pesan Kesalahan |
 |-------|------|-------|-------------------|-----------------|
 | `alasan_penolakan` | teks | Ya saat Fasilitator menolak | 5–500 karakter | "Alasan penolakan wajib diisi (5–500 karakter)." |
-| `fasilitator_id` (penugasan/pengalihan) | pilihan | Ya | Fasilitator `aktif`, kapasitas tersedia, berbeda saat pengalihan | "Fasilitator tidak memenuhi syarat." / "Pilih Fasilitator yang berbeda." |
+| `fasilitator_id` (penugasan/pengalihan) | pilihan | Ya | Fasilitator `aktif`, kapasitas tersedia, cakupan rumpun mencakup semua rumpun minat Kader, berbeda saat pengalihan | "Fasilitator tidak memenuhi syarat." / "Pilih Fasilitator yang berbeda." |
 | `alasan_pengalihan` | teks | Ya saat pengalihan | 5–500 karakter | "Alasan pengalihan wajib diisi (5–500 karakter)." |
 | `alasan_pembatalan_admin` | teks | Ya saat Admin membatalkan | 5–500 karakter | "Alasan pembatalan wajib diisi (5–500 karakter)." |
 | `alasan_pengakhiran` | teks | Ya saat Admin mengakhiri pendampingan | 5–500 karakter | "Alasan pengakhiran wajib diisi (5–500 karakter)." |
 | `catatan_admin` | teks | Tidak | maks. 500 karakter (opsional pada penugasan) | "Catatan maksimal 500 karakter." |
-| `pilihan_fasilitator_baru` | pilihan | Ya saat Kader memilih ulang | Fasilitator `aktif` dengan kapasitas tersedia atau kosong (tanpa preferensi) | "Fasilitator tidak memenuhi syarat." |
+| `pilihan_fasilitator_baru` | pilihan | Ya saat Kader memilih ulang | Fasilitator `aktif` dengan kapasitas tersedia dan cakupan rumpun sesuai atau kosong (tanpa preferensi) | "Fasilitator tidak memenuhi syarat." |
 
 #### Keadaan Antarmuka
 - **Memuat:** daftar permintaan dengan skeleton; tombol aksi nonaktif saat diproses.
@@ -298,8 +301,8 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 
 #### Kriteria Penerimaan
 - [ ] Hanya permintaan `menunggu` yang dapat diterima/ditolak oleh Fasilitator yang dituju.
-- [ ] Kapasitas Kader aktif ditegakkan saat penerimaan dan penugasan Admin; tidak ada cakupan minat/batas 2 minat.
-- [ ] Kapasitas penuh saat penerimaan mengubah status menjadi `belum_terhubung`.
+- [ ] Kapasitas Kader aktif dan cakupan rumpun ditegakkan saat penerimaan, penugasan Admin, dan pengalihan; tidak ada batas 2 minat.
+- [ ] Kapasitas penuh atau cakupan rumpun yang tidak sesuai saat penerimaan mengubah status menjadi `belum_terhubung`.
 - [ ] Penolakan, pembatalan Admin, pengalihan, dan pengakhiran wajib beralasan.
 - [ ] Penerimaan/penugasan membuat pendampingan `aktif` dan siklus minat untuk seluruh minat Kader.
 - [ ] Pengalihan memindahkan akses dan mempertahankan seluruh riwayat; pengakhiran mengunci seluruh catatan dan siklus aktif.
@@ -316,6 +319,7 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 | TC-002-06 | Permintaan `menunggu` | Admin membatalkan tanpa alasan, lalu dengan alasan | Tanpa alasan ditolak; dengan alasan status `dibatalkan` dan Kader/Fasilitator mendapat notifikasi |
 | TC-002-07 | Permintaan `menunggu` | Fasilitator dan Admin memproses aksi bersamaan | Hanya satu aksi berhasil; aksi lain mendapat 409 "Data sudah berubah…" |
 | TC-002-08 | Pendampingan `aktif` dengan 2 siklus aktif dan 1 rujukan `diterima` | Admin mengakhiri tanpa alasan, lalu dengan alasan | Tanpa alasan ditolak; dengan alasan pendampingan `diakhiri`, 2 siklus `diakhiri`, rujukan `dibatalkan`, semua catatan terkunci, Kader/Fasilitator mendapat notifikasi |
+| TC-002-09 | Permintaan `menunggu` untuk Fasilitator yang cakupannya tidak mencakup salah satu rumpun minat Kader; Admin menugaskan/mengalihkan ke Fasilitator lain | Admin mencoba menugaskan/mengalihkan ke Fasilitator yang cakupannya tidak sesuai, lalu ke Fasilitator yang sesuai | Percobaan pertama ditolak 422; percobaan kedua berhasil; permintaan tanpa kandidat tetap di antrean Admin |
 
 ---
 
@@ -492,10 +496,10 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 
 - **Terkait:** PR-005, BR-006
 - **Aktor:** Fasilitator, Mentor, Kader, Admin (baca)
-- **Prakondisi:** Pendampingan `aktif`; siklus minat `aktif`; Kader `siap_rujukan = true`; terdapat Mentor `aktif` yang minat keahliannya mencakup minat siklus.
+- **Prakondisi:** Pendampingan `aktif`; siklus minat `aktif`; Kader `siap_rujukan = true`; setiap rumpun memiliki sedikitnya satu Mentor `aktif`; terdapat Mentor `aktif` yang memiliki minat keahlian di rumpun yang sama dengan minat siklus.
 
 #### Alur Utama
-1. Fasilitator membuka formulir rujukan pada siklus minat. Tombol "Buat rujukan" hanya aktif bila Kader `siap_rujukan`; daftar Mentor hanya berisi Mentor `aktif` yang mencakup minat siklus. Daftar menampilkan nama, minat keahlian, organisasi/jabatan, dan kontak Mentor (hanya terlihat Admin/Fasilitator).
+1. Fasilitator membuka formulir rujukan pada siklus minat. Tombol "Buat rujukan" hanya aktif bila Kader `siap_rujukan`; daftar Mentor berisi Mentor `aktif` yang memiliki minat keahlian di rumpun yang sama dengan minat siklus. Mentor dengan minat keahlian persis minat siklus diurutkan lebih dulu dengan label "Minat sama", lalu Mentor satu rumpun lainnya dengan label "Satu rumpun". Daftar menampilkan nama, minat keahlian, organisasi/jabatan, dan kontak Mentor (hanya terlihat Admin/Fasilitator).
 2. Fasilitator memilih Mentor, mengisi alasan/kebutuhan (5–500 karakter), opsional catatan untuk Mentor (maks. 500 karakter), dan mencentang persetujuan Kader bahwa nama, minat dan rumpun, motivasi, serta tujuan awal boleh dibagikan kepada Mentor.
 3. Sistem membuat rujukan berstatus `menunggu` dan mengirim notifikasi ke Mentor. Sistem menolak bila sudah ada rujukan `menunggu`/`diterima` untuk Mentor dan siklus yang sama.
 4. Mentor melihat rujukan `menunggu` beserta konteks Kader (nama, minat dan rumpun, motivasi, tujuan awal, alasan/kebutuhan, catatan Fasilitator) tanpa NIM dan nomor WhatsApp. Mentor dapat menerima atau menolak dengan alasan (5–500 karakter).
@@ -509,7 +513,7 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 
 #### Alur Alternatif
 - **A1 — Kader belum `siap_rujukan`:** tombol buat rujukan nonaktif dengan pesan "Selesaikan 3 penugasan terlebih dahulu."; backend menolak dengan 409 `BELUM_SIAP_RUJUKAN`.
-- **A2 — Tidak ada Mentor aktif yang mencakup minat:** tombol buat rujukan nonaktif dengan pesan "Belum ada Mentor aktif untuk minat ini."; Fasilitator mencatat kebutuhan pada tindak lanjut sesi; Admin melihat kekurangan Mentor di dasbor.
+- **A2 — Tidak ada Mentor aktif untuk rumpun minat siklus:** tombol buat rujukan nonaktif dengan pesan "Belum ada Mentor aktif untuk rumpun ini."; Fasilitator mencatat kebutuhan pada tindak lanjut sesi; Admin melihat kekurangan Mentor per rumpun di dasbor.
 - **A3 — Fasilitator mencoba membuat rujukan kedua berstatus `menunggu`/`diterima` ke Mentor yang sama pada siklus yang sama:** ditolak dengan pesan "Masih ada rujukan aktif untuk Mentor ini pada siklus minat tersebut."
 - **A4 — Rujukan pertama sudah `selesai`, lalu Fasilitator membuat rujukan tambahan ke Mentor lain pada siklus yang sama:** diizinkan bila siklus masih `aktif` dan Kader tetap `siap_rujukan`; satu rujukan aktif per Mentor per siklus.
 - **A5 — Kader ingin mengubah refleksi/rencana aksi sebelum siklus ditutup:** dapat menyunting selama siklus `aktif`; setelah siklus `selesai`/`diakhiri` atau pendampingan `diakhiri` menjadi hanya-baca.
@@ -519,7 +523,7 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 #### Alur Kesalahan / Pengecualian
 - **E1 — Belum `siap_rujukan`:** 409 `BELUM_SIAP_RUJUKAN`, pesan "Selesaikan 3 penugasan terlebih dahulu."
 - **E2 — Persetujuan Kader tidak dicentang:** "Persetujuan Kader wajib dicentang sebelum rujukan dibuat."
-- **E3 — Mentor tidak lagi aktif/tidak mencakup minat saat disimpan:** "Mentor tidak lagi memenuhi syarat."
+- **E3 — Mentor tidak lagi aktif atau tidak memiliki minat keahlian di rumpun siklus saat disimpan:** "Mentor tidak lagi memenuhi syarat."
 - **E4 — Aksi pada rujukan yang sudah berstatus terminal:** 409 "Data sudah berubah. Muat ulang halaman lalu coba lagi."
 - **E5 — Mentor menolak tanpa alasan atau Fasilitator membatalkan tanpa alasan:** ditolak validasi.
 - **E6 — Mentor menandai `selesai` tanpa catatan hasil:** "Catatan hasil wajib diisi (5–1000 karakter)."
@@ -532,7 +536,7 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 
 #### Aturan Bisnis
 - **FS005-R1:** Hanya Fasilitator saat ini pada pendampingan `aktif` yang dapat membuat/membatalkan rujukan untuk siklus minat `aktif`; Kader harus `siap_rujukan`.
-- **FS005-R2:** Mentor yang dirujuk harus akun `aktif` berperan Mentor dan mencakup minat siklus.
+- **FS005-R2:** Mentor yang dirujuk harus akun `aktif` berperan Mentor dan memiliki minat keahlian di rumpun yang sama dengan minat siklus. Cakupan rumpun Mentor diturunkan dari minat keahliannya; setiap rumpun wajib memiliki sedikitnya satu Mentor aktif. Mentor dengan minat keahlian persis minat siklus diprioritaskan pada daftar pilihan.
 - **FS005-R3:** Rujukan wajib memiliki persetujuan Kader; data yang dibagikan ke Mentor terbatas pada nama, minat dan rumpun, motivasi, tujuan awal, alasan/kebutuhan, dan catatan Fasilitator; NIM dan nomor WhatsApp Kader tidak pernah dibagikan.
 - **FS005-R4:** Kontak Mentor hanya terlihat oleh Admin dan Fasilitator saat ini (pada pilihan Mentor dan detail rujukan), serta Mentor pada profilnya sendiri; Kader tidak pernah melihat kontak Mentor di halaman, dasbor, notifikasi, atau ekspor untuk peran lain.
 - **FS005-R5:** Transisi status rujukan: `menunggu` → `diterima`/`ditolak`/`dibatalkan`; `diterima` → `selesai`/`dibatalkan`; `selesai` dan `ditolak` terminal. Pembatalan dapat dilakukan Fasilitator saat ini kapan saja pada `menunggu`/`diterima` dengan alasan; penutupan otomatis oleh sistem saat siklus/pendampingan ditutup.
@@ -548,7 +552,7 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 
 | Kolom | Tipe | Wajib | Validasi / Aturan | Pesan Kesalahan |
 |-------|------|-------|-------------------|-----------------|
-| `mentor_id` | pilihan | Ya | Mentor `aktif`, keahlian mencakup minat siklus, tidak ada rujukan aktif duplikat | "Mentor tidak lagi memenuhi syarat." / "Masih ada rujukan aktif untuk Mentor ini pada siklus minat tersebut." |
+| `mentor_id` | pilihan | Ya | Mentor `aktif`, memiliki minat keahlian di rumpun yang sama dengan minat siklus (minat persis diprioritaskan), tidak ada rujukan aktif duplikat | "Mentor tidak lagi memenuhi syarat." / "Masih ada rujukan aktif untuk Mentor ini pada siklus minat tersebut." |
 | `alasan_kebutuhan` | teks | Ya | 5–500 karakter | "Alasan/kebutuhan wajib diisi (5–500 karakter)." |
 | `catatan_untuk_mentor` | teks | Tidak | maks. 500 karakter | "Catatan untuk Mentor maksimal 500 karakter." |
 | `persetujuan_kader` | boolean | Ya | Harus `true` | "Persetujuan Kader wajib dicentang sebelum rujukan dibuat." |
@@ -563,7 +567,7 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 
 #### Keadaan Antarmuka
 - **Memuat:** daftar Mentor dan detail rujukan dengan skeleton; tombol aksi nonaktif saat memproses.
-- **Kosong:** Kader belum siap rujukan → tombol nonaktif dengan pesan "Selesaikan 3 penugasan terlebih dahulu."; belum ada Mentor memenuhi syarat → pesan dan panduan menghubungi Admin; belum ada rujukan → "Belum ada rujukan Mentor."; belum ada catatan pertemuan → "Belum ada catatan pertemuan."
+- **Kosong:** Kader belum siap rujukan → tombol nonaktif dengan pesan "Selesaikan 3 penugasan terlebih dahulu."; belum ada Mentor untuk rumpun siklus → pesan "Belum ada Mentor aktif untuk rumpun ini." dan panduan menghubungi Admin; belum ada rujukan → "Belum ada rujukan Mentor."; belum ada catatan pertemuan → "Belum ada catatan pertemuan."
 - **Kesalahan:** pesan per kolom/dialog; isian tidak hilang bila validasi gagal.
 - **Berhasil:** status terbaru tampil; catatan pertemuan muncul di linimasa; refleksi dan rencana aksi tersimpan; notifikasi konteks terkirim.
 - **Hak akses & privasi:** Kader tidak pernah melihat kolom kontak Mentor (tidak dikirim backend); tombol buat/batal rujukan hanya untuk Fasilitator saat ini; tombol terima/tolak, tambah/sunting catatan pertemuan, dan tutup hanya untuk Mentor yang dirujuk; form refleksi/rencana aksi hanya untuk Kader; Admin hanya-baca.
@@ -576,6 +580,7 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 
 #### Kriteria Penerimaan
 - [ ] Rujukan hanya dapat dibuat oleh Fasilitator saat ini untuk siklus minat `aktif` dan Kader `siap_rujukan`; rujukan kedua ke Mentor yang sama saat masih aktif ditolak.
+- [ ] Pilihan Mentor hanya memuat Mentor aktif satu rumpun dengan minat siklus; Mentor dengan minat keahlian persis ditampilkan lebih dulu dan diberi label "Minat sama"; Mentor beda rumpun ditolak server.
 - [ ] Persetujuan Kader wajib; konteks yang dilihat Mentor tidak memuat NIM/WhatsApp Kader.
 - [ ] Kontak Mentor terlihat oleh Admin dan Fasilitator, tidak pernah oleh Kader.
 - [ ] Selama `diterima`, Mentor dapat menambah beberapa catatan pertemuan yang dapat dibaca Kader, Fasilitator, dan Admin; catatan tidak dapat dihapus.
@@ -588,13 +593,13 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 | ID Uji | Kondisi Awal | Tindakan | Hasil yang Diharapkan |
 |-------|-------|------|------|
 | TC-005-01 | Pendampingan `aktif` dengan 2 penugasan diterima dan 1 belum; lalu ketiganya diterima | Fasilitator mencoba membuat rujukan sebelum dan sesudah 3 penugasan diterima | Sebelumnya ditolak 409 `BELUM_SIAP_RUJUKAN`; setelahnya formulir rujukan aktif |
-| TC-005-02 | Kader `siap_rujukan`; siklus aktif; Mentor aktif sesuai minat | Fasilitator mengirim tanpa centang persetujuan, lalu dengan Mentor yang tidak sesuai, lalu data valid; mencoba rujukan kedua ke Mentor sama | Dua percobaan pertama ditolak; data valid membuat rujukan `menunggu` dan notifikasi Mentor; duplikat aktif ditolak |
+| TC-005-02 | Kader `siap_rujukan`; siklus aktif; Mentor aktif satu rumpun | Fasilitator mengirim tanpa centang persetujuan, lalu dengan Mentor beda rumpun, lalu data valid dengan Mentor satu rumpun; mencoba rujukan kedua ke Mentor sama | Dua percobaan pertama ditolak; data valid membuat rujukan `menunggu` dan notifikasi Mentor; duplikat aktif ditolak; Mentor minat persis tampil sebelum Mentor satu rumpun lain |
 | TC-005-03 | Rujukan `menunggu` | Mentor menolak tanpa alasan lalu dengan alasan; atau menerima rujukan | Penolakan tanpa alasan ditolak validasi; dengan alasan `ditolak` dan notifikasi Fasilitator/Kader; penerimaan `diterima` dan kontak terlihat Admin/Fasilitator, tidak Kader |
 | TC-005-04 | Rujukan `diterima` | Mentor menambah 2 catatan pertemuan dengan tanggal berbeda dan menyunting salah satunya; Kader/Fasilitator/Admin membuka detail; Mentor mencoba menambah saat `selesai` | Kedua catatan tersimpan dan terbaca semua peran terkait; Kader tidak melihat kontak; suntingan tercatat; setelah `selesai` tidak dapat menambah |
 | TC-005-05 | Rujukan `diterima` tanpa catatan pertemuan; lalu ada 1 catatan tetapi tanpa catatan hasil; lalu dengan catatan hasil | Mentor mencoba menandai `selesai` pada ketiga kondisi | Dua percobaan pertama ditolak dengan pesan yang sesuai; ketiga berhasil `selesai`, catatan terkunci, notifikasi terkirim |
 | TC-005-06 | Rujukan belum `selesai`; lalu `selesai` | Kader mencoba mengirim refleksi sebelum selesai; setelah selesai mengirim refleksi + 3 langkah; mencoba 0 langkah/4 langkah/tenggat lampau; menyunting saat siklus aktif dan setelah siklus selesai | Sebelum selesai ditolak `REFERRAL_NOT_DONE`; refleksi valid tersimpan dan Fasilitator mendapat notifikasi; variasi tidak valid ditolak; suntingan saat aktif berhasil, setelah siklus selesai ditolak |
 | TC-005-07 | Rujukan `menunggu` berumur 4 hari kerja; atau siklus memiliki rujukan A `selesai` dan rujukan B `diterima` | Admin membuka dasbor; Fasilitator menutup siklus | Rujukan A (menunggu) ditandai dan memicu notifikasi Admin; penutupan siklus membatalkan rujukan B dengan alasan sistem; catatan rujukan B tetap tersimpan |
-| TC-005-08 | Siklus aktif tanpa Mentor aktif yang mencakup minatnya | Fasilitator membuka formulir rujukan | Tombol nonaktif dengan pesan "Belum ada Mentor aktif untuk minat ini."; tidak ada rujukan dibuat |
+| TC-005-08 | Siklus aktif tanpa Mentor aktif untuk rumpunnya | Fasilitator membuka formulir rujukan | Tombol nonaktif dengan pesan "Belum ada Mentor aktif untuk rumpun ini."; tidak ada rujukan dibuat |
 
 ---
 
@@ -701,7 +706,7 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 
 **A. Katalog rumpun dan minat**
 1. Sistem menyediakan empat rumpun tetap: Entrepreneur, Politisi, Akademisi, Pengabdi Persyarikatan. Katalog awal 20 minat mengikuti PRD Lampiran A.
-2. Admin dapat membuat, menyunting, mengaktifkan, dan menonaktifkan minat: nama, deskripsi, rumpun, 3–5 kompetensi, dan status. Minat tidak dapat diaktifkan jika kompetensi <3 atau >5, atau belum ada Mentor `aktif` yang mencakup minat tersebut.
+2. Admin dapat membuat, menyunting, mengaktifkan, dan menonaktifkan minat: nama, deskripsi, rumpun, 3–5 kompetensi, dan status. Minat tidak dapat diaktifkan jika kompetensi <3 atau >5, atau rumpunnya belum memiliki Mentor `aktif`. Perubahan rumpun minat ditolak jika membuat rumpun lama kehilangan seluruh Mentor aktifnya.
 3. Minat `nonaktif` hilang dari pilihan baru; siklus/rujukan yang sudah ada tidak berubah. Minat yang sudah pernah dirujuk tidak dapat dihapus, hanya dinonaktifkan.
 
 **B. Akun & peran**
@@ -711,12 +716,12 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 7. Akun `nonaktif` tidak dapat masuk dan dikecualikan dari pencocokan/rujukan; riwayat tetap dapat dibaca Admin. Akun Admin `aktif` terakhir tidak dapat dinonaktifkan atau diturunkan perannya. Perubahan peran juga ditolak bila akun memiliki data aktif yang bergantung pada peran saat ini.
 
 **C. Fasilitator**
-8. Admin mengatur kapasitas Kader aktif untuk setiap Fasilitator (bilangan bulat 1–999), yaitu jumlah maksimum Kader dengan pendampingan `aktif`. Kapasitas tidak boleh diatur di bawah jumlah Kader aktif saat ini. Tidak ada pengaturan cakupan minat/rumpun untuk Fasilitator.
-9. Fasilitator dengan pendampingan `aktif` tidak dapat dinonaktifkan sebelum pendampingan dialihkan atau diakhiri.
+8. Admin mengatur kapasitas Kader aktif untuk setiap Fasilitator (bilangan bulat 1–999), yaitu jumlah maksimum Kader dengan pendampingan `aktif`. Kapasitas tidak boleh diatur di bawah jumlah Kader aktif saat ini. Admin juga mengatur cakupan rumpun Fasilitator (sedikitnya satu dari 4 rumpun, boleh lebih dari satu). Setiap rumpun wajib memiliki sedikitnya satu Fasilitator aktif.
+9. Fasilitator dengan pendampingan `aktif` tidak dapat dinonaktifkan sebelum pendampingan dialihkan atau diakhiri. Fasilitator yang satu-satunya Fasilitator aktif untuk suatu rumpun tidak dapat dinonaktifkan, diubah perannya, atau dilepas cakupan rumpunnya sebelum ada Fasilitator pengganti.
 
 **D. Mentor**
-10. Admin mengelola profil Mentor: minat keahlian (sedikitnya satu minat `aktif`), jabatan/organisasi (opsional, maks. 150), biografi singkat (opsional, maks. 300), serta surel dan/atau nomor WhatsApp (sedikitnya satu, masing-masing valid).
-11. Mentor tidak dapat dinonaktifkan bila memiliki rujukan `menunggu`/`diterima`, atau bila ia satu-satunya Mentor `aktif` untuk suatu minat `aktif` dan belum ada pengganti/minat dinonaktifkan. Menghapus minat keahlian dari profil Mentor juga ditolak bila melanggar syarat tersebut.
+10. Admin mengelola profil Mentor: minat keahlian (sedikitnya satu minat `aktif`), jabatan/organisasi (opsional, maks. 150), biografi singkat (opsional, maks. 300), serta surel dan/atau nomor WhatsApp (sedikitnya satu, masing-masing valid). Cakupan rumpun Mentor diturunkan dari minat keahliannya; setiap rumpun wajib memiliki sedikitnya satu Mentor aktif.
+11. Mentor tidak dapat dinonaktifkan bila memiliki rujukan `menunggu`/`diterima`, atau bila ia satu-satunya Mentor `aktif` untuk suatu rumpun dan belum ada pengganti. Menghapus minat keahlian dari profil Mentor juga ditolak bila membuat suatu rumpun tidak memiliki Mentor aktif.
 
 **E. Akun dorman**
 12. Pemeriksaan harian menandai akun `aktif` yang tidak masuk berhasil selama 6 bulan kalender berturut-turut sebagai akun dorman dan mengirim satu notifikasi dalam aplikasi kepada Admin. Status akun tidak berubah otomatis.
@@ -726,28 +731,28 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 14. Admin mengatur konfigurasi semester: nama, tanggal mulai, tanggal selesai. Tanggal mulai ≤ tanggal selesai. Menetapkan satu semester sebagai aktif otomatis menonaktifkan semester aktif sebelumnya.
 
 #### Alur Alternatif
-- **A1 — Admin mengaktifkan minat tanpa Mentor:** tombol aktifkan gagal dengan pesan "Tambahkan sedikitnya satu Mentor aktif yang mencakup minat ini."
+- **A1 — Admin mengaktifkan minat tanpa Mentor di rumpunnya:** tombol aktifkan gagal dengan pesan "Tambahkan sedikitnya satu Mentor aktif yang mencakup rumpun {rumpun}."
 - **A2 — Admin menghapus minat yang sudah dirujuk:** aksi hapus tidak tersedia; hanya nonaktifkan.
 - **A3 — Admin mencoba mengatur kapasitas Fasilitator di bawah jumlah Kader aktif:** validasi menolak dengan nilai saat ini sebagai acuan.
 - **A4 — Admin ingin menonaktifkan akun yang masih memiliki data aktif:** sistem menampilkan daftar data penghalang dan menolak; Admin harus menyelesaikan/mengalihkan/membatalkan lebih dulu.
 - **A5 — Admin mengganti semester aktif:** semester sebelumnya menjadi tidak aktif; filter periode lama tetap dapat dipilih.
-- **A6 — Admin mencoba mengubah pengaturan cakupan minat Fasilitator:** menu cakupan tidak tersedia; hanya kapasitas Kader aktif.
+- **A6 — Admin mencoba melepas cakupan rumpun dari Fasilitator atau Mentor terakhir di rumpun itu:** perubahan ditolak; Admin harus menambah atau mengaktifkan Fasilitator/Mentor pengganti terlebih dahulu.
 
 #### Alur Kesalahan / Pengecualian
 - **E1 — Username atau email sudah dipakai akun lain:** "Username sudah digunakan." / "Email sudah terdaftar."; akun tidak dibuat.
 - **E2 — Mengubah peran/menonaktifkan Admin aktif terakhir:** "Admin aktif terakhir tidak dapat dinonaktifkan atau diubah perannya."
-- **E3 — Mengaktifkan minat tanpa Mentor aktif atau dengan kompetensi tidak valid:** pesan validasi; status tetap `nonaktif`.
-- **E4 — Menonaktifkan Mentor terakhir untuk minat aktif:** "Mentor ini satu-satunya Mentor aktif untuk minat {minat}. Tambahkan Mentor pengganti atau nonaktifkan minatnya."
+- **E3 — Mengaktifkan minat tanpa Mentor aktif di rumpunnya atau dengan kompetensi tidak valid:** pesan validasi "Tambahkan sedikitnya satu Mentor aktif yang mencakup rumpun {rumpun}."; status tetap `nonaktif`.
+- **E4 — Menonaktifkan Mentor terakhir untuk rumpun aktif atau mencabut minat keahlian terakhirnya di rumpun itu:** "Mentor ini satu-satunya Mentor aktif untuk rumpun {rumpun}. Tambahkan Mentor pengganti atau ubah minat keahliannya."
 - **E5 — Konfigurasi semester tidak valid:** "Tanggal mulai tidak boleh setelah tanggal selesai."
 - **E6 — Aksi gagal di tengah transaksi:** seluruh perubahan dibatalkan; tidak ada status setengah jadi.
 - **E7 — Kapasitas Fasilitator di bawah jumlah Kader aktif:** "Kapasitas tidak boleh kurang dari jumlah Kader aktif ({n})."
 
 #### Aturan Bisnis
 - **FS007-R1:** 4 rumpun tetap; setiap minat tepat satu rumpun. Katalog aktif percontohan berjumlah 20 minat.
-- **FS007-R2:** Minat aktif ⇔ memiliki 3–5 kompetensi dan ≥1 Mentor aktif yang mencakupnya. Aturan ini dicek saat aktivasi, saat mencabut minat keahlian Mentor, dan saat menonaktifkan Mentor.
+- **FS007-R2:** Minat aktif ⇔ memiliki 3–5 kompetensi dan rumpunnya memiliki ≥1 Mentor aktif. Aturan ini dicek saat aktivasi, saat memindahkan minat ke rumpun lain, saat mencabut minat keahlian Mentor, dan saat menonaktifkan Mentor.
 - **FS007-R3:** Akun non-Kader dibuat Admin dengan kata sandi sementara; Kader mendaftar mandiri; ganti kata sandi wajib saat masuk pertama bagi akun dengan kata sandi sementara.
-- **FS007-R4:** Kapasitas Fasilitator 1–999 dan ≥ jumlah Kader dengan pendampingan `aktif`; kapasitas dihitung per Kader. Tidak ada cakupan minat/rumpun untuk Fasilitator.
-- **FS007-R5:** Kunci penghalang penonaktifan/perubahan peran: Admin terakhir; Fasilitator dengan pendampingan `aktif`; Mentor dengan rujukan `menunggu`/`diterima` atau sebagai satu-satunya Mentor aktif; Kader dengan permintaan terbuka/pendampingan `aktif`; akun dengan data aktif yang bergantung pada peran.
+- **FS007-R4:** Kapasitas Fasilitator 1–999 dan ≥ jumlah Kader dengan pendampingan `aktif`; kapasitas dihitung per Kader. Cakupan rumpun Fasilitator berisi satu sampai empat rumpun dan diatur Admin; setiap rumpun wajib memiliki sedikitnya satu Fasilitator aktif. Cakupan rumpun Mentor diturunkan dari minat keahliannya dan setiap rumpun wajib memiliki sedikitnya satu Mentor aktif.
+- **FS007-R5:** Kunci penghalang penonaktifan/perubahan peran: Admin terakhir; Fasilitator dengan pendampingan `aktif` atau satu-satunya Fasilitator aktif suatu rumpun; Mentor dengan rujukan `menunggu`/`diterima` atau satu-satunya Mentor aktif suatu rumpun; Kader dengan permintaan terbuka/pendampingan `aktif`; akun dengan data aktif yang bergantung pada peran. Pelepasan cakupan rumpun dari Fasilitator atau Mentor juga ditolak selama masih ada pendampingan `aktif` Kader atau rujukan `menunggu`/`diterima` pada rumpun tersebut. Pemindahan rumpun minat ditolak bila Fasilitator pendamping Kader aktif atau Mentor rujukan aktif tidak mencakup rumpun tujuan. Semua operasi yang memeriksa atau mengubah cakupan rumpun diserialkan agar perubahan Admin bersamaan tidak membuat rumpun kosong.
 - **FS007-R6:** Akun dorman hanya ditandai dan diberi notifikasi; keputusan nonaktif/aktif ada di Admin; data tidak dihapus otomatis.
 - **FS007-R7:** Semua perubahan Admin (peran, status akun, katalog, kompetensi, kapasitas, profil Mentor, penugasan, semester, keputusan dorman) dicatat di catatan audit: aktor, waktu, entitas, aksi, nilai sebelum/sesudah yang relevan (tanpa kata sandi).
 
@@ -761,7 +766,8 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 | `kompetensi[]` | daftar teks | Ya | 3–5 item, masing-masing 3–120 karakter | "Minat harus memiliki 3–5 kompetensi." |
 | `nama_akun` / `username` / `email` / `peran` | teks/pilihan | Ya saat buat akun | Nama 3–100; username 3–30 unik; email valid & unik; peran Fasilitator/Mentor/Admin | "Username sudah digunakan." / "Email sudah terdaftar." / "Peran tidak valid." |
 | `kapasitas_fasilitator` | angka | Ya | Bilangan bulat 1–999, ≥ jumlah Kader aktif (pendampingan aktif) | "Kapasitas tidak boleh kurang dari jumlah Kader aktif ({n})." |
-| `minat_keahlian[]` | pilihan | Ya | ≥1 minat `aktif`; tidak boleh melanggar FS007-R2 | "Pilih sedikitnya satu minat keahlian." / "Mentor ini satu-satunya Mentor aktif untuk minat {minat}." |
+| `rumpun` (Fasilitator) | daftar pilihan | Ya | 1–4 rumpun unik dari 4 rumpun tetap; tidak boleh membuat rumpun tanpa Fasilitator aktif | "Pilih sedikitnya satu rumpun cakupan." / "Setiap rumpun wajib memiliki sedikitnya satu Fasilitator aktif. Belum tercakup: {rumpun}." |
+| `minat_keahlian[]` | pilihan | Ya | ≥1 minat `aktif`; cakupan rumpun diturunkan dari minat ini; tidak boleh membuat rumpun tanpa Mentor aktif | "Pilih sedikitnya satu minat keahlian." / "Mentor ini satu-satunya Mentor aktif untuk rumpun {rumpun}. Tambahkan Mentor pengganti atau ubah minat keahliannya." |
 | `jabatan_organisasi` | teks | Tidak | maks. 150 karakter | "Jabatan/organisasi maksimal 150 karakter." |
 | `biografi` | teks | Tidak | maks. 300 karakter | "Biografi maksimal 300 karakter." |
 | `surel_mentor` / `whatsapp_mentor` | teks | Sedikitnya salah satu | Format valid; email maks. 254; WA format Indonesia | "Isi sedikitnya satu kontak Mentor yang valid." |
@@ -774,7 +780,7 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 - **Kosong:** belum ada data → pesan dan tombol tambah (mis. "Belum ada minat. Tambahkan minat pertama.").
 - **Kesalahan:** pesan per kolom/dialog; data penghalang penonaktifan ditampilkan.
 - **Berhasil:** status baru tampil; kata sandi sementara ditampilkan satu kali dalam kotak salin dengan peringatan "Tampilkan sekali; bagikan secara aman."
-- **Hak akses:** seluruh menu hanya untuk Admin; kata sandi sementara tidak pernah ditampilkan lagi setelah dialog ditutup; pengaturan Fasilitator hanya menampilkan kapasitas, tanpa cakupan minat.
+- **Hak akses:** seluruh menu hanya untuk Admin; kata sandi sementara tidak pernah ditampilkan lagi setelah dialog ditutup; pengaturan Fasilitator menampilkan kapasitas dan cakupan rumpun; pengaturan Mentor menampilkan minat keahlian berlabel rumpun dan ringkasan cakupan rumpun.
 
 #### Efek Samping
 - Notifikasi ke Admin untuk Kader baru mendaftar (dari FS-001) dan akun dorman (FS-009).
@@ -784,9 +790,9 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 
 #### Kriteria Penerimaan
 - [ ] Empat rumpun tetap tersedia dan katalog 20 minat dapat dikelola Admin.
-- [ ] Aktivasi minat mensyaratkan 3–5 kompetensi dan ≥1 Mentor aktif; penghapusan hanya untuk minat yang belum dirujuk.
+- [ ] Aktivasi minat mensyaratkan 3–5 kompetensi dan ≥1 Mentor aktif di rumpunnya; penghapusan hanya untuk minat yang belum dirujuk.
 - [ ] Akun non-Kader dibuat Admin dengan kata sandi sementara wajib ganti; Kader mendaftar mandiri.
-- [ ] Admin mengatur kapasitas Fasilitator per Kader aktif; tidak ada cakupan minat; semua kunci penghalang penonaktifan/pengalihan peran diberlakukan.
+- [ ] Admin mengatur kapasitas Fasilitator per Kader aktif dan cakupan rumpunnya; setiap rumpun memiliki sedikitnya satu Fasilitator aktif dan satu Mentor aktif; semua kunci penghalang penonaktifan/pengalihan peran diberlakukan.
 - [ ] Akun dorman ditandai dan diberi notifikasi sekali; Admin memutuskan; data tidak dihapus otomatis.
 - [ ] Kata sandi sementara dan hash tidak pernah tercatat di audit atau ditampilkan ulang.
 
@@ -798,8 +804,9 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 | TC-007-02 | Minat aktif yang sudah dipakai siklus minat | Admin menonaktifkan minat | Minat hilang dari pilihan baru; siklus lama tetap utuh; tidak ada aksi hapus yang tersedia |
 | TC-007-03 | Admin membuat akun Fasilitator/Mentor/Admin dengan username, nama, dan email | Akun dibuat lalu pengguna login dengan username dan kata sandi sementara | Kata sandi sementara tampil sekali; pengguna wajib mengganti kata sandi sebelum mengakses halaman lain |
 | TC-007-04 | Hanya satu Admin aktif; atau akun Fasilitator dengan pendampingan aktif | Admin mencoba menonaktifkan/menurunkan peran | Ditolak dengan pesan yang sesuai; data penghalang ditampilkan |
-| TC-007-05 | Fasilitator punya 3 Kader dengan pendampingan aktif | Admin mencoba mengatur kapasitas 2; lalu mengatur kapasitas 3 | Kapasitas 2 ditolak; kapasitas 3 berhasil; tidak ada kolom cakupan minat |
-| TC-007-06 | Mentor satu-satunya untuk minat aktif; atau Mentor punya rujukan `menunggu` | Admin mencoba menonaktifkan Mentor atau menghapus minat keahliannya | Ditolak dengan pesan validasi; Mentor tetap aktif dengan keahlian utuh |
+| TC-007-05 | Fasilitator punya 3 Kader dengan pendampingan aktif | Admin mencoba mengatur kapasitas 2; lalu mengatur kapasitas 3; mengubah cakupan rumpun | Kapasitas 2 ditolak; kapasitas 3 berhasil; perubahan cakupan berhasil bila tidak membuat rumpun tanpa Fasilitator aktif dan gagal bila membuatnya |
+| TC-007-06 | Mentor satu-satunya untuk suatu rumpun aktif; atau Mentor punya rujukan `menunggu` | Admin mencoba menonaktifkan Mentor, mencabut minat keahlian terakhirnya di rumpun itu, atau memindahkan minat ke rumpun lain | Ditolak dengan pesan validasi; Mentor tetap aktif dengan keahlian utuh dan rumpun tetap tercakup |
+| TC-007-09 | Fasilitator satu-satunya yang mencakup rumpun `politisi` | Admin mencoba menonaktifkan, mengubah peran, atau melepas cakupan `politisi` | Ditolak dengan pesan bahwa rumpun belum tercakup; setelah ada Fasilitator pengganti, perubahan berhasil |
 | TC-007-07 | Akun aktif terakhir masuk 6 bulan + 1 hari lalu | Pemeriksaan harian berjalan; Admin membuka dasbor dan memutuskan menonaktifkan | Akun ditandai dorman; notifikasi Admin dibuat sekali; tidak ada perubahan status otomatis; setelah dinonaktifkan seluruh data tetap ada dan Admin dapat mengaktifkannya kembali |
 | TC-007-08 | Semester A aktif | Admin mencoba menyimpan semester dengan tanggal mulai > selesai; lalu mengaktifkan semester B yang valid | Tanggal tidak valid ditolak; semester B aktif dan semester A otomatis nonaktif |
 
@@ -825,7 +832,8 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
    - pendampingan `aktif` tanpa sesi >30 hari;
    - kelengkapan asesmen awal dan akhir per siklus;
    - rujukan Mentor per status; rujukan `menunggu` >3 hari kerja; rujukan `selesai` belum direfleksikan;
-   - jumlah Mentor aktif per minat dan peringatan minat aktif tanpa Mentor;
+   - cakupan rumpun Mentor aktif dan peringatan rumpun tanpa Mentor;
+   - jumlah Mentor ahli per minat;
    - akun dorman yang menunggu keputusan Admin;
    - indikator BO-001–BO-006 dan tautan ke daftar sumbernya.
 5. **Ringkasan bulanan:** tampilan hanya-baca untuk periode terpilih yang menyajikan indikator BO-001–BO-006 beserta jumlah absolut dan persentase. Setiap angka menaut ke daftar rekaman tersaring yang membentuk angka tersebut.
@@ -882,6 +890,7 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 | TC-008-04 | Semester aktif dengan data uji untuk 6 Kader, 4 siklus, 3 rujukan, 2 sesi per Kader | Admin membuka ringkasan bulanan | Indikator BO-001–BO-006 tampil dan nilainya sama dengan hitungan manual dari rekaman sumber; penyebut nol tampil "—" |
 | TC-008-05 | Dasbor Admin dengan metrik berangka >0 | Admin mengklik angka metrik "permintaan diterima ≤7 hari" dan "Kader meningkat" | Daftar tersaring terbuka dan jumlah barisnya sama dengan angka metrik |
 | TC-008-06 | Pendampingan aktif dengan penugasan `dikumpulkan`; rujukan `selesai` tanpa refleksi | Fasilitator/Admin membuka dasbor | Kader ditandai "menunggu tinjauan penugasan" dan rujukan ditandai "belum direfleksikan Kader" |
+| TC-008-07 | Mentor aktif dengan keahlian di rumpun `entrepreneur`; tidak ada Mentor aktif untuk rumpun lain | Admin membuka dasbor | Tabel cakupan rumpun Mentor aktif menampilkan `entrepreneur` Tercakup dan rumpun lain "Belum ada Mentor"; tabel Mentor ahli per minat menampilkan jumlah per minat |
 
 ---
 
@@ -1158,10 +1167,10 @@ Tidak ada isian formulir. Tautan/aksi:
 | Entitas | Dari | Ke | Pemicu | Peran / Sistem |
 |---------|------|----|--------|----------------|
 | Pendampingan | (baru) | `menunggu` | Onboarding dikirim dengan Fasilitator dipilih/direkomendasikan memenuhi syarat | Kader / Sistem |
-| Pendampingan | (baru) | `belum_terhubung` | Tidak ada Fasilitator memenuhi syarat atau tanpa preferensi tanpa kandidat | Sistem |
+| Pendampingan | (baru) | `belum_terhubung` | Tidak ada Fasilitator memenuhi syarat (kapasitas atau cakupan rumpun) atau tanpa preferensi tanpa kandidat | Sistem |
 | Pendampingan | `menunggu` | `aktif` | Fasilitator menerima | Fasilitator |
 | Pendampingan | `menunggu` | `ditolak` | Fasilitator menolak dengan alasan | Fasilitator |
-| Pendampingan | `menunggu` | `belum_terhubung` | Kapasitas penuh saat penerimaan | Sistem |
+| Pendampingan | `menunggu` | `belum_terhubung` | Kapasitas penuh atau cakupan rumpun tidak sesuai saat penerimaan | Sistem |
 | Pendampingan | `menunggu`, `belum_terhubung`, `ditolak` | `aktif` | Penugasan Admin | Admin |
 | Pendampingan | `menunggu`, `belum_terhubung`, `ditolak` | `dibatalkan` | Pembatalan oleh Kader atau Admin beralasan | Kader / Admin |
 | Pendampingan | `aktif` | `aktif` | Pengalihan Fasilitator dengan alasan | Admin |
@@ -1213,16 +1222,17 @@ Tidak ada isian formulir. Tautan/aksi:
 - Hari kerja untuk ambang rujukan adalah Senin–Jumat; hari libur nasional belum dikecualikan pada MVP.
 - "Hari ini" dan tanggal sesi mengikuti WIB.
 - Akun Kader langsung aktif setelah pendaftaran username dan password; onboarding (biodata, 1–3 minat, satu Fasilitator) wajib selesai sebelum dasbor; tidak ada verifikasi email pada MVP.
-- Satu Kader memiliki satu Fasilitator; Fasilitator tidak terikat cakupan minat/rumpun; kapasitasnya dihitung per Kader aktif.
+- Satu Kader memiliki satu Fasilitator; Fasilitator memiliki cakupan rumpun (satu atau beberapa rumpun, diatur Admin) yang harus mencakup semua rumpun minat Kader; setiap rumpun wajib memiliki sedikitnya satu Fasilitator aktif; kapasitasnya dihitung per Kader aktif.
 - Tepat 3 penugasan per Kader, sekali seumur pendampingan; tidak diulang saat siklus baru; bukti berupa catatan dan tautan tanpa unggah berkas.
 - Kader `siap_rujukan` setelah 3 penugasan diterima dan status bertahan untuk siklus berikutnya.
 - Catatan pertemuan Mentor dapat lebih dari satu dan seluruhnya dapat dibaca Kader, Fasilitator, dan Admin; tidak ada catatan internal.
+- Cakupan rumpun Mentor diturunkan dari minat keahliannya; setiap rumpun wajib memiliki sedikitnya satu Mentor aktif; Fasilitator dapat merujuk ke Mentor satu rumpun dengan prioritas minat keahlian persis.
 - Refleksi Kader dan rencana aksi 1–3 langkah wajib terisi pada rujukan `selesai` sebelum siklus dapat ditutup.
 - Siklus minat baru dapat dimulai Kader selama pendampingan `aktif` dan tidak membuat penugasan baru.
 - Notifikasi hanya dalam aplikasi; kegagalan pengiriman notifikasi tidak membatalkan aksi bisnis utama.
 - Semester aktif dikonfigurasi Admin sebelum percontohan; tanpa semester aktif, statistik periode dasbor Admin tampil kosong.
 - Katalog awal 20 minat mengikuti PRD Lampiran A dan dapat disunting Admin.
-- Implementasi kode yang ada saat FSD v0.14 disusun masih memakai model lama (permintaan per minat, cakupan Fasilitator, rencana 1–3 tujuan, catatan pendampingan tunggal); penyesuaian mengikuti TSD v0.7.
+- Implementasi kode sudah menerapkan gerbang onboarding, model pendampingan Kader–Fasilitator dengan cakupan rumpun, dan siklus minat; dokumen ini menjadi acuan perilaku.
 
 ### Pertanyaan Terbuka
 Tidak ada pertanyaan terbuka yang menghambat implementasi MVP. Keputusan bisnis Opsi B dan aturan turunannya sudah ditetapkan. Kolom yang sengaja kosong (tanggal mulai percontohan, nama pemelihara, persetujuan BRD) tetap mengikuti [BRD](./BRD.md).
@@ -1233,6 +1243,7 @@ Tidak ada pertanyaan terbuka yang menghambat implementasi MVP. Keputusan bisnis 
 
 ### Glosarium
 - **Pendampingan:** Hubungan kerja satu Kader dengan satu Fasilitator; memiliki status permintaan/aktif/diakhiri, 3 penugasan, dan sesi.
+- **Cakupan Rumpun:** Untuk Fasilitator, daftar rumpun yang disimpan pada `facilitator_profiles.rumpun` dan diatur Admin; untuk Mentor, daftar rumpun yang diturunkan dari minat keahliannya pada `mentor_minat`. Menjadi syarat pencocokan Kader–Fasilitator dan Fasilitator–Mentor; setiap rumpun wajib memiliki sedikitnya satu Fasilitator dan satu Mentor aktif.
 - **Siklus Minat:** Siklus pengembangan untuk satu minat Kader di bawah pendampingan; berisi rujukan Mentor, catatan pertemuan, refleksi & rencana aksi, asesmen, serta status `aktif`/`selesai`/`diakhiri`.
 - **Fasilitator saat ini:** Fasilitator yang tercatat pada `pendampingan.fasilitator_id`; setelah pengalihan, hanya Fasilitator baru yang berhak.
 - **Penugasan Kader:** Tugas dari Fasilitator (maksimal/target 3 per Kader) dengan status `diberikan`/`dikumpulkan`/`revisi`/`diterima`.
@@ -1245,10 +1256,10 @@ Tidak ada pertanyaan terbuka yang menghambat implementasi MVP. Keputusan bisnis 
 - **Kader aktif (metrik):** Akun Kader `aktif` dengan ≥1 pendampingan `aktif`.
 
 ### Referensi
-- [Dokumen Kebutuhan Produk (PRD)](./PRD.md) v0.10
-- [Dokumen Kebutuhan Bisnis (BRD)](./BRD.md) v0.8
-- [Dokumen Spesifikasi Teknis (TSD)](./TSD.md) v0.7
-- [Dokumen Desain (DESIGN)](./DESIGN.md) v0.28
+- [Dokumen Kebutuhan Produk (PRD)](./PRD.md) v0.11
+- [Dokumen Kebutuhan Bisnis (BRD)](./BRD.md) v0.9
+- [Dokumen Spesifikasi Teknis (TSD)](./TSD.md) v0.8
+- [Dokumen Desain (DESIGN)](./DESIGN.md) v0.29
 
 ### Riwayat Perubahan
 | Tanggal | Versi | Perubahan | Penulis |
@@ -1267,3 +1278,4 @@ Tidak ada pertanyaan terbuka yang menghambat implementasi MVP. Keputusan bisnis 
 | 18 Des 2026 | 0.12 | Menambahkan tab rumpun dengan indikator geser, dialog detail kompetensi minat, garis progres alur, dan accordion FAQ; memperbarui FS-012 | Pemilik Produk |
 | 20 Des 2026 | 0.13 | Mengubah autentikasi menjadi login username; pendaftaran Kader hanya username/password dan biodata dilengkapi setelah masuk; memperbarui FS-001, FS-007, validasi umum, dan skenario uji | Pemilik Produk |
 | 20 Des 2026 | 0.14 | Opsi B: gerbang onboarding; satu Fasilitator per Kader tanpa cakupan minat; Rencana Pengembangan menjadi 3 penugasan Kader (FS-003); pendampingan & siklus minat dipisah; rujukan Mentor mensyaratkan 3 penugasan diterima, catatan pertemuan berulang terlihat Kader, refleksi & rencana aksi; syarat penutupan siklus; pembaruan FS-001–FS-010, transisi, matriks, asumsi, glosarium, dan skenario uji | Pemilik Produk |
+| 23 Des 2026 | 0.15 | Cakupan rumpun Fasilitator (satu atau beberapa rumpun, diatur Admin, setiap rumpun memiliki sedikitnya satu Fasilitator aktif); pencocokan Mentor per rumpun dengan prioritas minat keahlian persis dan kewajiban setiap rumpun memiliki sedikitnya satu Mentor aktif; penjagaan Admin untuk pelepasan cakupan, penonaktifan, perubahan peran, dan perpindahan rumpun minat; pembaruan FS-001, FS-002, FS-005, FS-007, FS-008, asumsi, glosarium, dan skenario uji | Pemilik Produk |

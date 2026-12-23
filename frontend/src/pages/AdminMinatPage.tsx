@@ -77,7 +77,7 @@ export default function AdminMinatPage() {
 
     return (
         <div className="space-y-5">
-            <PageHeader judul="Katalog Minat & Kompetensi" teks="4 rumpun tetap dan 20 minat. Minat aktif wajib memiliki 3–5 kompetensi dan sedikitnya satu Mentor aktif." />
+            <PageHeader judul="Katalog Minat & Kompetensi" teks="4 rumpun tetap dan 20 minat. Minat aktif wajib memiliki 3–5 kompetensi dan rumpunnya memiliki sedikitnya satu Mentor aktif." />
             {pesan && <Alert variant="success">{pesan}</Alert>}
             {error && <Alert variant="danger">{error}</Alert>}
             <ErrorList errors={errors} />
@@ -158,7 +158,7 @@ export default function AdminMinatPage() {
                                         </div>
                                         <p className="muted mt-1">{m.deskripsi}</p>
                                         <p className="muted mt-1">Kompetensi: {(m.kompetensi ?? []).map((k) => k.nama).join('; ')}</p>
-                                        <p className="muted mt-1">Mentor aktif: {m.mentor_aktif_count ?? 0} · Siklus minat: {m.siklus_minat_count ?? 0}</p>
+                                        <p className="muted mt-1">Mentor ahli minat ini: {m.mentor_aktif_count ?? 0} · Siklus minat: {m.siklus_minat_count ?? 0}</p>
                                     </div>
                                     <button type="button" className="btn btn-secondary btn-sm" onClick={() => mulaiEdit(m)}>Sunting</button>
                                 </div>

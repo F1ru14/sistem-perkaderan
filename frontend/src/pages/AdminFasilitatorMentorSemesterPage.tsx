@@ -5,6 +5,7 @@ import { Loading, PageHeader } from '../components/Loading';
 import { StatusBadge } from '../components/StatusBadge';
 import { api, errorMessage, fieldErrors } from '../lib/api';
 import { formatTanggal } from '../lib/format';
+import { RUMPUN_LABEL } from '../lib/labels';
 import type { Minat, Paginated, Semester, User } from '../lib/types';
 
 type Tab = 'fasilitator' | 'mentor' | 'semester';
@@ -69,6 +70,7 @@ export default function AdminFasilitatorMentorSemesterPage() {
                                 <div>
                                     <p className="font-semibold">{u.name} <span className="muted">(@{u.username})</span></p>
                                     <p className="muted">Kapasitas: {u.profil?.kapasitas ?? '-'} · Beban Kader aktif: {u.profil?.beban_aktif ?? 0}</p>
+                                    <p className="muted">Cakupan rumpun: {(u.profil?.rumpun ?? []).map((r: string) => RUMPUN_LABEL[r] ?? r).join(', ') || '-'}</p>
                                 </div>
                                 <StatusBadge status={u.status} />
                             </div>
@@ -77,17 +79,29 @@ export default function AdminFasilitatorMentorSemesterPage() {
                                 onSubmit={(e) => {
                                     e.preventDefault();
                                     const fd = new FormData(e.currentTarget);
-                                    aksi.mutate({ url: `/admin/fasilitator/${u.id}`, body: { kapasitas: Number(fd.get('kapasitas')) } });
+                                    aksi.mutate({ url: `/admin/fasilitator/${u.id}`, body: { kapasitas: Number(fd.get('kapasitas')), rumpun: fd.getAll('rumpun') } });
                                 }}
                             >
-                                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                     <div>
                                         <label className="label" htmlFor={`kap-${u.id}`}>Kapasitas Kader aktif (1–999)</label>
                                         <input id={`kap-${u.id}`} name="kapasitas" type="number" min={1} max={999} required className="input" defaultValue={u.profil?.kapasitas ?? 10} />
-                                        <p className="field-hint">Tidak boleh di bawah jumlah Kader aktif. Tidak ada cakupan minat.</p>
+                                        <p className="field-hint">Tidak boleh di bawah jumlah Kader aktif.</p>
                                     </div>
+                                    <fieldset>
+                                        <legend className="label">Cakupan rumpun (sedikitnya satu)</legend>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
+                                            {Object.entries(RUMPUN_LABEL).map(([kunci, label]) => (
+                                                <label key={kunci} className="flex items-center gap-2 min-h-11 text-sm">
+                                                    <input type="checkbox" name="rumpun" value={kunci} defaultChecked={(u.profil?.rumpun ?? []).includes(kunci)} className="w-4 h-4 accent-[var(--color-primary)]" />
+                                                    <span>{label}</span>
+                                                </label>
+                                            ))}
+                                        </div>
+                                        <p className="field-hint">Setiap rumpun wajib memiliki sedikitnya satu Fasilitator aktif.</p>
+                                    </fieldset>
                                 </div>
-                                <button type="submit" className="btn btn-primary btn-sm" disabled={aksi.isPending}>Simpan kapasitas</button>
+                                <button type="submit" className="btn btn-primary btn-sm" disabled={aksi.isPending}>Simpan kapasitas dan cakupan</button>
                             </form>
                         </div>
                     ))}
@@ -100,7 +114,10 @@ export default function AdminFasilitatorMentorSemesterPage() {
                     {(mentorList?.data ?? []).map((u) => (
                         <div key={u.id} className="card space-y-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                                <p className="font-semibold">{u.name} <span className="muted">(@{u.username})</span></p>
+                                <div>
+                                    <p className="font-semibold">{u.name} <span className="muted">(@{u.username})</span></p>
+                                    <p className="muted">Cakupan rumpun: {(u.profil?.rumpun ?? []).map((r: string) => RUMPUN_LABEL[r] ?? r).join(', ') || '-'}</p>
+                                </div>
                                 <StatusBadge status={u.status} />
                             </div>
                             <form
@@ -126,13 +143,14 @@ export default function AdminFasilitatorMentorSemesterPage() {
                                         {minatAktif.map((m) => {
                                             const checked = (u.profil?.minat_keahlian ?? []).some((x: { id: string }) => x.id === m.id);
                                             return (
-                                                <label key={m.id} className="flex items-center gap-2 text-sm py-1">
+                                                <label key={m.id} className="flex items-center gap-2 text-sm min-h-11">
                                                     <input type="checkbox" name="minat_keahlian" value={m.id} defaultChecked={checked} className="w-4 h-4 accent-[var(--color-primary)]" />
-                                                    <span>{m.nama}</span>
+                                                    <span>{m.nama} <span className="muted text-xs">{m.rumpun_label}</span></span>
                                                 </label>
                                             );
                                         })}
                                     </div>
+                                    <p className="field-hint mt-1">Cakupan rumpun Mentor dihitung dari minat keahlian yang dipilih. Setiap rumpun wajib memiliki sedikitnya satu Mentor aktif.</p>
                                 </fieldset>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                     <div><label className="label" htmlFor={`jab-${u.id}`}>Jabatan/organisasi (opsional, maks. 150)</label><input id={`jab-${u.id}`} name="jabatan_organisasi" maxLength={150} className="input" defaultValue={u.profil?.jabatan_organisasi ?? ''} /></div>

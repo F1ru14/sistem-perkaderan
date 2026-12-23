@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Exceptions\StateConflictException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AdminUserResource;
+use App\Models\Minat;
 use App\Models\Pendampingan;
 use App\Models\RujukanMentor;
 use App\Models\User;
 use App\Services\AuditService;
 use App\Services\PemeliharaanService;
+use App\Services\PencocokanService;
 use App\Support\Validasi;
 use App\Support\Waktu;
 use Illuminate\Http\Request;
@@ -22,6 +24,7 @@ class PenggunaController extends Controller
     public function __construct(
         private AuditService $audit,
         private PemeliharaanService $pemeliharaan,
+        private PencocokanService $pencocokan,
     ) {}
 
     public function index(Request $request)
@@ -80,6 +83,8 @@ class PenggunaController extends Controller
             'username' => ['required', 'string', 'regex:/^[a-z0-9._-]{3,30}$/', 'unique:users,username'],
             'email' => ['required', 'email', 'max:254', 'unique:users,email'],
             'role' => ['required', Rule::in(['fasilitator', 'mentor', 'admin'])],
+            'rumpun' => ['nullable', 'array', 'min:1'],
+            'rumpun.*' => ['required', 'string', 'distinct', Rule::in(array_keys(Minat::RUMPUN))],
         ], [
             'name.required' => 'Nama lengkap wajib diisi (3–100 karakter).',
             'name.min' => 'Nama lengkap wajib diisi (3–100 karakter).',
@@ -92,10 +97,25 @@ class PenggunaController extends Controller
             'email.unique' => 'Email sudah terdaftar.',
             'role.required' => 'Peran tidak valid.',
             'role.in' => 'Peran tidak valid.',
+            'rumpun.array' => 'Pilih sedikitnya satu rumpun cakupan.',
+            'rumpun.min' => 'Pilih sedikitnya satu rumpun cakupan.',
+            'rumpun.*.required' => 'Pilih sedikitnya satu rumpun cakupan.',
+            'rumpun.*.distinct' => 'Rumpun cakupan tidak boleh duplikat.',
+            'rumpun.*.in' => 'Rumpun cakupan tidak valid.',
         ]);
 
+        $rumpun = array_values($data['rumpun'] ?? array_keys(Minat::RUMPUN));
         $sandi = Validasi::sandiSementara(12);
-        $user = DB::transaction(function () use ($data, $sandi, $request) {
+        $user = $this->pencocokan->transaksiDenganKunci(function () use ($data, $sandi, $request, $rumpun) {
+            if ($data['role'] === 'fasilitator') {
+                $belum = $this->pencocokan->rumpunBelumTercakup(null, $rumpun);
+                if ($belum !== []) {
+                    $nama = implode(', ', array_map(fn (string $r) => Minat::RUMPUN[$r] ?? $r, $belum));
+                    throw ValidationException::withMessages([
+                        'rumpun' => "Setiap rumpun wajib memiliki sedikitnya satu Fasilitator aktif. Belum tercakup: {$nama}.",
+                    ]);
+                }
+            }
             $user = User::create([
                 'name' => $data['name'],
                 'username' => $data['username'],
@@ -106,7 +126,7 @@ class PenggunaController extends Controller
                 'must_change_password' => true,
             ]);
             if ($data['role'] === 'fasilitator') {
-                $user->facilitatorProfile()->create(['kapasitas' => 10]);
+                $user->facilitatorProfile()->create(['kapasitas' => 10, 'rumpun' => $rumpun]);
             }
             if ($data['role'] === 'mentor') {
                 $user->mentorProfile()->create([]);
@@ -131,9 +151,11 @@ class PenggunaController extends Controller
 
     public function update(Request $request, User $user)
     {
-        $request->merge([
-            'name' => $request->exists('name') ? trim((string) $request->input('name')) : $user->name,
-        ]);
+        if ($request->exists('name')) {
+            $request->merge([
+                'name' => trim((string) $request->input('name')),
+            ]);
+        }
         $data = $request->validate([
             'name' => ['sometimes', 'string', 'min:3', 'max:100'],
             'role' => ['sometimes', Rule::in(['kader', 'fasilitator', 'mentor', 'admin'])],
@@ -143,36 +165,44 @@ class PenggunaController extends Controller
             'role.in' => 'Peran tidak valid.',
         ]);
 
-        $roleBaru = $data['role'] ?? $user->role;
-        if ($roleBaru !== $user->role) {
-            if ($roleBaru === 'kader') {
-                throw ValidationException::withMessages(['role' => 'Peran Kader hanya diperoleh melalui pendaftaran mandiri.']);
-            }
-            if ($user->role === 'admin' && $user->isActive() && User::where('role', 'admin')->where('status', 'aktif')->count() <= 1) {
-                throw new StateConflictException('Admin aktif terakhir tidak dapat dinonaktifkan atau diubah perannya.');
-            }
-            $penghalang = $this->dataPenghalang($user);
-            if ($penghalang !== []) {
-                throw new StateConflictException(implode(' ', $penghalang));
-            }
-        }
+        $target = $this->pencocokan->transaksiDenganKunci(function () use ($user, $data, $request) {
+            $target = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $target->load(['kaderProfile', 'facilitatorProfile', 'mentorProfile', 'minatMentor']);
+            $roleBaru = $data['role'] ?? $target->role;
 
-        DB::transaction(function () use ($user, $data, $roleBaru, $request) {
-            $sebelum = ['nama' => $user->name, 'peran' => $user->role];
-            $user->update(['name' => $data['name'] ?? $user->name, 'role' => $roleBaru]);
+            if ($roleBaru !== $target->role) {
+                if ($roleBaru === 'kader') {
+                    throw ValidationException::withMessages(['role' => 'Peran Kader hanya diperoleh melalui pendaftaran mandiri.']);
+                }
+                if ($target->role === 'admin' && $target->isActive() && User::where('role', 'admin')->where('status', 'aktif')->count() <= 1) {
+                    throw new StateConflictException('Admin aktif terakhir tidak dapat dinonaktifkan atau diubah perannya.');
+                }
+                $penghalang = $this->dataPenghalang($target);
+                if ($penghalang !== []) {
+                    throw new StateConflictException(implode(' ', $penghalang));
+                }
+            }
+
+            $sebelum = ['nama' => $target->name, 'peran' => $target->role];
+            $target->update(['name' => $data['name'] ?? $target->name, 'role' => $roleBaru]);
             if ($roleBaru === 'fasilitator') {
-                $user->facilitatorProfile()->firstOrCreate(['user_id' => $user->id], ['kapasitas' => 10]);
+                $target->facilitatorProfile()->firstOrCreate(
+                    ['user_id' => $target->id],
+                    ['kapasitas' => 10, 'rumpun' => array_keys(Minat::RUMPUN)],
+                );
             }
             if ($roleBaru === 'mentor') {
-                $user->mentorProfile()->firstOrCreate(['user_id' => $user->id], []);
+                $target->mentorProfile()->firstOrCreate(['user_id' => $target->id], []);
             }
-            $this->audit->catat($request->user(), 'ubah_pengguna', 'pengguna', $user->id, $sebelum, [
-                'nama' => $user->name,
-                'peran' => $user->role,
+            $this->audit->catat($request->user(), 'ubah_pengguna', 'pengguna', $target->id, $sebelum, [
+                'nama' => $target->name,
+                'peran' => $target->role,
             ]);
+
+            return $target;
         });
 
-        return response()->json(['data' => (new AdminUserResource($this->muat($user->fresh())))->resolve()]);
+        return response()->json(['data' => (new AdminUserResource($this->muat($target->fresh())))->resolve()]);
     }
 
     public function resetSandi(Request $request, User $user)
@@ -196,25 +226,32 @@ class PenggunaController extends Controller
             'status.required' => 'Status tidak valid.',
             'status.in' => 'Status tidak valid.',
         ]);
-        if ($data['status'] === $user->status) {
-            return response()->json(['data' => (new AdminUserResource($this->muat($user)))->resolve()]);
-        }
-        if ($data['status'] === 'nonaktif') {
-            if ($user->role === 'admin' && $user->isActive() && User::where('role', 'admin')->where('status', 'aktif')->count() <= 1) {
-                throw new StateConflictException('Admin aktif terakhir tidak dapat dinonaktifkan atau diubah perannya.');
-            }
-            $penghalang = $this->dataPenghalang($user);
-            if ($penghalang !== []) {
-                throw new StateConflictException(implode(' ', $penghalang));
-            }
-            $user->update(['status' => 'nonaktif']);
-            DB::table('sessions')->where('user_id', $user->id)->delete();
-        } else {
-            $user->update(['status' => 'aktif']);
-        }
-        $this->audit->catat($request->user(), $data['status'] === 'nonaktif' ? 'nonaktifkan_akun' : 'aktifkan_akun', 'pengguna', $user->id, null, ['status' => $user->status]);
 
-        return response()->json(['data' => (new AdminUserResource($this->muat($user)))->resolve()]);
+        $target = $this->pencocokan->transaksiDenganKunci(function () use ($data, $request, $user) {
+            $target = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $target->load(['kaderProfile', 'facilitatorProfile', 'mentorProfile', 'minatMentor']);
+            if ($data['status'] === $target->status) {
+                return $target;
+            }
+            if ($data['status'] === 'nonaktif') {
+                if ($target->role === 'admin' && $target->isActive() && User::where('role', 'admin')->where('status', 'aktif')->count() <= 1) {
+                    throw new StateConflictException('Admin aktif terakhir tidak dapat dinonaktifkan atau diubah perannya.');
+                }
+                $penghalang = $this->dataPenghalang($target);
+                if ($penghalang !== []) {
+                    throw new StateConflictException(implode(' ', $penghalang));
+                }
+                $target->update(['status' => 'nonaktif']);
+                DB::table('sessions')->where('user_id', $target->id)->delete();
+            } else {
+                $target->update(['status' => 'aktif']);
+            }
+            $this->audit->catat($request->user(), $data['status'] === 'nonaktif' ? 'nonaktifkan_akun' : 'aktifkan_akun', 'pengguna', $target->id, null, ['status' => $target->status]);
+
+            return $target;
+        });
+
+        return response()->json(['data' => (new AdminUserResource($this->muat($target)))->resolve()]);
     }
 
     public function akunDorman(Request $request)
@@ -252,32 +289,39 @@ class PenggunaController extends Controller
             'catatan.max' => 'Catatan maksimal 500 karakter.',
         ]);
 
-        $acuan = Waktu::wib($user->last_login_at ?? $user->created_at);
-        $dorman = $user->status === 'aktif' && $acuan->copy()->addMonths(6)->lte(Waktu::today());
-        if (! $dorman && ! ($user->status === 'nonaktif' && $data['keputusan'] === 'aktifkan_kembali')) {
-            throw new StateConflictException('Akun bukan akun dorman atau status tidak sesuai.');
-        }
+        $target = $this->pencocokan->transaksiDenganKunci(function () use ($data, $request, $user) {
+            $target = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $target->load(['kaderProfile', 'facilitatorProfile', 'mentorProfile', 'minatMentor']);
 
-        if ($data['keputusan'] === 'nonaktifkan') {
-            if ($user->role === 'admin' && $user->isActive() && User::where('role', 'admin')->where('status', 'aktif')->count() <= 1) {
-                throw new StateConflictException('Admin aktif terakhir tidak dapat dinonaktifkan atau diubah perannya.');
+            $acuan = Waktu::wib($target->last_login_at ?? $target->created_at);
+            $dorman = $target->status === 'aktif' && $acuan->copy()->addMonths(6)->lte(Waktu::today());
+            if (! $dorman && ! ($target->status === 'nonaktif' && $data['keputusan'] === 'aktifkan_kembali')) {
+                throw new StateConflictException('Akun bukan akun dorman atau status tidak sesuai.');
             }
-            $penghalang = $this->dataPenghalang($user);
-            if ($penghalang !== []) {
-                throw new StateConflictException(implode(' ', $penghalang));
-            }
-            $user->update(['status' => 'nonaktif']);
-            DB::table('sessions')->where('user_id', $user->id)->delete();
-        } else {
-            $user->update(['status' => 'aktif']);
-        }
-        $this->audit->catat($request->user(), 'keputusan_dorman', 'pengguna', $user->id, null, [
-            'status' => $user->status,
-            'keputusan' => $data['keputusan'],
-            'alasan' => $data['catatan'] ?? null,
-        ]);
 
-        return response()->json(['data' => (new AdminUserResource($this->muat($user)))->resolve()]);
+            if ($data['keputusan'] === 'nonaktifkan') {
+                if ($target->role === 'admin' && $target->isActive() && User::where('role', 'admin')->where('status', 'aktif')->count() <= 1) {
+                    throw new StateConflictException('Admin aktif terakhir tidak dapat dinonaktifkan atau diubah perannya.');
+                }
+                $penghalang = $this->dataPenghalang($target);
+                if ($penghalang !== []) {
+                    throw new StateConflictException(implode(' ', $penghalang));
+                }
+                $target->update(['status' => 'nonaktif']);
+                DB::table('sessions')->where('user_id', $target->id)->delete();
+            } else {
+                $target->update(['status' => 'aktif']);
+            }
+            $this->audit->catat($request->user(), 'keputusan_dorman', 'pengguna', $target->id, null, [
+                'status' => $target->status,
+                'keputusan' => $data['keputusan'],
+                'alasan' => $data['catatan'] ?? null,
+            ]);
+
+            return $target;
+        });
+
+        return response()->json(['data' => (new AdminUserResource($this->muat($target)))->resolve()]);
     }
 
     private function muat(User $user): User
@@ -295,25 +339,29 @@ class PenggunaController extends Controller
             if ($aktif > 0) {
                 $halangan[] = "Fasilitator masih memiliki {$aktif} pendampingan aktif.";
             }
+            if ($user->isActive()) {
+                $rumpunTerdampak = array_values(array_intersect(
+                    $user->facilitatorProfile?->rumpun ?? [],
+                    $this->pencocokan->rumpunBelumTercakup($user->id),
+                ));
+                foreach ($rumpunTerdampak as $rumpun) {
+                    $label = Minat::RUMPUN[$rumpun] ?? $rumpun;
+                    $halangan[] = "Fasilitator ini satu-satunya Fasilitator aktif untuk rumpun {$label}. Tambahkan Fasilitator pengganti atau ubah cakupannya.";
+                }
+            }
         }
         if ($user->role === 'mentor') {
             $rujukan = RujukanMentor::where('mentor_id', $user->id)->whereIn('status', ['menunggu', 'diterima'])->count();
             if ($rujukan > 0) {
                 $halangan[] = "Mentor masih memiliki {$rujukan} rujukan menunggu/diterima.";
             }
-            foreach ($user->minatMentor as $minat) {
-                if ($minat->status !== 'aktif') {
-                    continue;
-                }
-                $lain = DB::table('mentor_minat')
-                    ->join('users', 'users.id', '=', 'mentor_minat.mentor_id')
-                    ->where('mentor_minat.minat_id', $minat->id)
-                    ->where('users.status', 'aktif')
-                    ->where('users.role', 'mentor')
-                    ->where('users.id', '!=', $user->id)
-                    ->count();
-                if ($lain === 0) {
-                    $halangan[] = "Mentor ini satu-satunya Mentor aktif untuk minat {$minat->nama}. Tambahkan Mentor pengganti atau nonaktifkan minatnya.";
+            if ($user->isActive()) {
+                $rumpunSendiri = $this->pencocokan->rumpunMentor($user);
+                foreach ($rumpunSendiri as $rumpun) {
+                    if (! $this->pencocokan->adaMentorAktifUntukRumpun($rumpun, $user->id)) {
+                        $label = Minat::RUMPUN[$rumpun] ?? $rumpun;
+                        $halangan[] = "Mentor ini satu-satunya Mentor aktif untuk rumpun {$label}. Tambahkan Mentor pengganti atau ubah minat keahliannya.";
+                    }
                 }
             }
         }

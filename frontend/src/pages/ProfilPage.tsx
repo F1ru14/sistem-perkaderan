@@ -6,7 +6,7 @@ import { Alert } from '../components/Alert';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAuth } from '../features/auth/AuthContext';
 import { api } from '../lib/api';
-import { PERAN_LABEL } from '../lib/labels';
+import { PERAN_LABEL, RUMPUN_LABEL } from '../lib/labels';
 
 export default function ProfilPage() {
     const { user, logout } = useAuth();
@@ -89,7 +89,13 @@ export default function ProfilPage() {
                     <div>
                         <p className="text-sm"><strong>Kapasitas:</strong> {user.profil.kapasitas}</p>
                         <p className="text-sm"><strong>Beban Kader aktif:</strong> {user.profil.beban_aktif ?? 0}/{user.profil.kapasitas}</p>
-                        <p className="muted text-sm mt-1">Fasilitator mendampingi seluruh minat Kader tanpa batasan cakupan minat.</p>
+                        <p className="text-sm"><strong>Cakupan rumpun:</strong></p>
+                        <div className="flex flex-wrap gap-1 mt-1">
+                            {(user.profil.rumpun ?? []).map((r: string) => (
+                                <span key={r} className={`badge rumpun-${r}`}>{RUMPUN_LABEL[r] ?? r}</span>
+                            ))}
+                        </div>
+                        <p className="muted text-sm mt-1">Fasilitator ditawarkan kepada Kader yang rumpun minatnya termasuk dalam cakupan rumpun ini.</p>
                     </div>
                 )}
                 {user.role === 'mentor' && user.profil && (
