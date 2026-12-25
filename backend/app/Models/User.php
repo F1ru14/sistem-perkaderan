@@ -48,6 +48,11 @@ class User extends Authenticatable
         return $this->hasMany(KaderMinat::class, 'kader_id');
     }
 
+    public function tesMinatHasil(): HasMany
+    {
+        return $this->hasMany(TesMinatHasil::class, 'kader_id')->orderByDesc('created_at')->orderByDesc('id');
+    }
+
     public function pendampinganSebagaiKader(): HasMany
     {
         return $this->hasMany(Pendampingan::class, 'kader_id');
@@ -83,11 +88,9 @@ class User extends Authenticatable
         if ($this->role !== 'kader') {
             return true;
         }
-        $jumlahMinat = $this->kaderMinat()->count();
 
         return $this->kaderProfile()->exists()
-            && $jumlahMinat >= 1
-            && $jumlahMinat <= 3
+            && $this->kaderMinat()->count() === 1
             && $this->pendampinganSebagaiKader()->exists();
     }
 }

@@ -8,6 +8,7 @@ import { Alert, FieldError } from '../components/Alert';
 import { useAuth } from '../features/auth/AuthContext';
 import { errorMessage, fieldErrors } from '../lib/api';
 import { animateAuthEntrance } from '../lib/motion';
+import { ruteKader } from '../lib/rute';
 
 const schema = z.object({
     username: z.string().trim().min(1, 'Username wajib diisi.').max(30, 'Username maksimal 30 karakter.'),
@@ -40,12 +41,9 @@ export default function LoginPage() {
                 return;
             }
             const from = (location.state as { from?: string } | null)?.from;
-            if (user.role === 'kader' && !user.profil) {
-                navigate('/lengkapi-biodata', { replace: true });
-                return;
-            }
-            if (user.role === 'kader' && !user.onboarding_selesai) {
-                navigate('/onboarding', { replace: true });
+            const tujuanOnboarding = ruteKader(user);
+            if (tujuanOnboarding) {
+                navigate(tujuanOnboarding, { replace: true });
                 return;
             }
             navigate(from && from !== '/masuk' ? from : '/dasbor', { replace: true });

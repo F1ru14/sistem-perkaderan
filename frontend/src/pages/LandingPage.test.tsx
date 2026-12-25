@@ -61,7 +61,7 @@ describe('halaman informasi publik', () => {
         renderLanding();
         expect(screen.getAllByRole('heading', { name: /Platform Digital Perkaderan IMM UINSA Surabaya/i }).length).toBeGreaterThan(0);
         expect(screen.getAllByText('IMM UINSA Surabaya').length).toBeGreaterThan(0);
-        expect(screen.getByText(/Perjalanan berjenjang yang tercatat dan terukur: dari memilih 1 sampai 3 minat/)).toBeInTheDocument();
+        expect(screen.getByText(/Perjalanan berjenjang yang tercatat dan terukur: dari melengkapi biodata, mengerjakan Tes Minat, memilih tepat 1 minat/)).toBeInTheDocument();
         expect(screen.queryByText(/Platform digital perkaderan IMM UINSA Surabaya: perjalanan/)).not.toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Pelajari Alur' })).toHaveAttribute('href', '#alur');
         expect(screen.queryByText('Sudah punya akun? Gunakan tombol Login.')).not.toBeInTheDocument();
@@ -86,7 +86,8 @@ describe('halaman informasi publik', () => {
     it('menampilkan alur pendampingan, 4 berita dalam 4 kolom, dan FAQ', async () => {
         vi.mocked(api.get).mockResolvedValue({ data: { data: berita, meta: { sumber: 'https://www.immuinsasby.com/', tersedia: true } } });
         const { container } = renderLanding();
-        expect(screen.getByText('Tujuh langkah dari pendaftaran hingga tinjauan akhir')).toBeInTheDocument();
+        expect(screen.getByText('Delapan langkah dari pendaftaran hingga tinjauan akhir')).toBeInTheDocument();
+        expect(container.querySelectorAll('#alur ol > li')).toHaveLength(8);
         expect(await screen.findByText(/Berita Pertama IMM/)).toBeInTheDocument();
         expect(screen.getByText(/Berita Kedua IMM/)).toBeInTheDocument();
         expect(screen.getByText(/Berita Ketiga IMM/)).toBeInTheDocument();
@@ -167,12 +168,12 @@ describe('halaman informasi publik', () => {
         vi.mocked(api.get).mockResolvedValue({ data: { data: berita, meta: { sumber: 'https://www.immuinsasby.com/', tersedia: true } } });
         renderLanding();
         await screen.findByText(/Berita Pertama IMM/);
-        const tombol = screen.getByRole('button', { name: 'Apakah Kader wajib memilih 3 minat sekaligus?' });
+        const tombol = screen.getByRole('button', { name: 'Apakah Kader wajib mengerjakan Tes Minat dan memilih berapa minat?' });
         expect(tombol).toHaveAttribute('aria-expanded', 'true');
-        expect(screen.getByText(/Tidak. Kader memilih 1 sampai 3 minat/)).toBeInTheDocument();
+        expect(screen.getByText(/Ya. Setelah melengkapi biodata, Kader wajib mengerjakan Tes Minat/)).toBeInTheDocument();
         fireEvent.click(tombol);
         expect(tombol).toHaveAttribute('aria-expanded', 'false');
-        expect(screen.queryByText(/Tidak. Kader memilih 1 sampai 3 minat/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/Ya. Setelah melengkapi biodata, Kader wajib mengerjakan Tes Minat/)).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Bagaimana jika saya belum tahu ingin memilih Fasilitator siapa?' }));
         expect(screen.getByText(/Biarkan sistem merekomendasikan Fasilitator/)).toBeInTheDocument();
     });

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\ApiException;
 use App\Exceptions\StateConflictException;
 use App\Models\FacilitatorProfile;
 use App\Models\KaderMinat;
@@ -9,6 +10,7 @@ use App\Models\Minat;
 use App\Models\Pendampingan;
 use App\Models\PendampinganRiwayat;
 use App\Models\SiklusMinat;
+use App\Models\TesMinatHasil;
 use App\Models\User;
 use App\Support\Waktu;
 use Illuminate\Support\Collection;
@@ -183,7 +185,7 @@ class PencocokanService
     }
 
     /**
-     * @param  array{minat?: array<int, array{minat_id: string, motivasi: string, tujuan_awal: array<int, string>}>, fasilitator_id?: ?string}  $data
+     * @param  array{minat?: array{minat_id: string, motivasi: string, tujuan_awal: array<int, string>}|null, fasilitator_id?: ?string}  $data
      */
     public function ajukanPermintaan(User $kader, array $data): Pendampingan
     {
@@ -200,17 +202,22 @@ class PencocokanService
 
             $kaderMinat = KaderMinat::where('kader_id', $kader->id)->lockForUpdate()->get();
             if ($kaderMinat->isEmpty()) {
-                if (empty($data['minat'] ?? [])) {
-                    throw ValidationException::withMessages(['minat' => 'Pilih 1–3 minat aktif tanpa duplikat.']);
+                if (! TesMinatHasil::where('kader_id', $kader->id)->exists()) {
+                    throw new ApiException(409, 'BELUM_TES_MINAT', 'Selesaikan Tes Minat terlebih dahulu.');
                 }
-                foreach ($data['minat'] as $item) {
-                    $kaderMinat->push(KaderMinat::create([
-                        'kader_id' => $kader->id,
-                        'minat_id' => $item['minat_id'],
-                        'motivasi' => $item['motivasi'],
-                        'tujuan_awal' => array_values($item['tujuan_awal']),
-                    ]));
+                $item = $data['minat'] ?? null;
+                if (! is_array($item) || empty($item['minat_id'])) {
+                    throw ValidationException::withMessages(['minat' => 'Pilih tepat 1 minat aktif.']);
                 }
+                if (! Minat::whereKey($item['minat_id'])->where('status', 'aktif')->exists()) {
+                    throw ValidationException::withMessages(['minat' => 'Pilih tepat 1 minat aktif.']);
+                }
+                $kaderMinat->push(KaderMinat::create([
+                    'kader_id' => $kader->id,
+                    'minat_id' => $item['minat_id'],
+                    'motivasi' => $item['motivasi'],
+                    'tujuan_awal' => array_values($item['tujuan_awal']),
+                ]));
             }
 
             $wajibRumpun = $this->rumpunKader($kader->id);

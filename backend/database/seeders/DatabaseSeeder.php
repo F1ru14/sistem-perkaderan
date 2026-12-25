@@ -13,7 +13,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call(KatalogSeeder::class);
+        $this->call([KatalogSeeder::class, TesMinatSeeder::class]);
 
         $admin = User::firstOrCreate(
             ['username' => 'admin'],

@@ -11,6 +11,7 @@ use App\Models\Pendampingan;
 use App\Models\PendampinganRiwayat;
 use App\Models\Semester;
 use App\Models\SiklusMinat;
+use App\Models\TesMinatHasil;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -129,6 +130,17 @@ abstract class TestCase extends \Illuminate\Foundation\Testing\TestCase
             'motivasi' => 'Motivasi pengembangan diri',
             'tujuan_awal' => ['Tujuan awal pertama'],
         ], $extra));
+    }
+
+    /** @param array<int, string>|null $rekomendasi */
+    protected function beriHasilTes(User $kader, ?array $rekomendasi = null): TesMinatHasil
+    {
+        return TesMinatHasil::create([
+            'kader_id' => $kader->id,
+            'jawaban' => [],
+            'skor' => [],
+            'rekomendasi' => $rekomendasi ?? Minat::where('status', 'aktif')->orderBy('nama')->limit(3)->pluck('id')->all(),
+        ]);
     }
 
     protected function buatPendampingan(User $kader, ?User $fasilitator, string $status = 'aktif', array $extra = []): Pendampingan

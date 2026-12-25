@@ -18,6 +18,7 @@ class UserResource extends JsonResource
             'status' => $this->status,
             'must_change_password' => (bool) $this->must_change_password,
             'onboarding_selesai' => $this->onboardingSelesai(),
+            'tes_minat_selesai' => $this->role === 'kader' ? $this->tesMinatHasil()->exists() : false,
             'profil' => $this->profil(),
         ];
     }

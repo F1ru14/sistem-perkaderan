@@ -26,16 +26,17 @@ const BATAS_BERITA = 4;
 
 const ALUR = [
     { judul: 'Daftar akun Kader', kategori: 'Pendaftaran', teks: 'Buat username dan password. Akun Kader langsung aktif tanpa persetujuan Admin.' },
-    { judul: 'Lengkapi biodata', kategori: 'Profil', teks: 'Isi nama lengkap, email, NIM, nomor WhatsApp, dan angkatan sebelum masuk ke orientasi minat.' },
-    { judul: 'Pilih minat dan Fasilitator', kategori: 'Pemilihan', teks: 'Pilih 1 sampai 3 minat dari 4 rumpun, tulis motivasi dan tujuan awal, lalu pilih satu Fasilitator yang mencakup rumpun minatmu atau tanpa preferensi.' },
-    { judul: 'Kerjakan 3 penugasan', kategori: 'Penugasan', teks: 'Satu Fasilitator mendampingi seluruh minatmu dan memberi 3 penugasan. Kirim catatan dan tautan bukti; Fasilitator menerima atau meminta revisi.' },
+    { judul: 'Lengkapi biodata', kategori: 'Profil', teks: 'Isi nama lengkap, email, NIM, nomor WhatsApp, dan angkatan sebelum mengerjakan Tes Minat.' },
+    { judul: 'Kerjakan Tes Minat', kategori: 'Tes Minat', teks: 'Jawab soal minat/kecenderungan; hasilnya menampilkan 3 rekomendasi minat sebagai saran dan dapat diulang sebelum onboarding dikirim.' },
+    { judul: 'Pilih minat dan Fasilitator', kategori: 'Pemilihan', teks: 'Pilih tepat 1 minat aktif dari 4 rumpun dan 20 pilihan, tulis motivasi dan 1–3 tujuan awal, lalu pilih satu Fasilitator yang cakupan rumpunnya mencakup rumpun minatmu atau tanpa preferensi.' },
+    { judul: 'Kerjakan 3 penugasan', kategori: 'Penugasan', teks: 'Satu Fasilitator mendampingi minatmu dan memberi 3 penugasan. Kirim catatan dan tautan bukti; Fasilitator menerima atau meminta revisi.' },
     { judul: 'Rujukan Mentor', kategori: 'Mentoring', teks: 'Setelah siap rujukan, Fasilitator membuat rujukan per siklus minat. Mentor menambah catatan pertemuan yang dapat kamu baca, lalu menutup rujukan dengan catatan hasil.' },
     { judul: 'Refleksi dan rencana aksi', kategori: 'Refleksi', teks: 'Setelah rujukan selesai, tulis refleksi dan 1 sampai 3 langkah rencana aksi beserta tenggatnya. Refleksi dan rencana aksi wajib terisi sebelum siklus ditutup.' },
     { judul: 'Asesmen dan tinjauan', kategori: 'Evaluasi', teks: 'Isi asesmen awal saat siklus dimulai, lalu asesmen akhir setelah Fasilitator membuka tinjauan. Fasilitator menutup tinjauan; siklus baru dapat dimulai dengan asesmen awal baru tanpa mengulang 3 penugasan.' },
 ];
 
 const MANFAAT = [
-    { ikon: <Compass size={22} aria-hidden="true" />, judul: 'Berbasis minat', teks: 'Kader memilih 1 sampai 3 minat dari 4 rumpun dan 20 pilihan yang relevan dengan pengembangan dirinya.' },
+    { ikon: <Compass size={22} aria-hidden="true" />, judul: 'Berbasis minat', teks: 'Kader mengerjakan Tes Minat untuk melihat 3 rekomendasi sebagai saran, lalu memilih tepat 1 minat dari 4 rumpun dan 20 pilihan.' },
     { ikon: <Users size={22} aria-hidden="true" />, judul: 'Pendampingan berkelanjutan', teks: '3 penugasan, catatan sesi, refleksi, dan asesmen diri tersusun dalam siklus pendampingan yang dapat lintas semester.' },
     { ikon: <GraduationCap size={22} aria-hidden="true" />, judul: 'Jembatan ke Mentor', teks: 'Fasilitator menjembatani kader kepada Mentor yang sesuai melalui rujukan per siklus minat dan menjaga privasi kontak Mentor.' },
 ];
@@ -55,8 +56,8 @@ const TAB_RUMPUN = [
 
 const FAQ = [
     {
-        tanya: 'Apakah Kader wajib memilih 3 minat sekaligus?',
-        jawaban: 'Tidak. Kader memilih 1 sampai 3 minat dari 4 rumpun dan 20 minat yang tersedia. Satu Fasilitator mendampingi seluruh minatmu selama cakupan rumpunnya mencakup semua rumpun minat yang dipilih.',
+        tanya: 'Apakah Kader wajib mengerjakan Tes Minat dan memilih berapa minat?',
+        jawaban: 'Ya. Setelah melengkapi biodata, Kader wajib mengerjakan Tes Minat. Hasilnya berupa 3 rekomendasi minat sebagai saran, lalu Kader memilih tepat 1 minat aktif dari 4 rumpun dan 20 pilihan. Rekomendasi tidak mengikat dan tes dapat diulang sebelum onboarding dikirim.',
     },
     {
         tanya: 'Bagaimana jika saya belum tahu ingin memilih Fasilitator siapa?',
@@ -449,7 +450,7 @@ export default function LandingPage() {
                         <p data-hero className="text-sm text-white/85 mb-2">IMM UINSA Surabaya</p>
                         <h1 data-hero className="text-3xl md:text-5xl font-bold leading-tight">Platform Digital Perkaderan IMM UINSA Surabaya</h1>
                         <p data-hero className="mt-4 text-base md:text-lg text-white/90 max-w-2xl leading-relaxed">
-                            Perjalanan berjenjang yang tercatat dan terukur: dari memilih 1 sampai 3 minat dari 4 rumpun, pendampingan bersama Fasilitator, rujukan kepada Mentor, hingga asesmen awal dan akhir serta tinjauan akhir siklus.
+                            Perjalanan berjenjang yang tercatat dan terukur: dari melengkapi biodata, mengerjakan Tes Minat, memilih tepat 1 minat dari 4 rumpun, pendampingan bersama Fasilitator, rujukan kepada Mentor, hingga asesmen awal dan akhir serta tinjauan akhir siklus.
                         </p>
                         <div data-hero className="mt-6 flex flex-col sm:flex-row gap-3">
                             <Link to="/daftar" className="btn bg-white text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)] no-underline">
@@ -466,7 +467,7 @@ export default function LandingPage() {
                             {[
                                 ['4', 'Rumpun minat'],
                                 [String(TOTAL_MINAT_PUBLIK), 'Minat pengembangan'],
-                                ['7', 'Tahap alur pendampingan'],
+                                ['8', 'Tahap alur pendampingan'],
                                 [String(BATAS_BERITA), 'Berita terbaru'],
                             ].map(([angka, label]) => (
                                 <div key={label} className="border-t border-white/20 pt-2 flex flex-col">
@@ -591,7 +592,7 @@ export default function LandingPage() {
                     <div className="mx-auto w-full max-w-[1180px] px-4 md:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
                         <div data-reveal className="self-start lg:sticky lg:top-28 lg:col-span-4">
                             <p className="text-sm font-semibold text-[var(--color-primary)]">Alur pendampingan</p>
-                            <h2 className="text-2xl md:text-3xl font-bold mt-1">Tujuh langkah dari pendaftaran hingga tinjauan akhir</h2>
+                            <h2 className="text-2xl md:text-3xl font-bold mt-1">Delapan langkah dari pendaftaran hingga tinjauan akhir</h2>
                             <p className="muted mt-3">Setiap tahap tercatat di platform agar kader dan Fasilitator mengetahui langkah berikutnya.</p>
                         </div>
                         <div className="relative lg:col-span-8">
@@ -758,7 +759,7 @@ export default function LandingPage() {
                         <div data-reveal className="rounded-2xl bg-[var(--color-primary)] text-white p-5 md:p-8 flex flex-col md:flex-row md:items-center md:justify-between gap-5">
                             <div>
                                 <h2 className="text-2xl md:text-3xl font-bold">Mulai pengembangan diri sebagai Kader</h2>
-                                <p className="text-white/85 mt-2 max-w-2xl">Daftar sebagai Kader, pilih minat yang ingin kamu kembangkan, dan mulai pendampingan bersama Fasilitator.</p>
+                                <p className="text-white/85 mt-2 max-w-2xl">Daftar sebagai Kader, kerjakan Tes Minat, pilih minat yang ingin kamu kembangkan, dan mulai pendampingan bersama Fasilitator.</p>
                             </div>
                             <div className="flex flex-col sm:flex-row gap-3 shrink-0">
                                 <Link to="/daftar" className="btn bg-white text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)] no-underline">

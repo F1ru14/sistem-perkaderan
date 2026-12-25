@@ -8,6 +8,7 @@ import OnboardingPage from './OnboardingPage';
 vi.mock('../lib/api', () => ({
     api: { get: vi.fn(), post: vi.fn() },
     errorMessage: () => 'Gagal',
+    errorCode: () => undefined,
     fieldErrors: () => ({}),
 }));
 
@@ -22,6 +23,7 @@ vi.mock('../features/auth/AuthContext', () => ({
             status: 'aktif',
             must_change_password: false,
             onboarding_selesai: false,
+            tes_minat_selesai: true,
             profil: { nim: '12345', whatsapp: '6281234567890', angkatan: 2024, siap_rujukan: false },
         },
         refresh: vi.fn(),
@@ -58,20 +60,30 @@ describe('OnboardingPage pemilih Fasilitator', () => {
         vi.mocked(api.get).mockImplementation(async (url) => {
             if (url === '/minat') return { data: { data: MINAT } } as never;
             if (url === '/kader/fasilitator-tersedia') return { data: { data: FASILITATOR } } as never;
+            if (url === '/tes-minat/hasil') {
+                return {
+                    data: {
+                        data: {
+                            rekomendasi: [{ minat_id: 'm-ent', nama: 'Bisnis Digital & Pemasaran', rumpun: 'entrepreneur' }],
+                            percobaan_ke: 1,
+                            dibuat_pada: '2026-12-25T01:00:00Z',
+                        },
+                    },
+                } as never;
+            }
             throw new Error(`URL tidak terduga: ${url}`);
         });
     });
 
-    it('menyaring Fasilitator sesuai rumpun minat dan mereset pilihan yang tidak lagi cocok', async () => {
+    it('menampilkan lencana rekomendasi dan memilih tepat satu minat serta menyaring Fasilitator', async () => {
         renderPage();
         const select = await screen.findByLabelText('Fasilitator') as HTMLSelectElement;
         await screen.findByRole('option', { name: /Fas Semua/ });
         expect(screen.getAllByRole('option')).toHaveLength(5);
-        expect(screen.getByRole('option', { name: /Fas Entrepreneur/ })).toBeInTheDocument();
-        expect(screen.getByRole('option', { name: /Fas Politisi/ })).toBeInTheDocument();
-        expect(screen.getByRole('option', { name: /Fas Akademisi/ })).toBeInTheDocument();
+        expect(screen.getByText('Direkomendasikan')).toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole('checkbox', { name: /Bisnis Digital & Pemasaran/ }));
+        fireEvent.click(screen.getByRole('radio', { name: /Bisnis Digital & Pemasaran/ }));
+        await screen.findByText('Konteks minat');
         await waitFor(() => expect(screen.queryByRole('option', { name: /Fas Politisi/ })).not.toBeInTheDocument());
         expect(screen.getByRole('option', { name: /Fas Semua/ })).toBeInTheDocument();
         expect(screen.getByRole('option', { name: /Fas Entrepreneur/ })).toBeInTheDocument();
@@ -80,10 +92,12 @@ describe('OnboardingPage pemilih Fasilitator', () => {
         fireEvent.change(select, { target: { value: 'f-ent' } });
         expect(select.value).toBe('f-ent');
 
-        fireEvent.click(screen.getByRole('checkbox', { name: /Advokasi & Hak Mahasiswa/ }));
+        fireEvent.click(screen.getByRole('radio', { name: /Advokasi & Hak Mahasiswa/ }));
         await waitFor(() => expect(select.value).toBe(''));
+        expect(screen.getByRole('radio', { name: /Bisnis Digital & Pemasaran/ })).not.toBeChecked();
+        expect(screen.getByRole('radio', { name: /Advokasi & Hak Mahasiswa/ })).toBeChecked();
         expect(screen.queryByRole('option', { name: /Fas Entrepreneur/ })).not.toBeInTheDocument();
-        expect(screen.queryByRole('option', { name: /Fas Politisi/ })).not.toBeInTheDocument();
         expect(screen.getByRole('option', { name: /Fas Semua/ })).toBeInTheDocument();
+        expect(screen.getByRole('option', { name: /Fas Politisi/ })).toBeInTheDocument();
     });
 });

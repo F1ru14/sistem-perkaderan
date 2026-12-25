@@ -31,10 +31,31 @@ export interface User {
     status: 'aktif' | 'nonaktif';
     must_change_password: boolean;
     onboarding_selesai?: boolean;
+    tes_minat_selesai?: boolean;
     last_login_at?: string | null;
     created_at?: string;
     updated_at?: string;
     profil?: any;
+}
+
+export interface RekomendasiMinat {
+    minat_id: string;
+    nama: string;
+    rumpun: string;
+}
+
+export interface TesMinatSoal {
+    id: string;
+    urutan: number;
+    teks: string;
+    opsi: Array<{ id: string; urutan: number; teks: string }>;
+}
+
+export interface TesMinatHasil {
+    rekomendasi: RekomendasiMinat[];
+    minat_dipilih?: RekomendasiMinat | null;
+    percobaan_ke: number;
+    dibuat_pada: string;
 }
 
 export interface KaderMinat {
@@ -263,6 +284,7 @@ export interface PendampinganSummary {
     closed_at: string | null;
     siap_rujukan: boolean;
     kader_minat: KaderMinat[];
+    tes_minat_hasil?: TesMinatHasil | null;
     siklus_minat?: SiklusMinat[];
     penugasan?: Penugasan[];
     progres_penugasan?: ProgresPenugasan;

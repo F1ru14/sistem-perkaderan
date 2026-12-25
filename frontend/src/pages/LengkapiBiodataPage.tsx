@@ -41,7 +41,7 @@ export default function LengkapiBiodataPage() {
         try {
             await api.put('/kader/biodata', { ...values, whatsapp: values.whatsapp.replace(/\s+/g, '') });
             await refresh();
-            navigate(sudahLengkap ? '/profil' : '/onboarding', { replace: true });
+            navigate(sudahLengkap ? '/profil' : '/onboarding/tes-minat', { replace: true });
         } catch (e) {
             setErrors(fieldErrors(e));
             setServerError(errorMessage(e, 'Gagal menyimpan biodata. Periksa kembali isian Anda.'));
@@ -50,7 +50,7 @@ export default function LengkapiBiodataPage() {
 
     return (
         <div className="space-y-5">
-            <PageHeader judul={sudahLengkap ? 'Ubah Biodata' : 'Lengkapi Biodata'} teks="Isi biodata Kader untuk melanjutkan pendampingan dan asesmen." />
+            <PageHeader judul={sudahLengkap ? 'Ubah Biodata' : 'Lengkapi Biodata'} teks={sudahLengkap ? 'Perbarui biodata Kader Anda.' : 'Isi biodata Kader sebelum mengerjakan Tes Minat.'} />
             {serverError && <Alert variant="danger">{serverError}</Alert>}
             <div className="card max-w-2xl">
                 <form onSubmit={onSubmit} className="space-y-4" noValidate>
@@ -84,7 +84,7 @@ export default function LengkapiBiodataPage() {
                     </div>
                     <div className="flex flex-wrap gap-2">
                         <button type="submit" className="btn btn-primary" disabled={formState.isSubmitting}>
-                            {formState.isSubmitting ? 'Menyimpan…' : sudahLengkap ? 'Simpan perubahan' : 'Simpan biodata & pilih minat'}
+                            {formState.isSubmitting ? 'Menyimpan…' : sudahLengkap ? 'Simpan perubahan' : 'Simpan biodata & mulai tes minat'}
                         </button>
                         {sudahLengkap && (
                             <button type="button" className="btn btn-secondary" onClick={() => navigate('/profil')}>

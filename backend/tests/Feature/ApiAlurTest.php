@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Asesmen;
 use App\Models\CatatanSesi;
+use App\Models\KaderMinat;
 use App\Models\KaderProfile;
 use App\Models\Minat;
 use App\Models\Notifikasi;
@@ -40,14 +41,15 @@ class ApiAlurTest extends TestCase
         return [$kader, $fas, $minatPertama, $pendampingan, $siklusPertama];
     }
 
-    private function payloadMinat(array $minat): array
+    /** @return array{minat: array{minat_id: string, motivasi: string, tujuan_awal: array<int, string>}} */
+    private function payloadMinat(Minat $minat): array
     {
         return [
-            'minat' => array_map(fn ($m) => [
-                'minat_id' => $m->id,
-                'motivasi' => 'Motivasi untuk '.$m->nama,
+            'minat' => [
+                'minat_id' => $minat->id,
+                'motivasi' => 'Motivasi untuk '.$minat->nama,
                 'tujuan_awal' => ['Tujuan awal pertama'],
-            ], $minat),
+            ],
         ];
     }
 
@@ -60,6 +62,7 @@ class ApiAlurTest extends TestCase
         $fas = $this->buatFasilitator('Fas', 5);
 
         $this->actingAs($kader)->getJson('/api/dasbor')->assertStatus(403)->assertJsonPath('code', 'ONBOARDING_REQUIRED');
+        $this->actingAs($kader)->getJson('/api/me')->assertJsonPath('data.tes_minat_selesai', false);
 
         $this->actingAs($kader)->getJson('/api/minat')->assertOk()
             ->assertJsonCount(2, 'data')
@@ -71,70 +74,91 @@ class ApiAlurTest extends TestCase
             ->assertJsonPath('data.0.beban_aktif', 0)
             ->assertJsonPath('data.0.kapasitas', 5);
 
+        // Onboarding tanpa hasil Tes Minat ditolak.
+        $this->actingAs($kader)->postJson('/api/kader/permintaan-pendampingan', array_merge(
+            $this->payloadMinat($m1),
+            ['fasilitator_id' => $fas->id],
+        ))->assertStatus(409)->assertJsonPath('code', 'BELUM_TES_MINAT');
+        $this->assertDatabaseCount('kader_minat', 0);
+
+        $this->beriHasilTes($kader, [$m1->id]);
+        $this->actingAs($kader)->getJson('/api/me')->assertJsonPath('data.tes_minat_selesai', true);
+
+        // Payload array (lebih dari 1 minat atau list) ditolak 422.
+        $this->actingAs($kader)->postJson('/api/kader/permintaan-pendampingan', [
+            'minat' => [
+                ['minat_id' => $m1->id, 'motivasi' => 'Motivasi', 'tujuan_awal' => ['Tujuan']],
+                ['minat_id' => $m2->id, 'motivasi' => 'Motivasi', 'tujuan_awal' => ['Tujuan']],
+            ],
+        ])->assertStatus(422)->assertJsonPath('code', 'VALIDATION_FAILED');
+        $this->assertDatabaseCount('kader_minat', 0);
+
         $res = $this->actingAs($kader)->postJson('/api/kader/permintaan-pendampingan', array_merge(
-            $this->payloadMinat([$m1, $m2]),
+            $this->payloadMinat($m1),
             ['fasilitator_id' => $fas->id],
         ));
         $res->assertCreated()
             ->assertJsonPath('data.status', 'menunggu')
             ->assertJsonPath('data.kader_minat.0.minat.nama', 'Minat Alpha')
-            ->assertJsonCount(2, 'data.kader_minat');
+            ->assertJsonCount(1, 'data.kader_minat');
         $this->assertSame(1, Pendampingan::count());
-        $this->assertDatabaseCount('kader_minat', 2);
+        $this->assertDatabaseCount('kader_minat', 1);
         $this->assertDatabaseHas('notifikasi', ['user_id' => $fas->id, 'jenis' => 'permintaan_baru']);
 
         $this->actingAs($kader)->getJson('/api/dasbor')->assertOk()->assertJsonPath('data.peran', 'kader');
-        $this->actingAs($kader)->postJson('/api/kader/permintaan-pendampingan', $this->payloadMinat([$m1]))
+        $this->actingAs($kader)->postJson('/api/kader/permintaan-pendampingan', $this->payloadMinat($m1))
             ->assertStatus(409)->assertJsonPath('code', 'STATE_CONFLICT');
 
         $kader2 = $this->buatKader('Kader 2');
+        $this->beriHasilTes($kader2, [$m1->id]);
         $this->actingAs($kader2)->postJson('/api/kader/permintaan-pendampingan', ['minat' => []])
             ->assertStatus(422)->assertJsonPath('code', 'VALIDATION_FAILED');
-        $this->actingAs($kader2)->postJson('/api/kader/permintaan-pendampingan', $this->payloadMinat([$m1, $m1]))
+        $this->actingAs($kader2)->postJson('/api/kader/permintaan-pendampingan', [])
             ->assertStatus(422)->assertJsonPath('code', 'VALIDATION_FAILED');
 
         // Tanpa preferensi memilih Fasilitator dengan beban aktif terendah.
-        $res2 = $this->actingAs($kader2)->postJson('/api/kader/permintaan-pendampingan', $this->payloadMinat([$m1]));
+        $res2 = $this->actingAs($kader2)->postJson('/api/kader/permintaan-pendampingan', $this->payloadMinat($m1));
         $res2->assertCreated()->assertJsonPath('data.status', 'menunggu')->assertJsonPath('data.fasilitator.id', $fas->id);
 
         // Tanpa Fasilitator memenuhi syarat -> belum_terhubung.
         $fas->facilitatorProfile->update(['kapasitas' => 1]);
         $kader3 = $this->buatKader('Kader 3');
+        $this->beriHasilTes($kader3, [$m2->id]);
         $this->actingAs($fas)->postJson('/api/pendampingan/'.Pendampingan::where('kader_id', $kader->id)->firstOrFail()->id.'/terima')->assertOk();
-        $this->actingAs($kader3)->postJson('/api/kader/permintaan-pendampingan', $this->payloadMinat([$m2]))
+        $this->actingAs($kader3)->postJson('/api/kader/permintaan-pendampingan', $this->payloadMinat($m2))
             ->assertCreated()->assertJsonPath('data.status', 'belum_terhubung')->assertJsonPath('data.fasilitator', null);
 
         // Kader memilih Fasilitator yang sudah penuh.
         $kader4 = $this->buatKader('Kader 4');
+        $this->beriHasilTes($kader4, [$m1->id]);
         $this->actingAs($kader4)->postJson('/api/kader/permintaan-pendampingan', array_merge(
-            $this->payloadMinat([$m1]),
+            $this->payloadMinat($m1),
             ['fasilitator_id' => $fas->id],
         ))->assertStatus(422)->assertJsonPath('code', 'VALIDATION_FAILED');
     }
 
     public function test_terima_kapasitas_membuat_siklus_dan_tolak(): void
     {
-        $mentorMinat = $this->buatMinat('Minat Terima');
-        $minat2 = $this->buatMinat('Minat Dua');
+        $minatUtama = $this->buatMinat('Minat Terima');
+        $minatLain = $this->buatMinat('Minat Dua');
         $fas = $this->buatFasilitator('Fas', 1);
         $kader = $this->buatKader();
-        $km1 = $this->buatKaderMinat($kader, $mentorMinat);
-        $km2 = $this->buatKaderMinat($kader, $minat2);
+        $this->buatKaderMinat($kader, $minatUtama);
         $p = $this->buatPendampingan($kader, $fas, 'menunggu');
 
         $this->actingAs($fas)->postJson('/api/pendampingan/'.$p->id.'/terima')
             ->assertOk()
             ->assertJsonPath('data.status', 'aktif')
             ->assertJsonPath('data.siklus_minat.0.status', 'aktif')
-            ->assertJsonCount(2, 'data.siklus_minat');
-        $this->assertSame(2, SiklusMinat::where('pendampingan_id', $p->id)->where('status', 'aktif')->count());
+            ->assertJsonCount(1, 'data.siklus_minat');
+        $this->assertSame(1, SiklusMinat::where('pendampingan_id', $p->id)->where('status', 'aktif')->count());
         $this->assertDatabaseHas('notifikasi', ['user_id' => $kader->id, 'jenis' => 'permintaan_diterima']);
         $this->actingAs($fas)->postJson('/api/pendampingan/'.$p->id.'/terima')
             ->assertStatus(409)->assertJsonPath('code', 'STATE_CONFLICT');
 
         // Kapasitas penuh saat Fasilitator menerima -> belum_terhubung.
         $kader2 = $this->buatKader('Kader 2');
-        $this->buatKaderMinat($kader2, $mentorMinat);
+        $this->buatKaderMinat($kader2, $minatUtama);
         $p2 = $this->buatPendampingan($kader2, $fas, 'menunggu');
         $this->actingAs($fas)->postJson('/api/pendampingan/'.$p2->id.'/terima')
             ->assertOk()->assertJsonPath('data.status', 'belum_terhubung')->assertJsonPath('data.fasilitator', null);
@@ -142,7 +166,7 @@ class ApiAlurTest extends TestCase
         // Tolak wajib alasan.
         $fas2 = $this->buatFasilitator('Fas 2', 5);
         $kader3 = $this->buatKader('Kader 3');
-        $this->buatKaderMinat($kader3, $minat2);
+        $this->buatKaderMinat($kader3, $minatLain);
         $p3 = $this->buatPendampingan($kader3, $fas2, 'menunggu');
         $this->actingAs($fas2)->postJson('/api/pendampingan/'.$p3->id.'/tolak', [])
             ->assertStatus(422)->assertJsonPath('code', 'VALIDATION_FAILED');
@@ -154,7 +178,7 @@ class ApiAlurTest extends TestCase
         $fas3 = $this->buatFasilitator('Fas 3', 5);
         $res = $this->actingAs($kader3)->postJson('/api/kader/permintaan-pendampingan', ['fasilitator_id' => $fas3->id]);
         $res->assertCreated()->assertJsonPath('data.status', 'menunggu')->assertJsonCount(1, 'data.kader_minat');
-        $this->assertSame(1, $km1->where('kader_id', $kader3->id)->count());
+        $this->assertSame(1, KaderMinat::where('kader_id', $kader3->id)->count());
         $this->assertSame(2, Pendampingan::where('kader_id', $kader3->id)->count());
     }
 
@@ -635,34 +659,41 @@ class ApiAlurTest extends TestCase
         $fasDua = $this->buatFasilitator('Fas Ent Pol', 5, ['entrepreneur', 'politisi']);
 
         $kader = $this->buatKader('Kader Cakupan');
+        $this->beriHasilTes($kader, [$mEnt->id]);
         $semua = collect($this->actingAs($kader)->getJson('/api/kader/fasilitator-tersedia')->assertOk()->json('data'));
         $this->assertEqualsCanonicalizing([$fasEnt->id, $fasPol->id, $fasDua->id], $semua->pluck('id')->all());
         $this->assertSame(['entrepreneur', 'politisi'], $semua->firstWhere('id', $fasDua->id)['rumpun']);
 
-        $payload = fn (array $minat, ?string $fasId = null) => array_merge([
-            'minat' => array_map(fn (Minat $m) => [
-                'minat_id' => $m->id,
-                'motivasi' => 'Motivasi untuk '.$m->nama,
+        $payload = fn (Minat $minat, ?string $fasId = null) => array_merge([
+            'minat' => [
+                'minat_id' => $minat->id,
+                'motivasi' => 'Motivasi untuk '.$minat->nama,
                 'tujuan_awal' => ['Tujuan awal satu'],
-            ], $minat),
+            ],
         ], $fasId ? ['fasilitator_id' => $fasId] : []);
 
-        $this->actingAs($kader)->postJson('/api/kader/permintaan-pendampingan', $payload([$mEnt, $mPol], $fasEnt->id))
+        $this->actingAs($kader)->postJson('/api/kader/permintaan-pendampingan', $payload($mEnt, $fasPol->id))
             ->assertStatus(422)->assertJsonPath('code', 'VALIDATION_FAILED');
         $this->assertDatabaseCount('kader_minat', 0);
 
-        $this->actingAs($kader)->postJson('/api/kader/permintaan-pendampingan', $payload([$mEnt, $mPol]))
-            ->assertCreated()->assertJsonPath('data.status', 'menunggu')->assertJsonPath('data.fasilitator.id', $fasDua->id);
+        $this->actingAs($kader)->postJson('/api/kader/permintaan-pendampingan', $payload($mEnt, $fasEnt->id))
+            ->assertCreated()->assertJsonPath('data.status', 'menunggu')->assertJsonPath('data.fasilitator.id', $fasEnt->id);
 
         $kaderAka = $this->buatKader('Kader Akademisi');
-        $this->actingAs($kaderAka)->postJson('/api/kader/permintaan-pendampingan', $payload([$mAka]))
+        $this->beriHasilTes($kaderAka, [$mAka->id]);
+        $this->actingAs($kaderAka)->postJson('/api/kader/permintaan-pendampingan', $payload($mAka))
             ->assertCreated()->assertJsonPath('data.status', 'belum_terhubung')->assertJsonPath('data.fasilitator', null);
 
+        $kaderPol = $this->buatKader('Kader Politisi');
+        $this->beriHasilTes($kaderPol, [$mPol->id]);
+        $res = $this->actingAs($kaderPol)->postJson('/api/kader/permintaan-pendampingan', $payload($mPol));
+        $res->assertCreated()->assertJsonPath('data.status', 'menunggu');
+        $this->assertContains($res->json('data.fasilitator.id'), [$fasPol->id, $fasDua->id]);
+
         $kaderEnt = $this->buatKader('Kader Ent');
-        $this->actingAs($kaderEnt)->postJson('/api/kader/permintaan-pendampingan', $payload([$mEnt], $fasPol->id))
+        $this->beriHasilTes($kaderEnt, [$mEnt->id]);
+        $this->actingAs($kaderEnt)->postJson('/api/kader/permintaan-pendampingan', $payload($mEnt, $fasPol->id))
             ->assertStatus(422)->assertJsonPath('code', 'VALIDATION_FAILED');
-        $this->actingAs($kaderEnt)->postJson('/api/kader/permintaan-pendampingan', $payload([$mEnt], $fasEnt->id))
-            ->assertCreated()->assertJsonPath('data.status', 'menunggu')->assertJsonPath('data.fasilitator.id', $fasEnt->id);
     }
 
     public function test_rujukan_menerima_mentor_satu_rumpun_dan_prioritas_minat_sama(): void

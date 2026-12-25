@@ -18,6 +18,9 @@ class EnsureOnboardingCompleted
         'api.kader.biodata',
         'api.kader.fasilitator-tersedia',
         'api.kader.permintaan-pendampingan',
+        'api.tes-minat',
+        'api.tes-minat.kirim',
+        'api.tes-minat.hasil',
     ];
 
     public function handle(Request $request, Closure $next): Response

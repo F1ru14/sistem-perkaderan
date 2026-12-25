@@ -3,11 +3,13 @@ import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { Alert, ErrorList } from '../components/Alert';
 import { EmptyState, Loading, PageHeader } from '../components/Loading';
+import { RingkasanRekomendasiMinat } from '../components/RekomendasiMinat';
 import { RumpunBadge } from '../components/RumpunBadge';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAuth } from '../features/auth/AuthContext';
 import { api, errorMessage, fieldErrors } from '../lib/api';
 import { formatTanggal } from '../lib/format';
+import { ruteKader } from '../lib/rute';
 import type { PendampinganSummary, Rujukan, SiklusMinat } from '../lib/types';
 
 type KaderItem = PendampinganSummary;
@@ -16,8 +18,8 @@ type BinaanItem = PendampinganSummary & { tanda: string[] };
 export default function DashboardPage() {
     const { user } = useAuth();
     if (user?.role === 'admin') return <Navigate to="/admin/dasbor" replace />;
-    if (user?.role === 'kader' && !user.profil) return <Navigate to="/lengkapi-biodata" replace />;
-    if (user?.role === 'kader' && !user.onboarding_selesai) return <Navigate to="/onboarding" replace />;
+    const tujuan = ruteKader(user);
+    if (tujuan) return <Navigate to={tujuan} replace />;
     if (user?.role === 'kader') return <KaderDashboard />;
     if (user?.role === 'fasilitator') return <FasilitatorDashboard />;
     return <MentorDashboard />;
@@ -49,7 +51,7 @@ function KaderDashboard() {
                 <PageHeader judul="Beranda Kader" teks="Pantau langkah berikutnya untuk setiap minat yang Anda pilih." />
                 <EmptyState
                     judul="Kamu belum memilih minat"
-                    teks={data?.ada_minat_aktif ? 'Pilih 1–3 minat dan satu Fasilitator untuk mulai didampingi.' : 'Belum ada minat aktif. Hubungi Admin Perkaderan.'}
+                    teks={data?.ada_minat_aktif ? 'Pilih tepat 1 minat dan satu Fasilitator untuk mulai didampingi.' : 'Belum ada minat aktif. Hubungi Admin Perkaderan.'}
                     aksi={data?.ada_minat_aktif ? <Link to="/onboarding" className="btn btn-primary">Mulai orientasi minat</Link> : undefined}
                 />
             </div>
@@ -234,7 +236,7 @@ function FasilitatorDashboard() {
             <div className="card flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h2 className="text-2xl font-bold">Beranda Fasilitator</h2>
-                    <p className="muted">Tanggapi permintaan dan dampingi kader binaan Anda lintas minat.</p>
+                    <p className="muted">Tanggapi permintaan dan dampingi kader binaan Anda sesuai cakupan rumpun.</p>
                 </div>
                 <div className="text-right">
                     <p className="muted">Beban Kader aktif</p>
@@ -278,6 +280,7 @@ function FasilitatorDashboard() {
                                         </ul>
                                     </div>
                                 ))}
+                                <RingkasanRekomendasiMinat hasil={p.tes_minat_hasil} />
                             </div>
                             <div className="flex flex-wrap gap-2">
                                 <button type="button" className="btn btn-primary" disabled={terima.isPending} onClick={() => terima.mutate(p.id)}>Terima</button>
@@ -331,6 +334,7 @@ function FasilitatorDashboard() {
                                         {p.tanda.map((t) => <span key={t} className="badge badge-warning">! {t}</span>)}
                                     </div>
                                 )}
+                                <RingkasanRekomendasiMinat hasil={p.tes_minat_hasil} />
                                 <Link to={`/pendampingan/${p.id}`} className="btn btn-secondary btn-sm w-fit">Buka ruang kerja</Link>
                             </div>
                         ))}

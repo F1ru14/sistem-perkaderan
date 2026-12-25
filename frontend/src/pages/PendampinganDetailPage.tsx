@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Alert, ErrorList } from '../components/Alert';
 import { Loading } from '../components/Loading';
+import { RingkasanRekomendasiMinat } from '../components/RekomendasiMinat';
 import { RumpunBadge } from '../components/RumpunBadge';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAuth } from '../features/auth/AuthContext';
@@ -160,6 +161,7 @@ function RingkasanTab({ p, isKaderPemilik, onCancel }: { p: PendampinganDetail; 
                         </div>
                     </div>
                 ))}
+                <RingkasanRekomendasiMinat hasil={p.tes_minat_hasil} />
                 {p.alasan_penolakan && <Alert variant="danger">Alasan penolakan: {p.alasan_penolakan}</Alert>}
                 {p.alasan_pembatalan && <Alert variant="danger">Alasan pembatalan: {p.alasan_pembatalan}</Alert>}
                 {p.alasan_pengakhiran && <Alert variant="warning">Alasan pengakhiran: {p.alasan_pengakhiran}</Alert>}

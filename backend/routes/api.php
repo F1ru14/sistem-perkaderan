@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\PendampinganController;
 use App\Http\Controllers\Api\PenugasanController;
 use App\Http\Controllers\Api\RujukanController;
 use App\Http\Controllers\Api\SesiController;
+use App\Http\Controllers\Api\TesMinatController;
 use App\Http\Controllers\Api\TinjauanController;
 use Illuminate\Support\Facades\Route;
 
@@ -44,6 +45,9 @@ Route::middleware(['auth:sanctum', 'password.changed', 'onboarding.gate', 'throt
     Route::get('/rujukan/{rujukan}', [RujukanController::class, 'show'])->name('api.rujukan.show');
 
     Route::middleware('role:kader')->group(function () {
+        Route::get('/tes-minat', [TesMinatController::class, 'index'])->name('api.tes-minat');
+        Route::post('/tes-minat', [TesMinatController::class, 'store'])->name('api.tes-minat.kirim');
+        Route::get('/tes-minat/hasil', [TesMinatController::class, 'hasil'])->name('api.tes-minat.hasil');
         Route::put('/kader/biodata', [AuthController::class, 'lengkapiBiodata'])->name('api.kader.biodata');
         Route::get('/kader/fasilitator-tersedia', [KaderController::class, 'fasilitatorTersedia'])->name('api.kader.fasilitator-tersedia');
         Route::post('/kader/permintaan-pendampingan', [KaderController::class, 'permintaanPendampingan'])->name('api.kader.permintaan-pendampingan');

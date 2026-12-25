@@ -30,7 +30,7 @@ class DasborController extends Controller
 
         if ($user->role === 'kader') {
             $relasi = [
-                'kader.kaderProfile', 'fasilitator', 'kaderMinat.minat', 'penugasan',
+                'kader.kaderProfile', 'kader.tesMinatHasil', 'fasilitator', 'kaderMinat.minat', 'penugasan',
                 'siklusMinat.kader', 'siklusMinat.kaderMinat', 'siklusMinat.minat.kompetensi',
                 'siklusMinat.asesmen.skor.kompetensi', 'siklusMinat.rujukan.mentor.mentorProfile',
                 'siklusMinat.rujukan.catatanPertemuan', 'siklusMinat.rujukan.riwayat', 'siklusMinat.rujukan.refleksi',
@@ -85,7 +85,7 @@ class DasborController extends Controller
 
         if ($user->role === 'fasilitator') {
             $relasiDasar = [
-                'kader.kaderProfile', 'fasilitator', 'kaderMinat.minat', 'penugasan',
+                'kader.kaderProfile', 'kader.tesMinatHasil', 'fasilitator', 'kaderMinat.minat', 'penugasan',
                 'siklusMinat.kader', 'siklusMinat.kaderMinat', 'siklusMinat.minat.kompetensi',
                 'siklusMinat.asesmen.skor.kompetensi', 'siklusMinat.rujukan.mentor.mentorProfile',
                 'siklusMinat.rujukan.catatanPertemuan', 'siklusMinat.rujukan.riwayat', 'siklusMinat.rujukan.refleksi',

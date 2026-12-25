@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Alert, ErrorList } from '../components/Alert';
 import { EmptyState, Loading, PageHeader } from '../components/Loading';
 import { Pagination } from '../components/Pagination';
+import { RingkasanRekomendasiMinat } from '../components/RekomendasiMinat';
 import { RumpunBadge } from '../components/RumpunBadge';
 import { StatusBadge } from '../components/StatusBadge';
 import { api, errorMessage, fieldErrors } from '../lib/api';
@@ -136,6 +137,7 @@ export default function AdminAntreanPage() {
                                 <ul className="list-disc pl-5 text-sm">{km.tujuan_awal.map((t, i) => <li key={i}>{t}</li>)}</ul>
                             </div>
                         ))}
+                        <RingkasanRekomendasiMinat hasil={detail.tes_minat_hasil} />
                     </div>
                     {['menunggu', 'belum_terhubung', 'ditolak'].includes(detail.status) && (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

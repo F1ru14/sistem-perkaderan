@@ -15,6 +15,7 @@ use App\Models\KaderMinat;
 use App\Models\Pendampingan;
 use App\Models\RujukanMentor;
 use App\Models\SiklusMinat;
+use App\Models\TesMinatHasil;
 use App\Services\AsesmenService;
 use App\Services\PencocokanService;
 use App\Services\RujukanService;
@@ -50,56 +51,62 @@ class KaderController extends Controller
         }
 
         $sudahAdaMinat = KaderMinat::where('kader_id', $kader->id)->exists();
+        if (! $sudahAdaMinat && ! TesMinatHasil::where('kader_id', $kader->id)->exists()) {
+            throw new ApiException(409, 'BELUM_TES_MINAT', 'Selesaikan Tes Minat terlebih dahulu.');
+        }
+
+        $minatInput = $request->input('minat');
+        if (! $sudahAdaMinat && is_array($minatInput) && array_is_list($minatInput)) {
+            throw ValidationException::withMessages(['minat' => 'Pilih tepat 1 minat aktif.']);
+        }
+
         $rules = [
             'fasilitator_id' => ['nullable', 'uuid'],
         ];
         if (! $sudahAdaMinat) {
             $rules += [
-                'minat' => ['required', 'array', 'min:1', 'max:3'],
-                'minat.*.minat_id' => ['required', 'distinct', Rule::exists('minat', 'id')->where('status', 'aktif')],
-                'minat.*.motivasi' => ['required', 'string', 'max:300'],
-                'minat.*.tujuan_awal' => ['required', 'array', 'min:1', 'max:3'],
-                'minat.*.tujuan_awal.*' => ['required', 'string', 'max:200'],
+                'minat' => ['required', 'array'],
+                'minat.minat_id' => ['required', 'uuid', Rule::exists('minat', 'id')->where('status', 'aktif')],
+                'minat.motivasi' => ['required', 'string', 'max:300'],
+                'minat.tujuan_awal' => ['required', 'array', 'min:1', 'max:3'],
+                'minat.tujuan_awal.*' => ['required', 'string', 'max:200'],
             ];
         }
 
         $input = $request->validate($rules, [
-            'minat.required' => 'Pilih 1–3 minat aktif tanpa duplikat.',
-            'minat.min' => 'Pilih 1–3 minat aktif tanpa duplikat.',
-            'minat.max' => 'Pilih 1–3 minat aktif tanpa duplikat.',
-            'minat.*.minat_id.required' => 'Pilih 1–3 minat aktif tanpa duplikat.',
-            'minat.*.minat_id.distinct' => 'Pilih 1–3 minat aktif tanpa duplikat.',
-            'minat.*.minat_id.exists' => 'Pilih 1–3 minat aktif tanpa duplikat.',
-            'minat.*.motivasi.required' => 'Motivasi wajib diisi (maks. 300 karakter).',
-            'minat.*.motivasi.max' => 'Motivasi wajib diisi (maks. 300 karakter).',
-            'minat.*.tujuan_awal.required' => 'Isi 1–3 tujuan awal; setiap tujuan maks. 200 karakter.',
-            'minat.*.tujuan_awal.min' => 'Isi 1–3 tujuan awal; setiap tujuan maks. 200 karakter.',
-            'minat.*.tujuan_awal.max' => 'Isi 1–3 tujuan awal; setiap tujuan maks. 200 karakter.',
-            'minat.*.tujuan_awal.*.required' => 'Isi 1–3 tujuan awal; setiap tujuan maks. 200 karakter.',
-            'minat.*.tujuan_awal.*.max' => 'Isi 1–3 tujuan awal; setiap tujuan maks. 200 karakter.',
+            'minat.required' => 'Pilih tepat 1 minat aktif.',
+            'minat.array' => 'Pilih tepat 1 minat aktif.',
+            'minat.minat_id.required' => 'Pilih tepat 1 minat aktif.',
+            'minat.minat_id.uuid' => 'Pilih tepat 1 minat aktif.',
+            'minat.minat_id.exists' => 'Pilih tepat 1 minat aktif.',
+            'minat.motivasi.required' => 'Motivasi wajib diisi (maks. 300 karakter).',
+            'minat.motivasi.max' => 'Motivasi wajib diisi (maks. 300 karakter).',
+            'minat.tujuan_awal.required' => 'Isi 1–3 tujuan awal; setiap tujuan maks. 200 karakter.',
+            'minat.tujuan_awal.array' => 'Isi 1–3 tujuan awal; setiap tujuan maks. 200 karakter.',
+            'minat.tujuan_awal.min' => 'Isi 1–3 tujuan awal; setiap tujuan maks. 200 karakter.',
+            'minat.tujuan_awal.max' => 'Isi 1–3 tujuan awal; setiap tujuan maks. 200 karakter.',
+            'minat.tujuan_awal.*.required' => 'Isi 1–3 tujuan awal; setiap tujuan maks. 200 karakter.',
+            'minat.tujuan_awal.*.max' => 'Isi 1–3 tujuan awal; setiap tujuan maks. 200 karakter.',
             'fasilitator_id.uuid' => 'Fasilitator yang dipilih sudah tidak tersedia. Pilih Fasilitator lain atau gunakan rekomendasi sistem.',
         ]);
 
         $payload = ['fasilitator_id' => $input['fasilitator_id'] ?? null];
         if (! $sudahAdaMinat) {
-            $minat = [];
-            foreach ($input['minat'] as $item) {
-                $motivasi = trim((string) $item['motivasi']);
-                $tujuan = array_values(array_map(fn ($t) => trim((string) $t), $item['tujuan_awal']));
-                if ($motivasi === '' || array_filter($tujuan, fn ($t) => $t === '') !== []) {
-                    throw ValidationException::withMessages(['minat' => 'Lengkapi motivasi dan 1–3 tujuan awal untuk setiap minat.']);
-                }
-                $minat[] = [
-                    'minat_id' => $item['minat_id'],
-                    'motivasi' => $motivasi,
-                    'tujuan_awal' => $tujuan,
-                ];
+            $item = $input['minat'];
+            $motivasi = trim((string) $item['motivasi']);
+            $tujuan = array_values(array_map(fn ($t) => trim((string) $t), $item['tujuan_awal']));
+            if ($motivasi === '' || in_array('', $tujuan, true)) {
+                throw ValidationException::withMessages(['minat' => 'Lengkapi motivasi dan 1–3 tujuan awal untuk minat yang dipilih.']);
             }
-            $payload['minat'] = $minat;
+            $payload['minat'] = [
+                'minat_id' => $item['minat_id'],
+                'motivasi' => $motivasi,
+                'tujuan_awal' => $tujuan,
+            ];
         }
 
         $pendampingan = $this->pencocokan->ajukanPermintaan($kader, $payload);
-        $pendampingan->load(['kader.kaderProfile', 'fasilitator', 'kaderMinat.minat', 'siklusMinat.minat.kompetensi', 'siklusMinat.asesmen.skor', 'siklusMinat.rujukan.mentor', 'siklusMinat.rujukan.catatanPertemuan', 'siklusMinat.rujukan.riwayat', 'siklusMinat.rujukan.refleksi', 'penugasan']);
+        $pendampingan->load(['kader.kaderProfile', 'kader.tesMinatHasil', 'fasilitator', 'kaderMinat.minat', 'siklusMinat.minat.kompetensi', 'siklusMinat.asesmen.skor', 'siklusMinat.rujukan.mentor', 'siklusMinat.rujukan.catatanPertemuan', 'siklusMinat.rujukan.riwayat', 'siklusMinat.rujukan.refleksi', 'penugasan']);
 
         return response()->json([
             'data' => (new PendampinganResource($pendampingan, 'kader'))->resolve(),
@@ -110,7 +117,7 @@ class KaderController extends Controller
     {
         Gate::authorize('batalkanSebagaiKader', $pendampingan);
         $p = $this->pencocokan->batalkanKader($pendampingan, $request->user());
-        $p->load(['kader.kaderProfile', 'fasilitator', 'kaderMinat.minat', 'siklusMinat.minat', 'penugasan']);
+        $p->load(['kader.kaderProfile', 'kader.tesMinatHasil', 'fasilitator', 'kaderMinat.minat', 'siklusMinat.minat', 'penugasan']);
 
         return response()->json(['data' => (new PendampinganResource($p, 'kader'))->resolve()]);
     }

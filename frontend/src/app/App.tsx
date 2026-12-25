@@ -6,6 +6,7 @@ import { Loading } from '../components/Loading';
 import { RequireAuth, RequireRole } from '../components/RouteGuards';
 import { AuthProvider, useAuth } from '../features/auth/AuthContext';
 import { refreshScrollTriggers, scrollToTop } from '../lib/motion';
+import { ruteKader } from '../lib/rute';
 import LandingPage from '../pages/LandingPage';
 import LoginPage from '../pages/LoginPage';
 import RegisterPage from '../pages/RegisterPage';
@@ -13,6 +14,8 @@ import RegisterPage from '../pages/RegisterPage';
 const ChangePasswordPage = lazy(() => import('../pages/ChangePasswordPage'));
 const LengkapiBiodataPage = lazy(() => import('../pages/LengkapiBiodataPage'));
 const DashboardPage = lazy(() => import('../pages/DashboardPage'));
+const TesMinatPage = lazy(() => import('../pages/TesMinatPage'));
+const HasilTesMinatPage = lazy(() => import('../pages/HasilTesMinatPage'));
 const OnboardingPage = lazy(() => import('../pages/OnboardingPage'));
 const PendampinganListPage = lazy(() => import('../pages/PendampinganListPage'));
 const PendampinganDetailPage = lazy(() => import('../pages/PendampinganDetailPage'));
@@ -32,8 +35,8 @@ function HomeRoute() {
     const { user, loading } = useAuth();
     if (loading) return <Loading teks="Memeriksa sesi…" />;
     if (user?.must_change_password) return <Navigate to="/ganti-kata-sandi" replace />;
-    if (user?.role === 'kader' && !user.profil) return <Navigate to="/lengkapi-biodata" replace />;
-    if (user?.role === 'kader' && !user.onboarding_selesai) return <Navigate to="/onboarding" replace />;
+    const tujuanKader = ruteKader(user);
+    if (tujuanKader) return <Navigate to={tujuanKader} replace />;
     if (user) return <Navigate to="/dasbor" replace />;
     return <LandingPage />;
 }
@@ -63,6 +66,8 @@ function AppRoutes() {
                 <Route element={<RequireAuth><Layout /></RequireAuth>}>
                     <Route path="/dasbor" element={<DashboardPage />} />
                     <Route path="/lengkapi-biodata" element={<RequireRole roles={['kader']}><LengkapiBiodataPage /></RequireRole>} />
+                    <Route path="/onboarding/tes-minat" element={<RequireRole roles={['kader']}><TesMinatPage /></RequireRole>} />
+                    <Route path="/onboarding/tes-minat/hasil" element={<RequireRole roles={['kader']}><HasilTesMinatPage /></RequireRole>} />
                     <Route path="/onboarding" element={<RequireRole roles={['kader']}><OnboardingPage /></RequireRole>} />
                     <Route path="/onboarding/minat" element={<Navigate to="/onboarding" replace />} />
                     <Route path="/pendampingan" element={<RequireRole roles={['kader', 'fasilitator', 'admin']}><PendampinganListPage /></RequireRole>} />

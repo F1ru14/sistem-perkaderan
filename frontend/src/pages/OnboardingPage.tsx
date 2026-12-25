@@ -3,12 +3,13 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Alert, ErrorList } from '../components/Alert';
 import { Loading, PageHeader } from '../components/Loading';
+import { RingkasanRekomendasiMinat } from '../components/RekomendasiMinat';
 import { RumpunBadge } from '../components/RumpunBadge';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAuth } from '../features/auth/AuthContext';
-import { api, errorMessage, fieldErrors } from '../lib/api';
+import { api, errorCode, errorMessage, fieldErrors } from '../lib/api';
 import { formatTanggal } from '../lib/format';
-import type { FasilitatorTersedia, KaderMinat, Minat, PendampinganSummary } from '../lib/types';
+import type { FasilitatorTersedia, Minat, PendampinganSummary, TesMinatHasil } from '../lib/types';
 
 interface Pilihan {
     motivasi: string;
@@ -19,7 +20,7 @@ export default function OnboardingPage() {
     const { user, refresh } = useAuth();
     const navigate = useNavigate();
     const qc = useQueryClient();
-    const [dipilih, setDipilih] = useState<string[]>([]);
+    const [dipilih, setDipilih] = useState<string | null>(null);
     const [data, setData] = useState<Record<string, Pilihan>>({});
     const [fasilitatorId, setFasilitatorId] = useState('');
     const [serverError, setServerError] = useState('');
@@ -34,6 +35,19 @@ export default function OnboardingPage() {
         queryKey: ['fasilitator-tersedia'],
         queryFn: async () => (await api.get('/kader/fasilitator-tersedia')).data.data as FasilitatorTersedia[],
     });
+    const { data: hasil, isLoading: loadingHasil } = useQuery({
+        queryKey: ['tes-minat-hasil'],
+        enabled: Boolean(user?.profil),
+        retry: false,
+        queryFn: async () => {
+            try {
+                return (await api.get('/tes-minat/hasil')).data.data as TesMinatHasil;
+            } catch (e) {
+                if (errorCode(e) === 'NOT_FOUND') return null;
+                throw e;
+            }
+        },
+    });
     const { data: terkini, isLoading: loadingTerkini } = useQuery({
         queryKey: ['pendampingan', 'kader'],
         enabled: Boolean(user?.onboarding_selesai),
@@ -46,7 +60,7 @@ export default function OnboardingPage() {
             setBerhasil(res);
             setServerError('');
             setErrors({});
-            setDipilih([]);
+            setDipilih(null);
             setData({});
             setFasilitatorId('');
             await refresh();
@@ -54,29 +68,40 @@ export default function OnboardingPage() {
             qc.invalidateQueries({ queryKey: ['dasbor'] });
         },
         onError: (e) => {
+            if (errorCode(e) === 'BELUM_TES_MINAT') {
+                navigate('/onboarding/tes-minat', { replace: true });
+                return;
+            }
+            if (errorCode(e) === 'ONBOARDING_REQUIRED') {
+                navigate('/lengkapi-biodata', { replace: true });
+                return;
+            }
             setErrors(fieldErrors(e));
             setServerError(errorMessage(e));
         },
     });
+
+    if (user?.role === 'kader' && !user.profil) return <Navigate to="/lengkapi-biodata" replace />;
+    if (user?.role === 'kader' && !user.onboarding_selesai && !user.tes_minat_selesai) {
+        return <Navigate to="/onboarding/tes-minat" replace />;
+    }
+    if (isLoading || loadingHasil || (user?.onboarding_selesai && loadingTerkini && !berhasil)) return <Loading />;
 
     const daftar = minat ?? [];
     const kandidatFasilitator = fasilitator ?? [];
     const terbaru = (terkini ?? []).slice().sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
     const bisaAjukanUlang = Boolean(user?.onboarding_selesai && terbaru && ['ditolak', 'dibatalkan'].includes(terbaru.status));
     const sudahMengirim = Boolean(user?.onboarding_selesai && !berhasil && !bisaAjukanUlang);
-    const daftarMinatTersimpan: KaderMinat[] = terbaru?.kader_minat ?? [];
-    const rumpunDiminta = Array.from(new Set(
-        (bisaAjukanUlang && daftarMinatTersimpan.length > 0
-            ? daftarMinatTersimpan.map((km) => km.minat?.rumpun)
-            : daftar.filter((m) => dipilih.includes(m.id)).map((m) => m.rumpun)
-        ).filter((r): r is string => Boolean(r)),
-    )).sort();
+    const rekomendasiIds = new Set((hasil?.rekomendasi ?? []).map((r) => r.minat_id));
+    const daftarMinatTersimpan = terbaru?.kader_minat ?? [];
+    const minatTerpilih = daftar.find((m) => m.id === dipilih) ?? null;
+    const rumpunDiminta = bisaAjukanUlang
+        ? Array.from(new Set(daftarMinatTersimpan.map((km) => km.minat?.rumpun).filter((r): r is string => Boolean(r))))
+        : minatTerpilih ? [minatTerpilih.rumpun] : [];
     const semuaFasilitator = kandidatFasilitator.filter((f) => rumpunDiminta.every((r) => f.rumpun.includes(r)));
 
-    if (user?.role === 'kader' && !user.profil) return <Navigate to="/lengkapi-biodata" replace />;
-    if (isLoading || (user?.onboarding_selesai && loadingTerkini && !berhasil)) return <Loading />;
-
     if (berhasil) {
+        const km = berhasil.kader_minat[0];
         return (
             <div className="space-y-5">
                 <PageHeader judul="Onboarding Selesai" teks="Status permintaan pendampinganmu sudah tercatat." />
@@ -84,19 +109,26 @@ export default function OnboardingPage() {
                     <Alert variant="success">
                         {berhasil.status === 'menunggu'
                             ? 'Onboarding selesai. Status permintaanmu: Menunggu respons'
-                            : 'Onboarding selesai. Status permintaanmu: Belum terhubung'}
+                            : berhasil.status === 'belum_terhubung'
+                                ? 'Onboarding selesai. Status permintaanmu: Belum terhubung. Admin akan menugaskan Fasilitator.'
+                                : `Onboarding selesai. Status permintaanmu: ${berhasil.status}`}
                     </Alert>
                     <div>
                         <h3 className="section-title mb-2">Minat yang dipilih</h3>
-                        <ul className="space-y-2">
-                            {berhasil.kader_minat.map((km) => (
-                                <li key={km.id} className="flex flex-wrap items-center gap-2">
+                        {km && (
+                            <div className="space-y-1">
+                                <p className="flex flex-wrap items-center gap-2">
                                     <span className="font-semibold">{km.minat?.nama}</span>
                                     {km.minat && <RumpunBadge rumpun={km.minat.rumpun} />}
-                                </li>
-                            ))}
-                        </ul>
+                                </p>
+                                <p className="text-sm"><strong>Motivasi:</strong> {km.motivasi}</p>
+                                <ul className="list-disc pl-5 text-sm">
+                                    {km.tujuan_awal.map((t, i) => <li key={i}>{t}</li>)}
+                                </ul>
+                            </div>
+                        )}
                     </div>
+                    <RingkasanRekomendasiMinat hasil={berhasil.tes_minat_hasil ?? hasil} />
                     <p>
                         Fasilitator:{' '}
                         <strong>{berhasil.fasilitator?.nama ?? 'Belum terhubung, Admin akan menugaskan Fasilitator.'}</strong>
@@ -105,6 +137,7 @@ export default function OnboardingPage() {
                         <StatusBadge status={berhasil.status} />
                         <span className="muted">Dikirim {formatTanggal(berhasil.created_at)}</span>
                     </div>
+                    <p className="muted">{berhasil.langkah_berikutnya}</p>
                     <div className="flex flex-wrap gap-2">
                         <Link to="/dasbor" className="btn btn-primary">Buka beranda</Link>
                         <Link to={`/pendampingan/${berhasil.id}`} className="btn btn-secondary">Lihat detail</Link>
@@ -115,6 +148,7 @@ export default function OnboardingPage() {
     }
 
     if (sudahMengirim && terbaru) {
+        const km = terbaru.kader_minat[0];
         return (
             <div className="space-y-5">
                 <PageHeader judul="Orientasi Minat" teks="Permintaan pendampinganmu sudah dikirim." aksi={<Link to="/dasbor" className="btn btn-primary btn-sm">Buka beranda</Link>} />
@@ -125,17 +159,24 @@ export default function OnboardingPage() {
                     </div>
                     <div>
                         <h3 className="section-title mb-2">Minat yang dipilih</h3>
-                        <ul className="space-y-2">
-                            {terbaru.kader_minat.map((km) => (
-                                <li key={km.id}>
-                                    <span className="font-semibold">{km.minat?.nama}</span>{' '}
+                        {km && (
+                            <div className="space-y-1">
+                                <p className="flex flex-wrap items-center gap-2">
+                                    <span className="font-semibold">{km.minat?.nama}</span>
                                     {km.minat && <RumpunBadge rumpun={km.minat.rumpun} />}
-                                </li>
-                            ))}
-                        </ul>
+                                </p>
+                                <p className="text-sm"><strong>Motivasi:</strong> {km.motivasi}</p>
+                                <ul className="list-disc pl-5 text-sm">
+                                    {km.tujuan_awal.map((t, i) => <li key={i}>{t}</li>)}
+                                </ul>
+                            </div>
+                        )}
                     </div>
+                    <RingkasanRekomendasiMinat hasil={terbaru.tes_minat_hasil ?? hasil} />
                     <p>Fasilitator: <strong>{terbaru.fasilitator?.nama ?? 'Belum terhubung'}</strong></p>
                     {terbaru.alasan_pembatalan && <Alert variant="danger">Alasan pembatalan: {terbaru.alasan_pembatalan}</Alert>}
+                    {terbaru.alasan_pengakhiran && <Alert variant="warning">Alasan pengakhiran: {terbaru.alasan_pengakhiran}</Alert>}
+                    <p className="muted">{terbaru.langkah_berikutnya}</p>
                     <div className="flex flex-wrap gap-2">
                         <Link to={`/pendampingan/${terbaru.id}`} className="btn btn-secondary">Lihat detail pendampingan</Link>
                     </div>
@@ -144,51 +185,10 @@ export default function OnboardingPage() {
         );
     }
 
-    const toggle = (id: string) => {
-        const next = dipilih.includes(id)
-            ? dipilih.filter((x) => x !== id)
-            : dipilih.length >= 3 ? dipilih : [...dipilih, id];
-        setDipilih(next);
-        if (fasilitatorId) {
-            const rumpunBaru = Array.from(new Set(daftar.filter((m) => next.includes(m.id)).map((m) => m.rumpun)));
-            const fas = kandidatFasilitator.find((f) => f.id === fasilitatorId);
-            if (!fas || !rumpunBaru.every((r) => fas.rumpun.includes(r))) {
-                setFasilitatorId('');
-            }
-        }
-    };
-    const ubah = (id: string, patch: Partial<Pilihan>) => {
-        setData((prev) => {
-            const base: Pilihan = prev[id] ?? { motivasi: '', tujuan: [''] };
-            return { ...prev, [id]: { ...base, ...patch } };
-        });
-    };
-
-    const kirimUlang = (e: React.FormEvent) => {
-        e.preventDefault();
-        setServerError('');
-        setErrors({});
-        mutasi.mutate({ fasilitator_id: fasilitatorId || null });
-    };
-
-    const kirim = (e: React.FormEvent) => {
-        e.preventDefault();
-        setServerError('');
-        setErrors({});
-        mutasi.mutate({
-            fasilitator_id: fasilitatorId || null,
-            minat: dipilih.map((id) => ({
-                minat_id: id,
-                motivasi: (data[id]?.motivasi ?? '').trim(),
-                tujuan_awal: (data[id]?.tujuan ?? ['']).map((t) => t.trim()).filter(Boolean),
-            })),
-        });
-    };
-
     const pilihanFasilitator = (
         <div className="card space-y-3">
             <h3 className="section-title">Pilih satu Fasilitator</h3>
-            <p className="muted text-sm">Satu Fasilitator mendampingi seluruh minatmu. Pilihan di bawah hanya Fasilitator yang cakupan rumpunnya mencakup semua rumpun minat yang dipilih.</p>
+            <p className="muted text-sm">Satu Fasilitator mendampingi minatmu. Pilihan di bawah hanya Fasilitator yang cakupan rumpunnya mencakup rumpun minat yang dipilih.</p>
             <div>
                 <label htmlFor="fasilitator" className="label">Fasilitator</label>
                 <select id="fasilitator" className="input" value={fasilitatorId} onChange={(e) => setFasilitatorId(e.target.value)}>
@@ -212,6 +212,13 @@ export default function OnboardingPage() {
     );
 
     if (bisaAjukanUlang && terbaru) {
+        const km = terbaru.kader_minat[0];
+        const kirimUlang = (e: React.FormEvent) => {
+            e.preventDefault();
+            setServerError('');
+            setErrors({});
+            mutasi.mutate({ fasilitator_id: fasilitatorId || null });
+        };
         return (
             <div className="space-y-5">
                 <PageHeader
@@ -222,17 +229,19 @@ export default function OnboardingPage() {
                 <ErrorList errors={errors} />
                 <div className="card space-y-3">
                     <h3 className="section-title">Minat tersimpan</h3>
-                    <div className="space-y-3">
-                        {daftarMinatTersimpan.map((km) => (
-                            <div key={km.id} className="card card-sm">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <span className="font-semibold">{km.minat?.nama}</span>
-                                    {km.minat && <RumpunBadge rumpun={km.minat.rumpun} />}
-                                </div>
-                                <p className="muted text-sm mt-1">Motivasi: {km.motivasi}</p>
-                            </div>
-                        ))}
-                    </div>
+                    {km && (
+                        <div className="space-y-1">
+                            <p className="flex flex-wrap items-center gap-2">
+                                <span className="font-semibold">{km.minat?.nama}</span>
+                                {km.minat && <RumpunBadge rumpun={km.minat.rumpun} />}
+                            </p>
+                            <p className="text-sm"><strong>Motivasi:</strong> {km.motivasi}</p>
+                            <ul className="list-disc pl-5 text-sm">
+                                {km.tujuan_awal.map((t, i) => <li key={i}>{t}</li>)}
+                            </ul>
+                        </div>
+                    )}
+                    <RingkasanRekomendasiMinat hasil={terbaru.tes_minat_hasil ?? hasil} />
                     {terbaru.alasan_penolakan && <Alert variant="danger">Alasan penolakan: {terbaru.alasan_penolakan}</Alert>}
                     {terbaru.alasan_pembatalan && <Alert variant="danger">Alasan pembatalan: {terbaru.alasan_pembatalan}</Alert>}
                 </div>
@@ -249,14 +258,52 @@ export default function OnboardingPage() {
         );
     }
 
+    const pilihMinat = (id: string) => {
+        setDipilih(id);
+        if (fasilitatorId) {
+            const minatBaru = daftar.find((m) => m.id === id);
+            const fas = kandidatFasilitator.find((f) => f.id === fasilitatorId);
+            if (!minatBaru || !fas || !fas.rumpun.includes(minatBaru.rumpun)) {
+                setFasilitatorId('');
+            }
+        }
+    };
+    const pilihanUntuk = (id: string): Pilihan => data[id] ?? { motivasi: '', tujuan: [''] };
+    const ubah = (id: string, patch: Partial<Pilihan>) => {
+        setData((prev) => ({ ...prev, [id]: { ...pilihanUntuk(id), ...patch } }));
+    };
+
+    const kirim = (e: React.FormEvent) => {
+        e.preventDefault();
+        setServerError('');
+        setErrors({});
+        if (!minatTerpilih) {
+            setServerError('Pilih tepat 1 minat aktif.');
+            return;
+        }
+        const p = pilihanUntuk(minatTerpilih.id);
+        mutasi.mutate({
+            fasilitator_id: fasilitatorId || null,
+            minat: {
+                minat_id: minatTerpilih.id,
+                motivasi: p.motivasi.trim(),
+                tujuan_awal: p.tujuan.map((t) => t.trim()).filter(Boolean),
+            },
+        });
+    };
+
     const kelompok = daftar.reduce<Record<string, Minat[]>>((acc, m) => {
         acc[m.rumpun] = [...(acc[m.rumpun] ?? []), m];
         return acc;
     }, {});
+    const pilihan = minatTerpilih ? pilihanUntuk(minatTerpilih.id) : null;
 
     return (
         <div className="space-y-6">
-            <PageHeader judul="Orientasi Minat" teks="Pilih 1–3 minat aktif, isi motivasi dan tujuan awal, lalu pilih satu Fasilitator yang mencakup rumpun minatmu." />
+            <PageHeader
+                judul="Orientasi Minat"
+                teks="Pilih tepat 1 minat aktif, isi motivasi dan 1–3 tujuan awal, lalu pilih satu Fasilitator yang cakupan rumpunnya mencakup rumpun minatmu."
+            />
             {serverError && <Alert variant="danger">{serverError}</Alert>}
             <ErrorList errors={errors} />
 
@@ -265,103 +312,125 @@ export default function OnboardingPage() {
             ) : (
                 <form onSubmit={kirim} className="space-y-6">
                     <div className="card">
-                        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                            <h3 className="section-title">Pilih 1–3 minat</h3>
-                            <span className="chip">{dipilih.length}/3 dipilih</span>
-                        </div>
-                        <div className="space-y-5">
+                        <h3 className="section-title mb-1">Pilih 1 minat</h3>
+                        {hasil && hasil.rekomendasi.length > 0 && (
+                            <p className="muted text-sm mb-3">Rekomendasi Tes Minat hanya saran. Kamu tetap dapat memilih minat aktif lain.</p>
+                        )}
+                        <div className="space-y-5 mt-3">
                             {Object.entries(kelompok).map(([rumpun, items]) => (
                                 <fieldset key={rumpun}>
                                     <legend className="font-semibold mb-2">{items[0]?.rumpun_label ?? rumpun}</legend>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                         {items.map((m) => {
-                                            const aktif = dipilih.includes(m.id);
-                                            const penuh = dipilih.length >= 3 && !aktif;
-                                            const p = data[m.id] ?? { motivasi: '', tujuan: [''] };
+                                            const aktif = dipilih === m.id;
+                                            const direkomendasikan = rekomendasiIds.has(m.id);
                                             return (
-                                                <div key={m.id} className={`card card-sm ${aktif ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]' : ''} ${penuh ? 'opacity-60' : ''}`}>
-                                                    <label className="flex items-start gap-3 cursor-pointer min-h-11">
-                                                        <input type="checkbox" checked={aktif} disabled={penuh} onChange={() => toggle(m.id)} className="mt-1 w-5 h-5 accent-[var(--color-primary)]" />
+                                                <label
+                                                    key={m.id}
+                                                    className={`card card-sm min-h-11 cursor-pointer ${aktif ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]' : ''}`}
+                                                >
+                                                    <span className="flex items-start gap-3">
+                                                        <input
+                                                            type="radio"
+                                                            name="minat"
+                                                            value={m.id}
+                                                            checked={aktif}
+                                                            onChange={() => pilihMinat(m.id)}
+                                                            className="mt-1 h-5 w-5 shrink-0 accent-[var(--color-primary)]"
+                                                        />
                                                         <span>
                                                             <span className="flex flex-wrap items-center gap-2">
                                                                 <span className="font-semibold">{m.nama}</span>
                                                                 <RumpunBadge rumpun={m.rumpun} />
+                                                                {direkomendasikan && <span className="badge badge-success">Direkomendasikan</span>}
                                                             </span>
                                                             <span className="block muted mt-0.5">{m.deskripsi}</span>
-                                                            {penuh && <span className="block field-hint mt-1">Maksimal 3 minat</span>}
                                                         </span>
-                                                    </label>
-                                                    {aktif && (
-                                                        <div className="mt-3 pt-3 border-t border-[var(--color-border)] space-y-3">
-                                                            <div>
-                                                                <label htmlFor={`motivasi-${m.id}`} className="label">Motivasi (maks. 300 karakter)</label>
-                                                                <textarea
-                                                                    id={`motivasi-${m.id}`}
-                                                                    maxLength={300}
-                                                                    required
-                                                                    className="input"
-                                                                    value={p.motivasi}
-                                                                    onChange={(e) => ubah(m.id, { motivasi: e.target.value })}
-                                                                />
-                                                            </div>
-                                                            <div className="space-y-2">
-                                                                <span className="label">Tujuan awal (1–3, masing-masing maks. 200 karakter)</span>
-                                                                {p.tujuan.map((t, idx) => (
-                                                                    <div key={idx} className="flex gap-2">
-                                                                        <input
-                                                                            type="text"
-                                                                            maxLength={200}
-                                                                            required={idx === 0}
-                                                                            placeholder={`Tujuan ${idx + 1}`}
-                                                                            aria-label={`Tujuan ${idx + 1} untuk ${m.nama}`}
-                                                                            className="input"
-                                                                            value={t}
-                                                                            onChange={(e) => {
-                                                                                const baru = [...p.tujuan];
-                                                                                baru[idx] = e.target.value;
-                                                                                ubah(m.id, { tujuan: baru });
-                                                                            }}
-                                                                        />
-                                                                        {p.tujuan.length > 1 && (
-                                                                            <button
-                                                                                type="button"
-                                                                                className="btn btn-secondary btn-sm"
-                                                                                onClick={() => ubah(m.id, { tujuan: p.tujuan.filter((_, i) => i !== idx) })}
-                                                                            >
-                                                                                Hapus
-                                                                            </button>
-                                                                        )}
-                                                                    </div>
-                                                                ))}
-                                                                {p.tujuan.length < 3 && (
-                                                                    <button
-                                                                        type="button"
-                                                                        className="btn btn-secondary btn-sm"
-                                                                        onClick={() => ubah(m.id, { tujuan: [...p.tujuan, ''] })}
-                                                                    >
-                                                                        Tambah tujuan
-                                                                    </button>
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                    )}
-                                                </div>
+                                                    </span>
+                                                </label>
                                             );
                                         })}
                                     </div>
                                 </fieldset>
                             ))}
                         </div>
-                        {dipilih.length >= 3 && <p className="field-hint mt-3">Batas 3 minat sudah tercapai. Hapus salah satu minat untuk memilih yang lain.</p>}
                     </div>
+
+                    {minatTerpilih && pilihan && (
+                        <div className="card space-y-4">
+                            <div>
+                                <h3 className="section-title">Konteks minat</h3>
+                                <p className="mt-1 flex flex-wrap items-center gap-2">
+                                    <span className="font-semibold">{minatTerpilih.nama}</span>
+                                    <RumpunBadge rumpun={minatTerpilih.rumpun} />
+                                </p>
+                            </div>
+                            <div>
+                                <label htmlFor="motivasi" className="label">Motivasi (maks. 300 karakter)</label>
+                                <textarea
+                                    id="motivasi"
+                                    rows={4}
+                                    maxLength={300}
+                                    required
+                                    className="input"
+                                    value={pilihan.motivasi}
+                                    onChange={(e) => ubah(minatTerpilih.id, { motivasi: e.target.value })}
+                                />
+                                <p className="field-hint">{pilihan.motivasi.length}/300 karakter</p>
+                            </div>
+                            <div className="space-y-2">
+                                <span className="label">Tujuan awal (1–3, masing-masing maks. 200 karakter)</span>
+                                {pilihan.tujuan.map((t, idx) => (
+                                    <div key={idx} className="flex gap-2">
+                                        <input
+                                            type="text"
+                                            maxLength={200}
+                                            required={idx === 0}
+                                            placeholder={`Tujuan ${idx + 1}`}
+                                            aria-label={`Tujuan ${idx + 1} untuk ${minatTerpilih.nama}`}
+                                            className="input"
+                                            value={t}
+                                            onChange={(e) => {
+                                                const baru = [...pilihan.tujuan];
+                                                baru[idx] = e.target.value;
+                                                ubah(minatTerpilih.id, { tujuan: baru });
+                                            }}
+                                        />
+                                        {pilihan.tujuan.length > 1 && (
+                                            <button
+                                                type="button"
+                                                className="btn btn-secondary btn-sm"
+                                                onClick={() => ubah(minatTerpilih.id, { tujuan: pilihan.tujuan.filter((_, i) => i !== idx) })}
+                                            >
+                                                Hapus
+                                            </button>
+                                        )}
+                                    </div>
+                                ))}
+                                {pilihan.tujuan.length < 3 && (
+                                    <button
+                                        type="button"
+                                        className="btn btn-secondary btn-sm"
+                                        onClick={() => ubah(minatTerpilih.id, { tujuan: [...pilihan.tujuan, ''] })}
+                                    >
+                                        Tambah tujuan
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    )}
 
                     {pilihanFasilitator}
 
                     <div className="flex flex-wrap gap-2">
-                        <button type="submit" className="btn btn-primary" disabled={dipilih.length < 1 || dipilih.length > 3 || mutasi.isPending}>
+                        <button type="submit" className="btn btn-primary" disabled={!minatTerpilih || mutasi.isPending}>
                             {mutasi.isPending ? 'Mengirim…' : 'Simpan & lanjut'}
                         </button>
-                        <button type="button" className="btn btn-secondary" onClick={() => navigate('/dasbor')}>Kembali ke beranda</button>
+                        {user?.onboarding_selesai ? (
+                            <Link to="/dasbor" className="btn btn-secondary">Kembali ke beranda</Link>
+                        ) : (
+                            <Link to="/onboarding/tes-minat/hasil" className="btn btn-secondary">Lihat hasil rekomendasi</Link>
+                        )}
                     </div>
                 </form>
             )}

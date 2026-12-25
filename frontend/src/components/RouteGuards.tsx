@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext';
+import { ruteDiizinkanKader, ruteKader } from '../lib/rute';
 import type { Role } from '../lib/types';
 import { Loading } from './Loading';
 import type { ReactNode } from 'react';
@@ -16,12 +17,9 @@ export function RequireAuth({ children }: { children: ReactNode }) {
         return <>{children}</>;
     }
     if (user.role === 'kader') {
-        const path = location.pathname;
-        if (!user.profil && path !== '/lengkapi-biodata') {
-            return <Navigate to="/lengkapi-biodata" replace />;
-        }
-        if (user.profil && !user.onboarding_selesai && path !== '/onboarding' && path !== '/lengkapi-biodata') {
-            return <Navigate to="/onboarding" replace />;
+        const target = ruteKader(user);
+        if (target && !ruteDiizinkanKader(user, location.pathname)) {
+            return <Navigate to={target} replace />;
         }
     }
     return <>{children}</>;

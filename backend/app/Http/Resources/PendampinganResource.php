@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\TesMinatService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -36,6 +37,10 @@ class PendampinganResource extends JsonResource
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];
+
+        if (in_array($this->viewerRole, ['kader', 'fasilitator', 'admin'], true) && $this->kader) {
+            $data['tes_minat_hasil'] = app(TesMinatService::class)->hasilUntukKader($this->kader);
+        }
 
         if ($this->relationLoaded('siklusMinat')) {
             $mentorMap = $this->extra['mentor_tersedia_map'] ?? [];

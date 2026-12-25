@@ -189,6 +189,7 @@ class PendampinganController extends Controller
     {
         return [
             'kader.kaderProfile',
+            'kader.tesMinatHasil',
             'fasilitator',
             'kaderMinat.minat',
             'siklusMinat.kader',
