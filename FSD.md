@@ -2,11 +2,11 @@
 
 > **Proyek:** Platform Digital Perkaderan IMM Uinsa Surabaya  
 > **Dokumen:** Dokumen Spesifikasi Fungsional (FSD)  
-> **Versi:** 0.15 (Draf)  
+> **Versi:** 0.16 (Draf)  
 > **Status:** Draf  
 > **Pemilik:** Bidang Perkaderan, IMM Uinsa Surabaya (Pemilik Produk)  
-> **Terakhir Diperbarui:** 23 Desember 2026  
-> **Terkait:** [PRD](./PRD.md) v0.11, [BRD](./BRD.md) v0.9, [TSD](./TSD.md) v0.8, [DESIGN](./DESIGN.md) v0.29
+> **Terakhir Diperbarui:** 25 Desember 2026  
+> **Terkait:** [PRD](./PRD.md) v0.12, [BRD](./BRD.md) v0.10, [TSD](./TSD.md) v0.9, [DESIGN](./DESIGN.md) v0.30
 
 ---
 
@@ -30,6 +30,7 @@ Dokumen ini menetapkan perilaku tepat setiap fitur: pelaku, prakondisi, alur, at
 | FS-010 | Ekspor Laporan | PR-010 | P1 |
 | FS-011 | Notifikasi WhatsApp & Sinkronisasi Kalender | PR-011 | P2 |
 | FS-012 | Halaman Informasi Publik | PR-012 | P0 |
+| FS-013 | Tes Minat & Rekomendasi Minat | PR-013 | P0 |
 
 ---
 
@@ -39,7 +40,9 @@ Dokumen ini menetapkan perilaku tepat setiap fitur: pelaku, prakondisi, alur, at
 
 | Kapabilitas | Kader | Fasilitator | Mentor | Admin Perkaderan |
 |-------------|-------|-------------|--------|-------------------|
-| Mendaftar mandiri, melengkapi biodata, memilih 1–3 minat & satu Fasilitator | Ya | — | — | — |
+| Mendaftar mandiri, melengkapi biodata, mengerjakan Tes Minat, memilih tepat 1 minat & satu Fasilitator | Ya | — | — | — |
+| Mengerjakan & mengulang Tes Minat (sebelum onboarding dikirim) | Ya | — | — | — |
+| Melihat hasil Tes Minat & rekomendasi minat | Ya (miliknya) | Ya (binaannya) | — | Ya |
 | Melihat profil sendiri | Ya | Ya | Ya | Ya |
 | Mengakses dasbor setelah onboarding selesai | Ya | Ya | Ya | Ya |
 | Menerima/menolak permintaan pendampingan yang ditujukan | — | Ya | — | — |
@@ -64,13 +67,13 @@ Dokumen ini menetapkan perilaku tepat setiap fitur: pelaku, prakondisi, alur, at
 | Menerima notifikasi | Ya (miliknya) | Ya (miliknya) | Ya (miliknya) | Ya (miliknya + peringatan Admin) |
 | Mengekspor laporan | — | — | — | Ya |
 
-> Halaman informasi publik (`/`) dapat diakses tanpa masuk oleh siapa pun. **Gerbang onboarding:** Kader yang belum menyelesaikan biodata, pemilihan 1–3 minat, dan pengiriman pilihan Fasilitator tidak dapat mengakses dasbor atau data Kader lain; frontend selalu mengarahkannya ke layar onboarding dan backend menolak akses data Kader dengan 403 `ONBOARDING_REQUIRED`. Setelah onboarding dikirim (meskipun permintaan masih `menunggu` atau `belum_terhubung`), gerbang terbuka. Semua pembatasan lain wajib diperiksa di sisi server, bukan hanya disembunyikan di antarmuka.
+> Halaman informasi publik (`/`) dapat diakses tanpa masuk oleh siapa pun. **Gerbang onboarding:** Kader yang belum menyelesaikan biodata, Tes Minat, pemilihan tepat 1 minat, dan pengiriman pilihan Fasilitator tidak dapat mengakses dasbor atau data Kader lain; frontend selalu mengarahkannya ke layar onboarding yang sesuai dan backend menolak akses data Kader dengan 403 `ONBOARDING_REQUIRED`. Setelah onboarding dikirim (meskipun permintaan masih `menunggu` atau `belum_terhubung`), gerbang terbuka. Kader yang sudah menyelesaikan onboarding sebelum fitur Tes Minat berlaku dikecualikan dari kewajiban tes retroaktif. Semua pembatasan lain wajib diperiksa di sisi server, bukan hanya disembunyikan di antarmuka.
 
 ### 2.2 Ruang Lingkup Data per Peran
 
 - **Pengunjung publik:** hanya konten informasi publik statis; tidak ada data pribadi, data Kader, kontak Mentor, atau data operasional.
-- **Kader:** profilnya sendiri, daftar minat pilihannya, pendampingan miliknya, 3 penugasan, catatan sesi, refleksi sesi, siklus minat miliknya (rujukan Mentor tanpa kontak Mentor, seluruh catatan pertemuan Mentor, refleksi & rencana aksi, asesmen), dan notifikasinya sendiri.
-- **Fasilitator:** pendampingan yang saat ini ditugaskan kepadanya beserta seluruh data Kader tersebut (profil, minat, 3 penugasan, sesi, siklus minat, rujukan, catatan pertemuan, refleksi & rencana aksi, asesmen, kontak Mentor pada rujukan); setelah pengalihan, ia kehilangan akses ke pendampingan tersebut dan seluruh riwayatnya.
+- **Kader:** profilnya sendiri, hasil dan riwayat percobaan Tes Minat serta rekomendasi minatnya, minat tunggal pilihannya, pendampingan miliknya, 3 penugasan, catatan sesi, refleksi sesi, siklus minat miliknya (rujukan Mentor tanpa kontak Mentor, seluruh catatan pertemuan Mentor, refleksi & rencana aksi, asesmen), dan notifikasinya sendiri.
+- **Fasilitator:** pendampingan yang saat ini ditugaskan kepadanya beserta seluruh data Kader tersebut (profil, hasil Tes Minat/rekomendasi, minat, 3 penugasan, sesi, siklus minat, rujukan, catatan pertemuan, refleksi & rencana aksi, asesmen, kontak Mentor pada rujukan); setelah pengalihan, ia kehilangan akses ke pendampingan tersebut dan seluruh riwayatnya.
 - **Mentor:** hanya rujukan yang ditujukan kepadanya beserta konteks Kader yang melekat pada rujukan (nama, minat dan rumpun, motivasi, tujuan awal, alasan/kebutuhan, catatan Fasilitator) dan catatan pertemuan yang ia tulis; tidak menerima NIM atau nomor WhatsApp Kader; dapat melihat kontak miliknya sendiri.
 - **Admin Perkaderan:** seluruh data operasional dan laporan. Kata sandi sementara tidak pernah ditampilkan kembali setelah dibuat.
 
@@ -88,7 +91,7 @@ Dokumen ini menetapkan perilaku tepat setiap fitur: pelaku, prakondisi, alur, at
   - Rujukan Mentor: `menunggu`, `diterima`, `ditolak`, `dibatalkan`, `selesai`.
   - Akun: `aktif`, `nonaktif`.
   - Peran: `kader`, `fasilitator`, `mentor`, `admin`.
-- **Struktur domain:** satu Pendampingan memiliki 1–3 Kader Minat (minat yang dipilih), satu Rencana Pengembangan berisi maksimal/target 3 Penugasan, dan banyak Sesi Pendampingan. Setiap Kader Minat memiliki satu Siklus Minat aktif pada satu waktu; siklus memiliki Rujukan Mentor, Catatan Pertemuan Mentor, Refleksi & Rencana Aksi Kader, serta Asesmen Awal/Akhir. Siklus terminal dapat diganti siklus baru untuk minat yang sama tanpa mengulang 3 penugasan.
+- **Struktur domain:** sebelum orientasi minat, Kader memiliki riwayat percobaan Tes Minat. Satu Pendampingan memiliki tepat 1 Kader Minat (minat tunggal yang dipilih), satu Rencana Pengembangan berisi maksimal/target 3 Penugasan, dan banyak Sesi Pendampingan. Minat Kader memiliki satu Siklus Minat aktif pada satu waktu; siklus memiliki Rujukan Mentor, Catatan Pertemuan Mentor, Refleksi & Rencana Aksi Kader, serta Asesmen Awal/Akhir. Siklus terminal dapat diganti siklus baru untuk minat yang sama tanpa mengulang 3 penugasan.
 
 **Definisi perhitungan dan ambang**
 
@@ -137,45 +140,52 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 
 - **Terkait:** PR-001, BR-002 (katalog dari BR-001; Lampiran A PRD)
 - **Aktor:** Kader (utama), Admin (penerima notifikasi)
-- **Prakondisi:** Aplikasi tersedia. Untuk tahap pemilihan minat/Fasilitator, tersedia sedikitnya satu minat `aktif`; setiap rumpun memiliki sedikitnya satu Fasilitator `aktif`; bila tidak ada, Kader tetap dapat menyimpan biodata dan sistem menampilkan keadaan kosong/antrean Admin.
+- **Prakondisi:** Aplikasi tersedia. Untuk tahap Tes Minat, bank soal aktif tersedia (seeder). Untuk tahap pemilihan minat/Fasilitator, tersedia sedikitnya satu minat `aktif`; setiap rumpun memiliki sedikitnya satu Fasilitator `aktif`; bila tidak ada, Kader tetap dapat menyimpan biodata dan sistem menampilkan keadaan kosong/antrean Admin.
 
 #### Alur Utama
 1. Kader membuka formulir pendaftaran dan membuat username unik serta kata sandi (dengan konfirmasi). Tidak ada biodata lain yang diminta saat mendaftar.
 2. Sistem memvalidasi username dan kekuatan kata sandi, membuat akun Kader berstatus `aktif`, membuat sesi masuk, dan membuat notifikasi Admin "Kader baru mendaftar".
-3. Kader diarahkan ke layar **Lengkapi Biodata**; dasbor belum dapat diakses. Kader mengisi nama lengkap, email, NIM, nomor WhatsApp, dan angkatan. Setelah berhasil, Kader diarahkan ke orientasi onboarding.
-4. Kader memilih 1–3 minat aktif (boleh lintas rumpun); setiap minat menampilkan rumpun secara otomatis. Untuk setiap minat, Kader mengisi motivasi (maks. 300 karakter) dan 1–3 tujuan awal (masing-masing maks. 200 karakter).
-5. Kader memilih **tepat satu Fasilitator** dari daftar Fasilitator `aktif` yang kapasitasnya tersedia dan cakupan rumpunnya mencakup semua rumpun minat yang dipilih, atau memilih "tanpa preferensi". Daftar hanya menampilkan Fasilitator yang memenuhi syarat cakupan rumpun dan menampilkan nama Fasilitator serta beban Kader aktif terhadap kapasitas.
-6. Saat onboarding dikirim, sistem memeriksa ulang seluruh syarat dalam satu transaksi:
-   - Bila Fasilitator dipilih dan masih memenuhi syarat (aktif, kapasitas Kader aktif tersedia, cakupan rumpun mencakup semua rumpun minat Kader): dibuat satu permintaan pendampingan berstatus `menunggu` untuk Kader tersebut.
-   - Bila tanpa preferensi: sistem memilih Fasilitator aktif yang cakupan rumpunnya mencakup semua rumpun minat Kader dengan jumlah Kader aktif paling sedikit; bila sama, dipilih ID Fasilitator terkecil; bila tidak ada yang memenuhi syarat, status `belum_terhubung`.
+3. Kader diarahkan ke layar **Lengkapi Biodata**; dasbor belum dapat diakses. Kader mengisi nama lengkap, email, NIM, nomor WhatsApp, dan angkatan. Setelah berhasil, Kader diarahkan ke **Tes Minat** (FS-013).
+4. Kader menyelesaikan Tes Minat; setelah dikirim, sistem menampilkan rekomendasi 3 minat teratas. Kader menekan "Lanjut pilih minat" dan masuk ke orientasi onboarding. (Tes Minat wajib; bila belum selesai, onboarding belum dapat dikirim.)
+5. Kader memilih **tepat 1 minat aktif** dari 20 minat; seluruh minat aktif tetap dapat dipilih meskipun rekomendasi menampilkan 3 minat teratas. Minat menampilkan rumpun secara otomatis. Kader mengisi motivasi (maks. 300 karakter) dan 1–3 tujuan awal (masing-masing maks. 200 karakter) untuk minat tersebut.
+6. Kader memilih **tepat satu Fasilitator** dari daftar Fasilitator `aktif` yang kapasitasnya tersedia dan cakupan rumpunnya mencakup rumpun minat yang dipilih, atau memilih "tanpa preferensi". Daftar hanya menampilkan Fasilitator yang memenuhi syarat cakupan rumpun dan menampilkan nama Fasilitator serta beban Kader aktif terhadap kapasitas.
+7. Saat onboarding dikirim, sistem memeriksa ulang seluruh syarat dalam satu transaksi:
+   - Kader memiliki hasil Tes Minat terakhir dan memilih tepat 1 minat aktif.
+   - Bila Fasilitator dipilih dan masih memenuhi syarat (aktif, kapasitas Kader aktif tersedia, cakupan rumpun mencakup rumpun minat Kader): dibuat satu permintaan pendampingan berstatus `menunggu` untuk Kader tersebut.
+   - Bila tanpa preferensi: sistem memilih Fasilitator aktif yang cakupan rumpunnya mencakup rumpun minat Kader dengan jumlah Kader aktif paling sedikit; bila sama, dipilih ID Fasilitator terkecil; bila tidak ada yang memenuhi syarat, status `belum_terhubung`.
    - Bila tidak ada Fasilitator memenuhi syarat: status `belum_terhubung` dan masuk antrean Admin.
-7. Sistem menyimpan Kader Minat (1–3 minat beserta motivasi dan tujuan awal). Setelah onboarding dikirim, status onboarding Kader menjadi selesai dan dasbor Kader dapat diakses.
-8. Sistem menampilkan halaman konfirmasi berisi daftar minat, rumpun, Fasilitator pilihan/otomatis, status permintaan, dan langkah berikutnya.
+8. Sistem menyimpan satu Kader Minat (minat beserta motivasi dan tujuan awal). Setelah onboarding dikirim, status onboarding Kader menjadi selesai dan dasbor Kader dapat diakses.
+9. Sistem menampilkan halaman konfirmasi berisi minat, rumpun, rekomendasi Tes Minat, Fasilitator pilihan/otomatis, status permintaan, dan langkah berikutnya.
 
 #### Alur Alternatif
-- **A1 — Tanpa preferensi:** sistem memilih Fasilitator aktif yang cakupan rumpunnya mencakup semua rumpun minat Kader dengan beban Kader aktif terendah; Kader tidak perlu memilih.
+- **A1 — Tanpa preferensi:** sistem memilih Fasilitator aktif yang cakupan rumpunnya mencakup rumpun minat Kader dengan beban Kader aktif terendah; Kader tidak perlu memilih.
 - **A2 — Tidak ada Fasilitator memenuhi syarat:** permintaan dibuat `belum_terhubung`; Kader tetap dapat masuk dasbor dan melihat status.
-- **A3 — Kader memilih lebih dari satu minat:** tetap satu permintaan pendampingan dan satu Fasilitator untuk semua minat selama cakupan rumpunnya mencakup semua rumpun minat Kader; tidak ada pembatasan 2 minat per Fasilitator.
-- **A4 — Kader belum menyelesaikan onboarding:** akun tetap `aktif`; setiap upaya membuka dasbor atau data Kader lain diarahkan ke layar onboarding. Backend menolak akses data dengan 403 `ONBOARDING_REQUIRED`.
-- **A5 — Kader tidak menemukan Fasilitator yang diinginkan setelah ditolak:** Kader memilih Fasilitator lain melalui FS-002; daftar minat yang sudah tersimpan dipakai ulang.
-- **A6 — Kader belum bisa memilih minat karena katalog belum aktif:** halaman onboarding menampilkan "Belum ada minat aktif. Silakan hubungi Admin Perkaderan."; biodata tetap tersimpan; onboarding belum selesai.
+- **A3 — Kader memilih minat di luar rekomendasi:** diperbolehkan selama minat aktif; rekomendasi hanya saran, bukan pembatasan pilihan.
+- **A4 — Kader belum menyelesaikan onboarding:** akun tetap `aktif`; setiap upaya membuka dasbor atau data Kader lain diarahkan ke layar onboarding yang sesuai (biodata, Tes Minat, atau orientasi minat). Backend menolak akses data dengan 403 `ONBOARDING_REQUIRED`.
+- **A5 — Kader tidak menemukan Fasilitator yang diinginkan setelah ditolak:** Kader memilih Fasilitator lain melalui FS-002; minat yang sudah tersimpan dipakai ulang.
+- **A6 — Kader belum bisa memilih minat karena katalog belum aktif:** halaman onboarding menampilkan "Belum ada minat aktif. Silakan hubungi Admin Perkaderan."; biodata dan Tes Minat tetap tersimpan; onboarding belum selesai.
+- **A7 — Kader belum menyelesaikan Tes Minat:** Kader tetap berada di alur Tes Minat; pengiriman onboarding ditolak 409 `BELUM_TES_MINAT` selama hasil tes belum ada.
+- **A8 — Kader mencoba mengirim lebih dari satu minat:** ditolak validasi karena Kader hanya boleh memilih tepat 1 minat.
 
 #### Alur Kesalahan / Pengecualian
 - **E1 — Isian tidak valid:** tampilkan kesalahan per kolom; tidak ada akun/profil/permintaan yang dibuat.
 - **E2 — Username sudah digunakan, atau email/NIM sudah terdaftar saat melengkapi biodata:** tolak dengan pesan kolom; akun/profil tidak dibuat.
-- **E3 — Fasilitator pilihan tidak lagi memenuhi syarat (kapasitas penuh/nonaktif/cakupan rumpun tidak mencakup semua rumpun minat) saat onboarding dikirim:** tolak seluruh pengiriman dengan pesan "Fasilitator yang dipilih sudah tidak tersedia atau tidak mencakup rumpun minatmu. Pilih Fasilitator lain atau gunakan rekomendasi sistem."; Kader dapat mengubah pilihan tanpa kehilangan isian lain.
+- **E3 — Fasilitator pilihan tidak lagi memenuhi syarat (kapasitas penuh/nonaktif/cakupan rumpun tidak mencakup rumpun minat) saat onboarding dikirim:** tolak seluruh pengiriman dengan pesan "Fasilitator yang dipilih sudah tidak tersedia atau tidak mencakup rumpun minatmu. Pilih Fasilitator lain atau gunakan rekomendasi sistem."; Kader dapat mengubah pilihan tanpa kehilangan isian lain.
 - **E4 — Gagal menyimpan karena gangguan server:** tidak ada akun/permintaan setengah jadi; tampilkan pesan umum dan izinkan mencoba lagi.
 - **E5 — Kader sudah memiliki pendampingan berstatus `menunggu`, `belum_terhubung`, atau `aktif`:** pengiriman onboarding/permintaan baru ditolak dengan pesan "Kamu masih memiliki permintaan atau pendampingan yang berjalan."
+- **E6 — Kader mengirim onboarding sebelum Tes Minat selesai:** ditolak 409 `BELUM_TES_MINAT` dengan pesan "Selesaikan Tes Minat terlebih dahulu."; Kader diarahkan ke layar Tes Minat.
+- **E7 — Kader memilih 0 atau lebih dari 1 minat:** ditolak validasi dengan pesan "Pilih tepat 1 minat aktif."
 
 #### Aturan Bisnis
-- **FS001-R1:** Akun Kader langsung aktif setelah pendaftaran username dan password valid; tidak memerlukan persetujuan Admin. Biodata, minat, dan pilihan Fasilitator wajib dikirim sebelum dasbor terbuka (gerbang onboarding).
+- **FS001-R1:** Akun Kader langsung aktif setelah pendaftaran username dan password valid; tidak memerlukan persetujuan Admin. Biodata, Tes Minat, minat, dan pilihan Fasilitator wajib dikirim sebelum dasbor terbuka (gerbang onboarding).
 - **FS001-R2:** Minat yang dapat dipilih hanya minat `aktif`; setiap minat terpetakan ke tepat satu rumpun; rumpun tidak dapat diubah Kader. Minat dan pilihan Fasilitator tidak dapat diubah sendiri oleh Kader setelah onboarding dikirim (kecuali memilih ulang Fasilitator setelah penolakan melalui FS-002).
-- **FS001-R3:** 1–3 minat per Kader; minat duplikat ditolak.
-- **FS001-R4:** Setiap minat wajib memiliki motivasi (maks. 300 karakter) dan 1–3 tujuan awal (masing-masing maks. 200 karakter).
+- **FS001-R3:** Kader memilih **tepat 1 minat**; pilihan kosong atau lebih dari satu minat ditolak.
+- **FS001-R4:** Minat yang dipilih wajib memiliki motivasi (maks. 300 karakter) dan 1–3 tujuan awal (masing-masing maks. 200 karakter).
 - **FS001-R5:** Satu permintaan pendampingan per Kader (bukan per minat). Satu Kader hanya boleh memiliki satu pendampingan berstatus `menunggu`, `belum_terhubung`, atau `aktif`.
-- **FS001-R6:** Fasilitator memenuhi syarat = akun `aktif` berperan Fasilitator, jumlah Kader dengan pendampingan `aktif` < kapasitas, dan cakupan rumpunnya memuat semua rumpun minat yang dipilih Kader. Cakupan rumpun Fasilitator diatur Admin dan berisi satu sampai empat rumpun; setiap rumpun wajib memiliki sedikitnya satu Fasilitator aktif.
-- **FS001-R7:** Beban untuk rekomendasi otomatis = jumlah pendampingan berstatus `aktif` milik Fasilitator (jumlah Kader aktif). Kandidat rekomendasi hanya Fasilitator yang memenuhi syarat cakupan rumpun Kader.
+- **FS001-R6:** Fasilitator memenuhi syarat = akun `aktif` berperan Fasilitator, jumlah Kader dengan pendampingan `aktif` < kapasitas, dan cakupan rumpunnya memuat rumpun minat yang dipilih Kader. Cakupan rumpun Fasilitator diatur Admin dan berisi satu sampai empat rumpun; setiap rumpun wajib memiliki sedikitnya satu Fasilitator aktif.
+- **FS001-R7:** Beban untuk rekomendasi otomatis = jumlah pendampingan berstatus `aktif` milik Fasilitator (jumlah Kader aktif). Kandidat rekomendasi hanya Fasilitator yang memenuhi syarat cakupan rumpun minat Kader.
 - **FS001-R8:** Kapasitas dan cakupan rumpun diperiksa saat Kader mengirim onboarding, saat Fasilitator menerima, dan saat Admin menugaskan/mengalihkan; bila Kader memilih "tanpa preferensi" dan tidak ada Fasilitator yang memenuhi syarat kapasitas maupun cakupan, permintaan menjadi `belum_terhubung`.
+- **FS001-R9:** Tes Minat adalah prasyarat pengiriman onboarding; hasil tes terakhir yang dipakai. Kader yang sudah menyelesaikan onboarding sebelum fitur Tes Minat berlaku tidak wajib mengikuti tes retroaktif.
 
 #### Isian & Validasi
 
@@ -189,45 +199,48 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 | `nim` | teks | Ya saat lengkapi biodata | 5–30 alfanumerik, unik | "NIM harus 5–30 karakter alfanumerik." / "NIM sudah terdaftar." |
 | `whatsapp` | teks | Ya saat lengkapi biodata | Format Indonesia, normalisasi `628…` | "Nomor WhatsApp tidak valid. Gunakan format 08… atau 628…." |
 | `angkatan` | angka | Ya saat lengkapi biodata | 4 digit, 2000–tahun berjalan+1 | "Angkatan harus tahun 4 digit antara 2000 dan {tahun+1}." |
-| `minat_ids` | pilihan | Ya | 1–3, semuanya `aktif`, unik | "Pilih 1–3 minat aktif tanpa duplikat." |
-| `motivasi[minat]` | teks | Ya | maks. 300 karakter | "Motivasi untuk {minat} wajib diisi (maks. 300 karakter)." |
-| `tujuan_awal[minat][]` | teks | Ya | 1–3 tujuan per minat, masing-masing maks. 200 karakter | "Isi 1–3 tujuan awal untuk {minat}; setiap tujuan maks. 200 karakter." |
-| `fasilitator_id` | pilihan | Tidak | Satu Fasilitator `aktif` yang memenuhi syarat (kapasitas tersedia dan cakupan rumpun mencakup semua rumpun minat Kader) atau kosong (tanpa preferensi) | "Fasilitator yang dipilih sudah tidak tersedia atau tidak mencakup rumpun minatmu. Pilih Fasilitator lain atau gunakan rekomendasi sistem." |
+| `minat_id` | pilihan | Ya | Tepat 1 minat `aktif` | "Pilih tepat 1 minat aktif." |
+| `motivasi` | teks | Ya | maks. 300 karakter | "Motivasi wajib diisi (maks. 300 karakter)." |
+| `tujuan_awal[]` | teks | Ya | 1–3 tujuan, masing-masing maks. 200 karakter | "Isi 1–3 tujuan awal; setiap tujuan maks. 200 karakter." |
+| `fasilitator_id` | pilihan | Tidak | Satu Fasilitator `aktif` yang memenuhi syarat (kapasitas tersedia dan cakupan rumpun mencakup rumpun minat Kader) atau kosong (tanpa preferensi) | "Fasilitator yang dipilih sudah tidak tersedia atau tidak mencakup rumpun minatmu. Pilih Fasilitator lain atau gunakan rekomendasi sistem." |
 
 #### Keadaan Antarmuka
 - **Memuat:** kerangka formulir dan katalog; tombol "Daftar…" dan "Simpan & lanjut" nonaktif saat mengirim.
-- **Kosong:** belum ada minat aktif → "Belum ada minat aktif. Silakan hubungi Admin Perkaderan."; belum ada Fasilitator tersedia → daftar menampilkan "Belum ada Fasilitator tersedia. Pilih 'Tanpa preferensi' agar Admin menugaskan." atau "Belum ada Fasilitator tersedia untuk rumpun minat yang dipilih. Pilih 'Tanpa preferensi' agar Admin menugaskan."; belum ada permintaan → "Kamu belum memilih minat."
+- **Kosong:** belum ada minat aktif → "Belum ada minat aktif. Silakan hubungi Admin Perkaderan."; belum ada Fasilitator tersedia → daftar menampilkan "Belum ada Fasilitator tersedia. Pilih 'Tanpa preferensi' agar Admin menugaskan." atau "Belum ada Fasilitator tersedia untuk rumpun minat yang dipilih. Pilih 'Tanpa preferensi' agar Admin menugaskan."; belum ada Tes Minat → "Tes Minat belum tersedia. Hubungi Admin Perkaderan."; belum ada permintaan → "Kamu belum memilih minat."
 - **Kesalahan:** pesan per kolom; pesan umum di atas formulir bila server gagal.
 - **Berhasil:** "Pendaftaran berhasil. Akunmu sudah aktif." → setelah onboarding: "Onboarding selesai. Status permintaanmu: Menunggu respons" atau "Belum terhubung".
 - **Hak akses:** formulir pendaftaran publik; layar onboarding hanya untuk Kader yang sudah masuk; dasbor dan menu lain terkunci sampai onboarding selesai.
 
 #### Efek Samping
 - Membuat akun Kader `aktif`, sesi masuk, dan notifikasi Admin "Kader baru mendaftar".
-- Menyimpan Kader Minat (1–3); membuat satu Pendampingan (`menunggu` atau `belum_terhubung`).
+- Menyimpan tepat 1 Kader Minat; membuat satu Pendampingan (`menunggu` atau `belum_terhubung`).
 - Membuat notifikasi dalam aplikasi untuk Fasilitator yang menerima permintaan `menunggu`.
 - Tidak ada notifikasi untuk Kader saat permintaan dibuat selain tampilan konfirmasi.
 
 #### Kriteria Penerimaan
 - [ ] Pendaftaran cukup username dan password; akun langsung `aktif` tanpa persetujuan Admin; login menggunakan username.
-- [ ] Kader tidak dapat membuka dasbor atau memilih minat sebelum biodata lengkap; setelah onboarding dikirim, dasbor dapat diakses meski permintaan belum diterima.
-- [ ] Kader memilih 1–3 minat aktif; rumpun tampil otomatis; motivasi dan 1–3 tujuan awal wajib per minat.
-- [ ] Kader memilih tepat satu Fasilitator aktif dengan kapasitas tersedia dan cakupan rumpun yang mencakup semua rumpun minat Kader, atau tanpa preferensi.
+- [ ] Kader tidak dapat membuka dasbor atau memilih minat sebelum biodata lengkap dan Tes Minat selesai; setelah onboarding dikirim, dasbor dapat diakses meski permintaan belum diterima.
+- [ ] Kader memilih tepat 1 minat aktif dari 20 minat; rekomendasi Tes Minat tampil sebagai saran; rumpun tampil otomatis; motivasi dan 1–3 tujuan awal wajib untuk minat tersebut.
+- [ ] Kader memilih tepat satu Fasilitator aktif dengan kapasitas tersedia dan cakupan rumpun yang mencakup rumpun minat Kader, atau tanpa preferensi.
 - [ ] Onboarding membuat satu permintaan pendampingan per Kader, bukan satu per minat; status `menunggu`/`belum_terhubung` sesuai aturan.
-- [ ] Pilihan Fasilitator yang tidak mencakup seluruh rumpun minat Kader tidak ditampilkan dan ditolak server; pilihan yang sudah dipilih direset bila Kader mengubah minat ke rumpun di luar cakupannya.
+- [ ] Pilihan Fasilitator yang tidak mencakup rumpun minat Kader tidak ditampilkan dan ditolak server; pilihan yang sudah dipilih direset bila Kader mengubah minat ke rumpun di luar cakupannya.
+- [ ] Pengiriman onboarding tanpa hasil Tes Minat ditolak server; Kader diarahkan ke layar Tes Minat.
 
 #### Skenario Uji
 
 | ID Uji | Kondisi Awal | Tindakan | Hasil yang Diharapkan |
 |-------|-------|------|------|
-| TC-001-01 | Katalog dan Fasilitator aktif tersedia; data pendaftaran valid | Kader mendaftar, mencoba membuka dasbor, melengkapi biodata, memilih 2 minat + motivasi/tujuan, memilih 1 Fasilitator, lalu mengirim | Sebelum onboarding selesai dasbor ditolak; setelah dikirim 1 pendampingan `menunggu` terbentuk, 2 Kader Minat tersimpan, dasbor terbuka dengan status |
+| TC-001-01 | Katalog, bank soal Tes Minat, dan Fasilitator aktif tersedia; data pendaftaran valid | Kader mendaftar, mencoba membuka dasbor, melengkapi biodata, mengerjakan Tes Minat, memilih 1 minat + motivasi/tujuan, memilih 1 Fasilitator, lalu mengirim | Sebelum onboarding selesai dasbor ditolak; setelah dikirim 1 pendampingan `menunggu` terbentuk, 1 Kader Minat tersimpan, dasbor terbuka dengan status |
 | TC-001-02 | Sudah ada akun dengan username, email, atau NIM tertentu | Pendaftar memakai username sama atau mengisi email/NIM yang sama saat biodata | Ditolak dengan pesan kolom; tidak ada akun/profil ganda |
-| TC-001-03 | Kader lolos biodata | Mengirim 0 minat, 4 minat, minat duplikat, atau motivasi/tujuan kosong | Ditolak dengan pesan validasi; tidak ada permintaan dibuat |
+| TC-001-03 | Kader lolos biodata dan Tes Minat | Mengirim 0 minat, 2 minat, atau motivasi/tujuan kosong | Ditolak dengan pesan validasi; tidak ada permintaan dibuat |
 | TC-001-04 | Tidak ada Fasilitator memenuhi syarat | Kader mengirim onboarding tanpa preferensi | Permintaan `belum_terhubung` masuk antrean Admin; dasbor terbuka dengan status tersebut |
-| TC-001-05 | Kader memilih 3 minat dan 1 Fasilitator | Mengirim onboarding | Hanya 1 permintaan pendampingan; tidak ada pembatasan 2 minat; semua minat tersimpan |
+| TC-001-05 | Kader memilih 1 minat di luar rekomendasi dan 1 Fasilitator yang cakupannya sesuai | Mengirim onboarding | Diizinkan; hanya 1 permintaan pendampingan dan 1 Kader Minat tersimpan; rekomendasi tidak mengunci pilihan |
 | TC-001-06 | Kader punya pendampingan `menunggu` atau `aktif` | Mencoba mengirim onboarding/permintaan baru | Ditolak; tidak ada pendampingan ganda |
 | TC-001-07 | Fasilitator pilihan menjadi penuh saat onboarding dikirim | Kader mengirim dengan Fasilitator tersebut | Pengiriman ditolak dengan pesan Fasilitator tidak tersedia; Kader dapat memilih lain atau tanpa preferensi |
-| TC-001-08 | Fasilitator A mencakup hanya `entrepreneur`; Fasilitator B mencakup `entrepreneur` dan `politisi` | Kader memilih minat dari rumpun `entrepreneur` dan `politisi`, lalu membuka pemilih Fasilitator; mengirim dengan Fasilitator A | Daftar hanya menampilkan Fasilitator B; pengiriman dengan Fasilitator A ditolak 422 |
-| TC-001-09 | Fasilitator A mencakup `entrepreneur` dan `politisi`; tidak ada Fasilitator lain untuk `akademisi` | Kader memilih minat dari rumpun `akademisi` tanpa preferensi | Permintaan `belum_terhubung` masuk antrean Admin |
+| TC-001-08 | Fasilitator A mencakup hanya `entrepreneur`; Fasilitator B mencakup `entrepreneur` dan `politisi` | Kader memilih minat dari rumpun `entrepreneur` lalu membuka pemilih Fasilitator; mengirim dengan Fasilitator yang tidak mencakup rumpun | Daftar hanya menampilkan Fasilitator yang mencakup rumpun minat; pengiriman dengan Fasilitator di luar cakupan ditolak 422 |
+| TC-001-09 | Tidak ada Fasilitator yang mencakup rumpun `akademisi` | Kader memilih minat dari rumpun `akademisi` tanpa preferensi | Permintaan `belum_terhubung` masuk antrean Admin |
+| TC-001-10 | Kader sudah lengkapi biodata tetapi belum menyelesaikan Tes Minat | Kader mencoba mengirim onboarding atau membuka orientasi minat | Ditolak/diarahkan ke Tes Minat; pengiriman onboarding tanpa tes ditolak 409 `BELUM_TES_MINAT` |
+| TC-001-11 | Kader memilih minat kemudian mengganti minat ke rumpun di luar cakupan Fasilitator terpilih | Mengubah minat melalui katalog | Fasilitator terpilih direset; daftar Fasilitator difilter ulang sesuai rumpun minat baru |
 
 ---
 
@@ -238,11 +251,11 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 - **Prakondisi:** Terdapat pendampingan berstatus `menunggu`, `belum_terhubung`, `ditolak`, atau `aktif`.
 
 #### Alur Utama
-1. **Fasilitator melihat permintaan:** daftar `menunggu` yang ditujukan kepadanya menampilkan profil singkat Kader, daftar minat dan rumpun, motivasi, tujuan awal tiap minat, serta beban Kader aktif terhadap kapasitas.
-2. **Fasilitator menerima:** sistem memeriksa status `menunggu`, kepemilikan permintaan, kapasitas (`jumlah Kader dengan pendampingan aktif < kapasitas`), dan cakupan rumpun Fasilitator mencakup semua rumpun minat Kader. Jika lolos, status menjadi `aktif`, `active_at` diisi, **satu siklus minat `aktif` dibuat untuk setiap minat Kader**, riwayat penugasan dicatat, dan notifikasi "Permintaan diterima" dikirim ke Kader. Rencana Pengembangan belum dibuat; Fasilitator diminta memberi 3 penugasan.
+1. **Fasilitator melihat permintaan:** daftar `menunggu` yang ditujukan kepadanya menampilkan profil singkat Kader, minat dan rumpun, motivasi, tujuan awal, hasil rekomendasi Tes Minat, serta beban Kader aktif terhadap kapasitas.
+2. **Fasilitator menerima:** sistem memeriksa status `menunggu`, kepemilikan permintaan, kapasitas (`jumlah Kader dengan pendampingan aktif < kapasitas`), dan cakupan rumpun Fasilitator mencakup rumpun minat Kader. Jika lolos, status menjadi `aktif`, `active_at` diisi, **satu siklus minat `aktif` dibuat untuk minat Kader**, riwayat penugasan dicatat, dan notifikasi "Permintaan diterima" dikirim ke Kader. Rencana Pengembangan belum dibuat; Fasilitator diminta memberi 3 penugasan.
 3. **Fasilitator menolak:** wajib mengisi alasan (5–500 karakter); status menjadi `ditolak`; notifikasi dikirim ke Kader. Kader dapat memilih Fasilitator lain melalui layar status.
-4. **Kader memilih Fasilitator lain setelah ditolak:** Kader memilih Fasilitator aktif lain yang kapasitasnya tersedia dan cakupan rumpunnya mencakup semua rumpun minat tersimpan atau "tanpa preferensi"; sistem membuat permintaan pendampingan baru (minat yang sudah tersimpan dipakai ulang) berstatus `menunggu` atau `belum_terhubung`. Bila tidak ada, permintaan baru `belum_terhubung`.
-5. **Admin menugaskan permintaan nonaktif:** pada `menunggu`, `belum_terhubung`, atau `ditolak`, Admin memilih Fasilitator aktif yang kapasitasnya tersedia dan cakupan rumpunnya mencakup semua rumpun minat Kader. Status langsung menjadi `aktif` (`active_at` diisi, `assigned_by = admin`), siklus minat untuk tiap minat Kader dibuat, dan notifikasi dikirim ke Kader dan Fasilitator.
+4. **Kader memilih Fasilitator lain setelah ditolak:** Kader memilih Fasilitator aktif lain yang kapasitasnya tersedia dan cakupan rumpunnya mencakup rumpun minat tersimpan atau "tanpa preferensi"; sistem membuat permintaan pendampingan baru (minat yang sudah tersimpan dipakai ulang) berstatus `menunggu` atau `belum_terhubung`. Bila tidak ada, permintaan baru `belum_terhubung`.
+5. **Admin menugaskan permintaan nonaktif:** pada `menunggu`, `belum_terhubung`, atau `ditolak`, Admin memilih Fasilitator aktif yang kapasitasnya tersedia dan cakupan rumpunnya mencakup rumpun minat Kader. Status langsung menjadi `aktif` (`active_at` diisi, `assigned_by = admin`), siklus minat untuk minat Kader dibuat, dan notifikasi dikirim ke Kader dan Fasilitator.
 6. **Admin mengalihkan pendampingan aktif:** Admin memilih Fasilitator aktif lain yang kapasitasnya tersedia, cakupan rumpunnya sesuai, dan berbeda dari saat ini, serta mengisi alasan (5–500 karakter). Status tetap `aktif`; `fasilitator_id` pada pendampingan diperbarui; seluruh 3 penugasan, sesi, siklus minat, rujukan, catatan pertemuan, refleksi & rencana aksi, dan asesmen tetap; riwayat penugasan mencatat aktor, waktu, Fasilitator lama/baru, dan alasan. Akses Fasilitator lama dicabut; Fasilitator baru memperoleh akses.
 7. **Kader membatalkan permintaan:** hanya untuk pendampingan `menunggu`, `belum_terhubung`, atau `ditolak`; status menjadi `dibatalkan`; bila sebelumnya `menunggu`, Fasilitator mendapat notifikasi.
 8. **Admin membatalkan permintaan nonaktif:** untuk `menunggu`, `belum_terhubung`, atau `ditolak`; wajib alasan (5–500 karakter); status menjadi `dibatalkan`; notifikasi dikirim ke Kader dan Fasilitator (bila ada).
@@ -257,20 +270,20 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 #### Alur Kesalahan / Pengecualian
 - **E1 — Aksi pada status yang sudah berubah:** HTTP 409, pesan "Data sudah berubah. Muat ulang halaman lalu coba lagi."
 - **E2 — Penolakan tanpa alasan atau pembatalan/pengakhiran Admin tanpa alasan:** validasi kolom; status tidak berubah.
-- **E3 — Fasilitator tidak memenuhi syarat (tidak aktif, kapasitas penuh, atau cakupan rumpun tidak mencakup semua rumpun minat Kader):** tolak aksi; tampilkan alasan yang sesuai.
+- **E3 — Fasilitator tidak memenuhi syarat (tidak aktif, kapasitas penuh, atau cakupan rumpun tidak mencakup rumpun minat Kader):** tolak aksi; tampilkan alasan yang sesuai.
 - **E4 — Admin mengalihkan ke Fasilitator yang sama:** tolak dengan pesan "Pilih Fasilitator yang berbeda."
 - **E5 — Kader mengakhiri pendampingan aktif:** ditolak; hanya Admin yang dapat mengakhiri (FS-006).
 - **E6 — Kader memilih Fasilitator lain saat pendampingan masih `menunggu`/`belum_terhubung`/`aktif`:** Kader harus membatalkan permintaan lebih dulu (jika nonaktif) atau meminta Admin mengalihkan; sistem menolak permintaan ganda.
 
 #### Aturan Bisnis
 - **FS002-R1:** Hanya Fasilitator yang dituju yang dapat menerima/menolak permintaan `menunggu`.
-- **FS002-R2:** Fasilitator memenuhi syarat = akun `aktif` berperan Fasilitator, jumlah Kader dengan pendampingan `aktif` < kapasitas, dan cakupan rumpunnya memuat semua rumpun minat Kader. Setiap rumpun wajib memiliki sedikitnya satu Fasilitator aktif; Admin mengatur cakupan rumpun Fasilitator.
+- **FS002-R2:** Fasilitator memenuhi syarat = akun `aktif` berperan Fasilitator, jumlah Kader dengan pendampingan `aktif` < kapasitas, dan cakupan rumpunnya memuat rumpun minat Kader. Setiap rumpun wajib memiliki sedikitnya satu Fasilitator aktif; Admin mengatur cakupan rumpun Fasilitator.
 - **FS002-R3:** Penugasan Admin atas permintaan nonaktif langsung mengaktifkan pendampingan tanpa persetujuan Fasilitator, tetapi tetap wajib memenuhi syarat kapasitas dan cakupan rumpun Kader.
 - **FS002-R4:** Pengalihan pendampingan aktif wajib alasan dan Fasilitator baru yang memenuhi syarat kapasitas dan cakupan rumpun Kader; riwayat 3 penugasan, sesi, siklus, rujukan, catatan pertemuan, refleksi, dan asesmen tidak boleh dihapus.
 - **FS002-R5:** Pembatalan oleh Admin hanya untuk pendampingan nonaktif dan wajib alasan; pembatalan oleh Kader hanya untuk pendampingan miliknya yang nonaktif.
 - **FS002-R6:** Setiap perubahan status dan penugasan mencatat aktor, waktu, status asal/tujuan, dan alasan bila ada.
-- **FS002-R7:** Pendampingan `aktif` hanya dapat berakhir melalui pengakhiran oleh Admin (`diakhiri`); siklus minat ditutup per minat melalui FS-006.
-- **FS002-R8:** Saat pendampingan menjadi `aktif`, sistem membuat satu siklus minat `aktif` untuk setiap minat Kader dan tidak membuat rencana tujuan; Kader `siap_rujukan` awal = false dan 3 penugasan belum ada.
+- **FS002-R7:** Pendampingan `aktif` hanya dapat berakhir melalui pengakhiran oleh Admin (`diakhiri`); siklus minat ditutup melalui FS-006.
+- **FS002-R8:** Saat pendampingan menjadi `aktif`, sistem membuat satu siklus minat `aktif` untuk minat Kader dan tidak membuat rencana tujuan; Kader `siap_rujukan` awal = false dan 3 penugasan belum ada.
 - **FS002-R9:** Satu Kader hanya boleh memiliki satu pendampingan berstatus `menunggu`, `belum_terhubung`, atau `aktif` (indeks unik aktif); riwayat pendampingan terminal tetap tersimpan.
 - **FS002-R10:** Pengakhiran pendampingan oleh Admin membuat seluruh siklus minat aktif menjadi `diakhiri`, membatalkan rujukan terbuka, dan mengunci seluruh catatan.
 
@@ -279,7 +292,7 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 | Kolom | Tipe | Wajib | Validasi / Aturan | Pesan Kesalahan |
 |-------|------|-------|-------------------|-----------------|
 | `alasan_penolakan` | teks | Ya saat Fasilitator menolak | 5–500 karakter | "Alasan penolakan wajib diisi (5–500 karakter)." |
-| `fasilitator_id` (penugasan/pengalihan) | pilihan | Ya | Fasilitator `aktif`, kapasitas tersedia, cakupan rumpun mencakup semua rumpun minat Kader, berbeda saat pengalihan | "Fasilitator tidak memenuhi syarat." / "Pilih Fasilitator yang berbeda." |
+| `fasilitator_id` (penugasan/pengalihan) | pilihan | Ya | Fasilitator `aktif`, kapasitas tersedia, cakupan rumpun mencakup rumpun minat Kader, berbeda saat pengalihan | "Fasilitator tidak memenuhi syarat." / "Pilih Fasilitator yang berbeda." |
 | `alasan_pengalihan` | teks | Ya saat pengalihan | 5–500 karakter | "Alasan pengalihan wajib diisi (5–500 karakter)." |
 | `alasan_pembatalan_admin` | teks | Ya saat Admin membatalkan | 5–500 karakter | "Alasan pembatalan wajib diisi (5–500 karakter)." |
 | `alasan_pengakhiran` | teks | Ya saat Admin mengakhiri pendampingan | 5–500 karakter | "Alasan pengakhiran wajib diisi (5–500 karakter)." |
@@ -294,32 +307,32 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 - **Hak akses:** Kader hanya dapat membatalkan permintaannya yang nonaktif dan memilih ulang Fasilitator setelah penolakan; Fasilitator hanya melihat permintaan yang ditujukan; Admin melihat semua dan aksi pengalihan/pengakhiran hanya untuk Admin.
 
 #### Efek Samping
-- Saat pendampingan menjadi `aktif`: membuat satu siklus minat `aktif` per minat Kader; **tidak** membuat rencana `draf`; tidak mengubah 3 penugasan/siap_rujukan.
+- Saat pendampingan menjadi `aktif`: membuat satu siklus minat `aktif` untuk minat Kader; **tidak** membuat rencana `draf`; tidak mengubah 3 penugasan/siap_rujukan.
 - Saat Admin mengakhiri: seluruh siklus `aktif` menjadi `diakhiri`; rujukan terbuka `dibatalkan`; semua catatan terkunci; notifikasi ke Kader dan Fasilitator.
 - Notifikasi dalam aplikasi: permintaan baru (Fasilitator), diterima/ditolak (Kader), pembatalan oleh Kader (Fasilitator), pembatalan oleh Admin (Kader dan Fasilitator), penugasan/pengalihan Admin (Kader, Fasilitator baru, dan Fasilitator lama saat pengalihan), pengakhiran Admin (Kader dan Fasilitator).
 - Menulis riwayat penugasan/status.
 
 #### Kriteria Penerimaan
 - [ ] Hanya permintaan `menunggu` yang dapat diterima/ditolak oleh Fasilitator yang dituju.
-- [ ] Kapasitas Kader aktif dan cakupan rumpun ditegakkan saat penerimaan, penugasan Admin, dan pengalihan; tidak ada batas 2 minat.
+- [ ] Kapasitas Kader aktif dan cakupan rumpun ditegakkan saat penerimaan, penugasan Admin, dan pengalihan; tidak ada pembatasan jumlah minat karena Kader hanya memiliki 1 minat.
 - [ ] Kapasitas penuh atau cakupan rumpun yang tidak sesuai saat penerimaan mengubah status menjadi `belum_terhubung`.
 - [ ] Penolakan, pembatalan Admin, pengalihan, dan pengakhiran wajib beralasan.
-- [ ] Penerimaan/penugasan membuat pendampingan `aktif` dan siklus minat untuk seluruh minat Kader.
+- [ ] Penerimaan/penugasan membuat pendampingan `aktif` dan satu siklus minat untuk minat Kader.
 - [ ] Pengalihan memindahkan akses dan mempertahankan seluruh riwayat; pengakhiran mengunci seluruh catatan dan siklus aktif.
 
 #### Skenario Uji
 
 | ID Uji | Kondisi Awal | Tindakan | Hasil yang Diharapkan |
 |-------|-------|------|------|
-| TC-002-01 | Permintaan `menunggu` untuk Fasilitator dengan kapasitas tersedia; Kader memilih 2 minat | Fasilitator menekan Terima | Status pendampingan `aktif`; 2 siklus minat `aktif` dibuat; Kader menerima notifikasi; tidak ada rencana draf |
+| TC-002-01 | Permintaan `menunggu` untuk Fasilitator dengan kapasitas tersedia; Kader memilih 1 minat | Fasilitator menekan Terima | Status pendampingan `aktif`; 1 siklus minat `aktif` dibuat; Kader menerima notifikasi; tidak ada rencana draf |
 | TC-002-02 | Fasilitator memiliki kapasitas 1 Kader aktif dan 2 permintaan `menunggu` | Fasilitator menerima permintaan pertama lalu mencoba menerima yang kedua | Permintaan pertama `aktif`; permintaan kedua menjadi `belum_terhubung` dan masuk antrean Admin |
 | TC-002-03 | Permintaan `menunggu` | Fasilitator menolak tanpa alasan, lalu menolak dengan alasan; Kader memilih Fasilitator lain | Tanpa alasan ditolak validasi; dengan alasan status `ditolak` dan Kader dapat membuat permintaan baru ke Fasilitator lain |
 | TC-002-04 | Permintaan `belum_terhubung`; Fasilitator memenuhi syarat | Admin menugaskan Fasilitator | Status langsung `aktif`; siklus minat dibuat; Kader dan Fasilitator mendapat notifikasi |
 | TC-002-05 | Pendampingan `aktif` dengan 3 penugasan, sesi, siklus, rujukan, dan catatan pertemuan | Admin mengalihkan ke Fasilitator baru dengan alasan | Status tetap `aktif`; seluruh riwayat utuh; Fasilitator lama mendapat 403 saat mengakses; riwayat penugasan tercatat |
 | TC-002-06 | Permintaan `menunggu` | Admin membatalkan tanpa alasan, lalu dengan alasan | Tanpa alasan ditolak; dengan alasan status `dibatalkan` dan Kader/Fasilitator mendapat notifikasi |
 | TC-002-07 | Permintaan `menunggu` | Fasilitator dan Admin memproses aksi bersamaan | Hanya satu aksi berhasil; aksi lain mendapat 409 "Data sudah berubah…" |
-| TC-002-08 | Pendampingan `aktif` dengan 2 siklus aktif dan 1 rujukan `diterima` | Admin mengakhiri tanpa alasan, lalu dengan alasan | Tanpa alasan ditolak; dengan alasan pendampingan `diakhiri`, 2 siklus `diakhiri`, rujukan `dibatalkan`, semua catatan terkunci, Kader/Fasilitator mendapat notifikasi |
-| TC-002-09 | Permintaan `menunggu` untuk Fasilitator yang cakupannya tidak mencakup salah satu rumpun minat Kader; Admin menugaskan/mengalihkan ke Fasilitator lain | Admin mencoba menugaskan/mengalihkan ke Fasilitator yang cakupannya tidak sesuai, lalu ke Fasilitator yang sesuai | Percobaan pertama ditolak 422; percobaan kedua berhasil; permintaan tanpa kandidat tetap di antrean Admin |
+| TC-002-08 | Pendampingan `aktif` dengan siklus aktif dan 1 rujukan `diterima` | Admin mengakhiri tanpa alasan, lalu dengan alasan | Tanpa alasan ditolak; dengan alasan pendampingan `diakhiri`, siklus `diakhiri`, rujukan `dibatalkan`, semua catatan terkunci, Kader/Fasilitator mendapat notifikasi |
+| TC-002-09 | Permintaan `menunggu` untuk Fasilitator yang cakupannya tidak mencakup rumpun minat Kader; Admin menugaskan/mengalihkan ke Fasilitator lain | Admin mencoba menugaskan/mengalihkan ke Fasilitator yang cakupannya tidak sesuai, lalu ke Fasilitator yang sesuai | Percobaan pertama ditolak 422; percobaan kedua berhasil; permintaan tanpa kandidat tetap di antrean Admin |
 
 ---
 
@@ -448,7 +461,7 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 - **FS004-R4:** Catatan sesi tidak dapat dihapus; suntingan tidak menghapus nilai lama dari jejak audit perubahan.
 - **FS004-R5:** Catatan sesi, refleksi, dan suntingan hanya dapat dilihat Kader terkait, Fasilitator saat ini, dan Admin.
 - **FS004-R6:** Jumlah sesi per bulan dihitung berdasarkan `session_date` (tanggal WIB) per pendampingan untuk pelaporan BO-003.
-- **FS004-R7:** Sesi tidak terikat pada satu minat; seluruh siklus minat Kader memakai catatan sesi pendampingan yang sama.
+- **FS004-R7:** Sesi tidak terikat pada siklus minat; siklus minat Kader memakai catatan sesi pendampingan yang sama.
 
 #### Isian & Validasi
 
@@ -610,7 +623,7 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 - **Prakondisi:** Pendampingan `aktif`; siklus minat `aktif`. Asesmen awal tersedia sejak siklus aktif; asesmen akhir tersedia setelah tinjauan akhir siklus dibuka.
 
 #### Alur Utama
-1. Saat pendampingan menjadi `aktif`, sistem membuat satu siklus minat `aktif` untuk setiap minat yang dipilih Kader; `active_at` siklus diisi. Kader mengisi asesmen awal setiap siklus: menilai setiap kompetensi target minat dengan bilangan bulat 1–5 dan opsional komentar (maks. 500 karakter), lalu mengirim.
+1. Saat pendampingan menjadi `aktif`, sistem membuat satu siklus minat `aktif` untuk minat Kader; `active_at` siklus diisi. Kader mengisi asesmen awal siklus: menilai setiap kompetensi target minat dengan bilangan bulat 1–5 dan opsional komentar (maks. 500 karakter), lalu mengirim.
 2. Asesmen awal dapat disunting Kader selama 7 hari kalender sejak pengiriman pertama (`submitted_at`), lalu terkunci. Tenggat pengiriman adalah 7 hari sejak `active_at` siklus; bila lewat dan belum dikirim, ditandai "asesmen awal terlambat".
 3. Fasilitator dapat membuka tinjauan akhir siklus untuk siklus `aktif` hanya jika asesmen awal sudah dikirim, Kader `siap_rujukan`, dan sedikitnya satu rujukan Mentor pada siklus itu berstatus `selesai` yang refleksi serta rencana aksi Kader-nya sudah terisi. Saat dibuka, `review_opened_at` diisi, notifikasi dikirim ke Kader, dan asesmen akhir menjadi tersedia (tenggat 14 hari sejak `review_opened_at`).
 4. Kader mengirim asesmen akhir dengan skala dan ketentuan sunting yang sama (sunting 7 hari sejak pengiriman, terkunci setelahnya). Bila lewat tenggat dan belum dikirim, ditandai "asesmen akhir terlambat".
@@ -623,7 +636,7 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 - **A1 — Kader belum mengirim asesmen awal:** tombol buka tinjauan nonaktif dengan pesan "Asesmen awal Kader belum dikirim."
 - **A2 — Kader belum `siap_rujukan`:** tombol buka tinjauan nonaktif dengan pesan "Kader belum menyelesaikan 3 penugasan."
 - **A3 — Belum ada rujukan `selesai` yang refleksi dan rencana aksi Kader-nya terisi:** tombol buka tinjauan nonaktif dengan pesan "Selesaikan minimal satu rujukan Mentor dan refleksi Kader sebelum menutup siklus."
-- **A4 — Admin mengakhiri pendampingan aktif lebih awal:** wajib alasan (5–500 karakter); pendampingan `diakhiri`, seluruh siklus minat `aktif` menjadi `diakhiri`, rujukan terbuka `dibatalkan`, seluruh catatan terkunci.
+- **A4 — Admin mengakhiri pendampingan aktif lebih awal:** wajib alasan (5–500 karakter); pendampingan `diakhiri`, siklus minat aktif menjadi `diakhiri`, rujukan terbuka `dibatalkan`, seluruh catatan terkunci.
 - **A5 — Fasilitator menutup tinjauan tanpa asesmen akhir:** diizinkan setelah konfirmasi; perbandingan pertumbuhan tidak tersedia untuk siklus itu dan asesmen akhir tidak dapat diisi setelahnya.
 - **A6 — Kader memulai siklus baru:** tersedia tombol "Mulai siklus baru" pada minat yang siklusnya `selesai`/`diakhiri` selama pendampingan `aktif`; sistem membuat siklus `aktif` baru dengan `active_at` baru; Kader mengisi asesmen awal baru; tidak ada penugasan baru; Fasilitator mendapat notifikasi "Siklus minat baru dimulai".
 - **A7 — Kader sudah memiliki siklus `aktif` untuk minat yang sama:** tombol mulai siklus baru tidak tersedia; permintaan mulai ditolak 409.
@@ -640,11 +653,11 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 
 #### Aturan Bisnis
 - **FS006-R1:** Setiap minat aktif memiliki 3–5 kompetensi; asesmen menilai seluruh kompetensi minat tersebut.
-- **FS006-R2:** Pendampingan `aktif` dibuat bersamaan dengan satu siklus minat `aktif` per minat Kader. Satu Kader–minat hanya boleh memiliki satu siklus `aktif` pada satu waktu.
+- **FS006-R2:** Pendampingan `aktif` dibuat bersamaan dengan satu siklus minat `aktif` untuk minat Kader. Satu Kader–minat hanya boleh memiliki satu siklus `aktif` pada satu waktu.
 - **FS006-R3:** Siklus berakhir hanya melalui penutupan tinjauan (`selesai`, oleh Fasilitator) atau pengakhiran pendampingan oleh Admin (`diakhiri`); tidak ada kedaluwarsa otomatis.
 - **FS006-R4:** `review_opened_at` hanya dapat diisi bila siklus `aktif`, asesmen awal terkirim, Kader `siap_rujukan`, dan minimal satu rujukan `selesai` pada siklus itu memiliki refleksi dan rencana aksi Kader terisi.
 - **FS006-R5:** Penutupan tinjauan mensyaratkan komentar tinjauan terisi; asesmen akhir yang belum dikirim hanya menghasilkan konfirmasi, bukan blokir. Penutupan mengunci siklus dan membatalkan rujukan terbuka pada siklus itu.
-- **FS006-R6:** Hanya Admin yang dapat mengakhiri pendampingan aktif lebih awal; alasan wajib; seluruh siklus `aktif` menjadi `diakhiri`, rujukan terbuka dibatalkan, seluruh catatan terkunci.
+- **FS006-R6:** Hanya Admin yang dapat mengakhiri pendampingan aktif lebih awal; alasan wajib; siklus `aktif` menjadi `diakhiri`, rujukan terbuka dibatalkan, seluruh catatan terkunci.
 - **FS006-R7:** Nilai pertumbuhan = `skor_akhir − skor_awal` per kompetensi; peningkatan bila ≥ +1. Perbandingan hanya untuk Kader pemilik, Fasilitator saat ini, dan Admin; bukan nilai formal/publik.
 - **FS006-R8:** Setelah siklus `selesai`/`diakhiri` dan pendampingan masih `aktif`, Kader dapat memulai siklus baru untuk minat yang sama; asesmen awal baru; 3 penugasan dan `siap_rujukan` tidak diulang; siklus baru `aktif` dengan `active_at` baru.
 - **FS006-R9:** Asesmen awal/akhir yang belum dikirim melewati tenggat ditandai terlambat di dasbor; rujukan `selesai` tanpa refleksi Kader ditandai di dasbor Fasilitator/Admin.
@@ -668,9 +681,9 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 
 #### Efek Samping
 - Notifikasi: tinjauan akhir siklus dibuka (Kader); asesmen dikirim (Fasilitator) untuk asesmen awal dan akhir; siklus minat baru dimulai (Fasilitator).
-- Saat pendampingan menjadi `aktif` (FS-002): membuat siklus minat aktif per minat.
+- Saat pendampingan menjadi `aktif` (FS-002): membuat siklus minat aktif untuk minat Kader.
 - Pada penutupan tinjauan: siklus `selesai`; kunci rujukan, catatan pertemuan, refleksi/rencana aksi, dan asesmen siklus; rujukan terbuka lain pada siklus otomatis `dibatalkan`.
-- Pada pengakhiran Admin: pendampingan `diakhiri`; seluruh siklus `aktif` menjadi `diakhiri`; seluruh catatan terkunci; rujukan terbuka dibatalkan.
+- Pada pengakhiran Admin: pendampingan `diakhiri`; siklus `aktif` menjadi `diakhiri`; seluruh catatan terkunci; rujukan terbuka dibatalkan.
 - Pada siklus baru: membuat siklus `aktif` baru dan `active_at` baru; tidak mengubah penugasan/siap_rujukan.
 
 #### Kriteria Penerimaan
@@ -679,7 +692,7 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 - [ ] Penutupan tinjauan menandai siklus `selesai` dan mengunci rujukan, catatan pertemuan, refleksi, serta asesmen pada siklus itu; rujukan terbuka dibatalkan.
 - [ ] Pertumbuhan dihitung dengan benar dan hanya terlihat oleh pihak berwenang.
 - [ ] Siklus tidak kedaluwarsa otomatis; siklus baru dapat dimulai untuk minat yang sama tanpa mengulang 3 penugasan.
-- [ ] Pengakhiran pendampingan oleh Admin wajib alasan, mengakhiri semua siklus aktif, dan mengunci semua catatan.
+- [ ] Pengakhiran pendampingan oleh Admin wajib alasan, mengakhiri siklus aktif, dan mengunci semua catatan.
 
 #### Skenario Uji
 
@@ -692,7 +705,7 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 | TC-006-05 | Siklus `aktif` memiliki rujukan A `selesai` dan rujukan B `diterima` | Fasilitator menutup tinjauan akhir siklus | Siklus `selesai`; rujukan B otomatis `dibatalkan` dengan alasan sistem; seluruh catatan siklus terkunci; catatan rujukan B tetap ada |
 | TC-006-06 | Asesmen awal dan akhir terkirim, mis. 2→4 pada satu kompetensi | Tinjauan ditutup; Kader/Fasilitator/Admin membuka perbandingan | Pertumbuhan +2 tampil; pengguna tidak berwenang mendapat 403 |
 | TC-006-07 | Siklus `selesai`; pendampingan `aktif` | Kader menekan "Mulai siklus baru" untuk minat yang sama; mencoba memulai lagi saat siklus baru aktif | Siklus baru `aktif` dibuat dengan asesmen awal baru; tidak ada penugasan baru; percobaan kedua ditolak karena siklus masih aktif |
-| TC-006-08 | Pendampingan `aktif` dengan 2 siklus aktif | Admin mengakhiri tanpa alasan, lalu dengan alasan; Kader mencoba mengakhiri | Tanpa alasan ditolak; dengan alasan pendampingan dan 2 siklus `diakhiri`, catatan terkunci, rujukan terbuka dibatalkan; Kader ditolak 403 |
+| TC-006-08 | Pendampingan `aktif` dengan siklus aktif | Admin mengakhiri tanpa alasan, lalu dengan alasan; Kader mencoba mengakhiri | Tanpa alasan ditolak; dengan alasan pendampingan dan siklus `diakhiri`, catatan terkunci, rujukan terbuka dibatalkan; Kader ditolak 403 |
 
 ---
 
@@ -737,6 +750,7 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 - **A4 — Admin ingin menonaktifkan akun yang masih memiliki data aktif:** sistem menampilkan daftar data penghalang dan menolak; Admin harus menyelesaikan/mengalihkan/membatalkan lebih dulu.
 - **A5 — Admin mengganti semester aktif:** semester sebelumnya menjadi tidak aktif; filter periode lama tetap dapat dipilih.
 - **A6 — Admin mencoba melepas cakupan rumpun dari Fasilitator atau Mentor terakhir di rumpun itu:** perubahan ditolak; Admin harus menambah atau mengaktifkan Fasilitator/Mentor pengganti terlebih dahulu.
+- **A7 — Admin ingin menambah, mengubah, atau mengurangi soal Tes Minat:** menu/endpoint bank soal belum tersedia pada MVP; bank soal berasal dari seeder (FS-013) dan pengelolaan oleh Admin direncanakan setelah percontohan. Perubahan katalog minat yang menonaktifkan minat tetap membuat minat tersebut tidak muncul dalam rekomendasi.
 
 #### Alur Kesalahan / Pengecualian
 - **E1 — Username atau email sudah dipakai akun lain:** "Username sudah digunakan." / "Email sudah terdaftar."; akun tidak dibuat.
@@ -755,6 +769,7 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 - **FS007-R5:** Kunci penghalang penonaktifan/perubahan peran: Admin terakhir; Fasilitator dengan pendampingan `aktif` atau satu-satunya Fasilitator aktif suatu rumpun; Mentor dengan rujukan `menunggu`/`diterima` atau satu-satunya Mentor aktif suatu rumpun; Kader dengan permintaan terbuka/pendampingan `aktif`; akun dengan data aktif yang bergantung pada peran. Pelepasan cakupan rumpun dari Fasilitator atau Mentor juga ditolak selama masih ada pendampingan `aktif` Kader atau rujukan `menunggu`/`diterima` pada rumpun tersebut. Pemindahan rumpun minat ditolak bila Fasilitator pendamping Kader aktif atau Mentor rujukan aktif tidak mencakup rumpun tujuan. Semua operasi yang memeriksa atau mengubah cakupan rumpun diserialkan agar perubahan Admin bersamaan tidak membuat rumpun kosong.
 - **FS007-R6:** Akun dorman hanya ditandai dan diberi notifikasi; keputusan nonaktif/aktif ada di Admin; data tidak dihapus otomatis.
 - **FS007-R7:** Semua perubahan Admin (peran, status akun, katalog, kompetensi, kapasitas, profil Mentor, penugasan, semester, keputusan dorman) dicatat di catatan audit: aktor, waktu, entitas, aksi, nilai sebelum/sesudah yang relevan (tanpa kata sandi).
+- **FS007-R8:** Bank soal Tes Minat pada MVP diisi melalui seeder; Admin belum memiliki menu tambah/ubah/hapus soal. Struktur data soal, opsi, dan bobot disiapkan agar pengelolaan oleh Admin dapat ditambahkan kemudian tanpa mengubah riwayat hasil tes Kader.
 
 #### Isian & Validasi
 
@@ -786,7 +801,7 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 - Notifikasi ke Admin untuk Kader baru mendaftar (dari FS-001) dan akun dorman (FS-009).
 - Pembuatan/pencabutan sesi saat reset kata sandi atau penonaktifan akun.
 - Catatan audit untuk setiap perubahan Admin.
-- Perubahan katalog memengaruhi pilihan pada FS-001 (hanya minat aktif).
+- Perubahan katalog memengaruhi pilihan pada FS-001 dan rekomendasi Tes Minat (hanya minat aktif yang dapat dipilih dan direkomendasikan).
 
 #### Kriteria Penerimaan
 - [ ] Empat rumpun tetap tersedia dan katalog 20 minat dapat dikelola Admin.
@@ -819,8 +834,8 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 - **Prakondisi:** Pengguna masuk dengan peran masing-masing; Kader sudah menyelesaikan onboarding.
 
 #### Alur Utama
-1. **Dasbor Kader:** menampilkan langkah berikutnya sesuai kondisi: melengkapi onboarding (bila belum), mengerjakan/mengirim penugasan, mengirim ulang revisi, mengisi asesmen awal, membaca catatan pertemuan Mentor dan menulis refleksi/rencana aksi, mengisi asesmen akhir, atau memulai siklus baru. Setiap siklus minat tampil sebagai kartu berisi minat + lencana rumpun + status siklus + status rujukan (tanpa kontak Mentor) + status refleksi/asesmen.
-2. **Dasbor Fasilitator:** menampilkan permintaan pendampingan `menunggu` yang perlu ditanggapi, lalu daftar Kader binaan. Setiap Kader menampilkan minat/rumpun, beban Fasilitator (jumlah Kader aktif / kapasitas), progres 3 penugasan (`x/3 diterima`), dan tanda: 3 penugasan belum lengkap >14 hari, penugasan lewat tenggat, penugasan `dikumpulkan` menunggu tinjauan, asesmen awal/akhir terlambat, tanpa sesi >30 hari, rujukan `menunggu` >3 hari kerja, rujukan `selesai` belum direfleksikan Kader.
+1. **Dasbor Kader:** menampilkan langkah berikutnya sesuai kondisi: melengkapi onboarding (bila belum, termasuk Tes Minat), mengerjakan/mengirim penugasan, mengirim ulang revisi, mengisi asesmen awal, membaca catatan pertemuan Mentor dan menulis refleksi/rencana aksi, mengisi asesmen akhir, atau memulai siklus baru. Siklus minat tampil sebagai kartu berisi minat + lencana rumpun + status siklus + status rujukan (tanpa kontak Mentor) + status refleksi/asesmen; rekomendasi Tes Minat ditampilkan selama onboarding belum selesai.
+2. **Dasbor Fasilitator:** menampilkan permintaan pendampingan `menunggu` yang perlu ditanggapi, lalu daftar Kader binaan. Setiap Kader menampilkan minat/rumpun, hasil rekomendasi Tes Minat, beban Fasilitator (jumlah Kader aktif / kapasitas), progres 3 penugasan (`x/3 diterima`), dan tanda: 3 penugasan belum lengkap >14 hari, penugasan lewat tenggat, penugasan `dikumpulkan` menunggu tinjauan, asesmen awal/akhir terlambat, tanpa sesi >30 hari, rujukan `menunggu` >3 hari kerja, rujukan `selesai` belum direfleksikan Kader.
 3. **Dasbor Mentor:** menampilkan rujukan `menunggu` yang perlu direspons, rujukan `diterima` berjalan (dengan jumlah catatan pertemuan dan tombol tambah catatan/tutup), serta riwayat rujukan `selesai`/`ditolak`/`dibatalkan` miliknya; setiap item menaut ke detail rujukan.
 4. **Dasbor Admin:** memakai semester aktif sebagai periode bawaan; dapat disaring berdasarkan periode (semester), rumpun, minat, Fasilitator, dan Mentor. Menampilkan kartu dan daftar:
    - Kader terdaftar dan Kader aktif (metrik);
@@ -842,7 +857,7 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 - **A1 — Semester aktif belum dikonfigurasi:** dasbor Admin menampilkan keadaan kosong "Semester aktif belum diatur" dengan tautan ke pengaturan semester (FS-007); statistik periode tidak ditampilkan sampai semester diatur.
 - **A2 — Tidak ada data pada saringan:** setiap kartu/daftar menampilkan pesan kosong yang sesuai; persentase tanpa penyebut ditampilkan "—" (bukan 0% atau pembagian nol).
 - **A3 — Mentor tanpa kontak di dasbor:** dasbor tidak pernah memuat kolom kontak Mentor, baik untuk Admin, Fasilitator, maupun Mentor sendiri.
-- **A4 — Kader belum onboarding:** dasbor Kader tidak ditampilkan; diarahkan ke layar onboarding.
+- **A4 — Kader belum onboarding:** dasbor Kader tidak ditampilkan; diarahkan ke layar onboarding yang sesuai (biodata, Tes Minat, atau orientasi minat).
 
 #### Alur Kesalahan / Pengecualian
 - **E1 — Pengguna mencoba membuka dasbor peran lain:** ditolak 403 dan diarahkan ke dasbor perannya.
@@ -861,6 +876,7 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 - **FS008-R9:** Semua tanda ambang mengikuti definisi Bagian 2.3 (7 hari, 14 hari, 30 hari, 3 hari kerja, 6 bulan, lewat tenggat). Ambang dihitung saat kueri, bukan disimpan sebagai status.
 - **FS008-R10:** Angka dasbor dan ringkasan bulanan harus sama dengan jumlah rekaman pada daftar sumber yang ditautkan.
 - **FS008-R11:** Kontak Mentor tidak pernah ditampilkan di dasbor, metrik, atau tautan daftar mana pun.
+- **FS008-R12:** Hasil Tes Minat dan rekomendasi minat hanya ditampilkan kepada Kader, Fasilitator saat ini, dan Admin; Mentor tidak dapat melihatnya.
 
 #### Keadaan Antarmuka
 - **Memuat:** kerangka kartu dan tabel; filter nonaktif selama memuat.
@@ -1017,7 +1033,7 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 - **FS010-R1:** Hanya Admin yang dapat mengekspor; ekspor mengikuti filter yang sedang diterapkan.
 - **FS010-R2:** Berkas tidak pernah memuat nilai cacah kata sandi, kata sandi sementara, atau token sesi.
 - **FS010-R3:** Kontak Mentor hanya disertakan pada kumpulan data rujukan Mentor untuk Admin; tidak pernah muncul pada ekspor yang dapat diakses peran lain.
-- **FS010-R4:** Kumpulan data dan kolom minimum: akun/Kader (identitas, peran, status, tanggal daftar, terakhir masuk); pendampingan (Kader, Fasilitator, status, tanggal aktif, jumlah minat); penugasan Kader (Kader, pendampingan, judul, status, tenggat, catatan Kader, tautan bukti, umpan balik); catatan sesi (pendampingan, tanggal, moda, topik, tindak lanjut); rujukan Mentor (Kader, minat, siklus, Mentor, status, kontak Mentor, catatan hasil); catatan pertemuan Mentor (rujukan, Kader, Mentor, tanggal pertemuan, catatan, tanggal berikutnya); perbandingan asesmen (Kader, minat, siklus, kompetensi, skor awal, skor akhir, selisih).
+- **FS010-R4:** Kumpulan data dan kolom minimum: akun/Kader (identitas, peran, status, tanggal daftar, terakhir masuk); pendampingan (Kader, Fasilitator, status, tanggal aktif, minat); penugasan Kader (Kader, pendampingan, judul, status, tenggat, catatan Kader, tautan bukti, umpan balik); catatan sesi (pendampingan, tanggal, moda, topik, tindak lanjut); rujukan Mentor (Kader, minat, siklus, Mentor, status, kontak Mentor, catatan hasil); catatan pertemuan Mentor (rujukan, Kader, Mentor, tanggal pertemuan, catatan, tanggal berikutnya); perbandingan asesmen (Kader, minat, siklus, kompetensi, skor awal, skor akhir, selisih).
 
 #### Isian & Validasi
 
@@ -1077,7 +1093,7 @@ Kesalahan validasi ditampilkan di dekat kolom terkait dan diringkas di bagian at
 
 #### Alur Utama
 1. Pengunjung membuka `/`; sistem menampilkan halaman informasi publik tanpa meminta login.
-2. Halaman menampilkan bagian: hero (identitas program, ringkasan, tombol "Masuk" dan "Daftar sebagai Kader"), tentang/manfaat, 4 rumpun tetap dan 20 minat dari PRD Lampiran A, alur pendampingan (daftar → lengkapi biodata → pilih minat dan Fasilitator → 3 penugasan → rujukan Mentor → refleksi → asesmen/tinjauan), berita terbaru dari situs resmi IMM Uinsa Surabaya, FAQ singkat, dan footer.
+2. Halaman menampilkan bagian: hero (identitas program, ringkasan, tombol "Masuk" dan "Daftar sebagai Kader"), tentang/manfaat, 4 rumpun tetap dan 20 minat dari PRD Lampiran A, alur pendampingan (daftar → lengkapi biodata → tes minat → pilih satu minat dan Fasilitator → 3 penugasan → rujukan Mentor → refleksi → asesmen/tinjauan), berita terbaru dari situs resmi IMM Uinsa Surabaya, FAQ singkat, dan footer.
 3. Frontend memanggil `GET /api/berita?limit=4`; backend mengambil feed resmi `https://www.immuinsasby.com/feeds/posts/default?alt=json`, memetakan maksimal 4 berita (judul, tautan, tanggal, ringkasan, gambar), lalu mengembalikannya. Bila sumber gagal, backend merespons 200 dengan `data: []` dan `meta.tersedia: false`.
 4. Bagian Berita menampilkan hingga 4 berita dalam grid 4 kolom satu baris di desktop (2 kolom di tablet, 1 kolom di ponsel); setiap kartu memuat gambar di bagian atas bila tersedia, lalu tanggal, judul, dan ringkasan di bawahnya, diakhiri teks "Lihat selengkapnya" yang menaut ke artikel asli. Judul berwarna marun dan berubah menjadi warna teks utama saat hover. Tautan eksternal memakai `target="_blank"` dan `rel="noopener noreferrer"`.
 5. Setiap bagian utama (hero, tentang, minat, alur, berita, serta CTA dan footer) mengisi satu layar penuh (`100svh`) dan memakai scroll snap. Header melekat di atas (sticky) saat halaman digulir. Navigasi bagian menandai bagian yang sedang dibaca (`aria-current="location"`) dan tautan jangkar menggulir halus bila pengguna tidak memilih kurangi gerak. Pengunjung dapat membaca seluruh bagian pada ponsel maupun desktop; navigasi bagian pada ponsel membungkus tanpa scroll horizontal dan menggunakan tautan jangkar yang dapat diakses papan ketik.
@@ -1162,6 +1178,98 @@ Tidak ada isian formulir. Tautan/aksi:
 
 ---
 
+### FS-013: Tes Minat & Rekomendasi Minat
+
+- **Terkait:** PR-013, BR-013
+- **Aktor:** Kader (utama), Fasilitator & Admin (melihat hasil), Sistem (penghitung)
+- **Prakondisi:** Kader sudah masuk dan biodata lengkap; Kader belum mengirim onboarding (belum memiliki pendampingan `menunggu`/`belum_terhubung`/`aktif`); bank soal aktif tersedia dari seeder. Kader yang sudah menyelesaikan onboarding sebelum fitur berlaku dikecualikan dari kewajiban tes.
+
+#### Alur Utama
+1. Setelah biodata berhasil disimpan, frontend mengarahkan Kader ke layar **Tes Minat**. Backend `GET /api/tes-minat` mengembalikan daftar soal aktif berurutan beserta opsi jawabannya tanpa bobot.
+2. Kader menjawab setiap soal dengan memilih satu opsi; progres "x/y soal terjawab" tampil; Kader dapat kembali ke soal sebelumnya dan mengubah jawaban sebelum mengirim.
+3. Kader meninjau jawaban lalu menekan "Kirim jawaban". Backend memvalidasi semua soal aktif terjawab dengan opsi valid milik masing-masing soal.
+4. Backend menghitung skor tiap minat aktif dari jumlah bobot opsi yang dipilih, mengurutkan skor menurun, dan memilih 3 minat teratas. Bila skor sama, urutan katalog (urutan rumpun lalu nama minat) dipakai; bila minat aktif dengan skor positif kurang dari 3, rekomendasi dilengkapi minat aktif lain sesuai urutan katalog.
+5. Backend menyimpan percobaan pada `tes_minat_hasil` (jawaban, skor, 3 rekomendasi, waktu) dan mengembalikan 3 rekomendasi (id, nama, rumpun) tanpa skor atau bobot.
+6. Layar Hasil Rekomendasi menampilkan 3 minat teratas sebagai saran; Kader menekan "Lanjut pilih minat" untuk masuk ke Orientasi Minat (FS-001). Rekomendasi tampil sebagai penanda pada kartu minat, tetapi seluruh 20 minat aktif tetap dapat dipilih.
+7. Kader dapat menekan "Ulangi tes" sebelum onboarding dikirim. Konfirmasi menjelaskan bahwa hasil terakhir yang dipakai; percobaan baru disimpan dan riwayat percobaan lama tetap ada.
+8. Setelah onboarding dikirim (`kader_minat` dan `pendampingan` terbentuk), tes terkunci: `POST /api/tes-minat` ditolak 409 `TES_MINAT_TERKUNCI`; hasil terakhir tetap dapat dilihat Kader, Fasilitator saat ini, dan Admin. Mentor tidak dapat melihatnya.
+9. Pengiriman onboarding mensyaratkan hasil tes terakhir; bila belum ada, backend menolak 409 `BELUM_TES_MINAT` dan frontend mengarahkan ke Tes Minat.
+
+#### Alur Alternatif
+- **A1 — Kader memilih minat di luar rekomendasi:** diperbolehkan; rekomendasi bukan pembatasan pilihan.
+- **A2 — Kader mengulang tes sebelum onboarding:** hasil terakhir menggantikan rekomendasi untuk tampilan dan keputusan; riwayat percobaan tetap tersimpan.
+- **A3 — Bank soal aktif kosong:** layar menampilkan "Tes Minat belum tersedia. Hubungi Admin Perkaderan."; pengiriman onboarding ditolak.
+- **A4 — Katalog tidak memiliki minat aktif:** Tes Minat tidak dapat ditampilkan sebagai jalur onboarding; Kader melihat "Belum ada minat aktif. Silakan hubungi Admin Perkaderan."
+- **A5 — Kader sudah onboarding sebelum fitur berlaku:** tetap dapat memakai platform tanpa tes; tidak ada hasil tes retroaktif.
+- **A6 — Minat yang direkomendasikan menjadi nonaktif setelah hasil tersimpan:** tampilan rekomendasi menyembunyikan minat nonaktif; Kader dapat mengulang tes atau memilih minat aktif lain.
+- **A7 — Admin atau Fasilitator melihat hasil:** pada detail Kader/pendampingan ditampilkan 3 rekomendasi dan minat yang dipilih; Mentor tidak memiliki akses.
+- **A8 — Kader mencoba mengirim tes sebelum biodata lengkap:** ditolak 403 `ONBOARDING_REQUIRED`; Kader diarahkan ke Lengkapi Biodata.
+
+#### Alur Kesalahan / Pengecualian
+- **E1 — Tidak semua soal aktif dijawab:** 422 "Jawab semua soal Tes Minat sebelum mengirim."; tidak ada hasil disimpan.
+- **E2 — Opsi tidak valid, bukan milik soal, atau duplikat:** 422; tidak ada hasil disimpan.
+- **E3 — Tes dikirim setelah onboarding selesai:** 409 `TES_MINAT_TERKUNCI` dengan pesan "Tes Minat tidak dapat diubah setelah onboarding dikirim."
+- **E4 — Onboarding dikirim tanpa hasil tes:** 409 `BELUM_TES_MINAT` dengan pesan "Selesaikan Tes Minat terlebih dahulu."
+- **E5 — Non-Kader mengakses Tes Minat:** ditolak 403.
+- **E6 — Kader mencoba melihat hasil tes Kader lain:** ditolak 403.
+- **E7 — Mentor mencoba membuka hasil tes Kader:** ditolak 403.
+- **E8 — Bank soal aktif kosong:** tidak ada soal yang dapat ditampilkan; pesan "Tes Minat belum tersedia. Hubungi Admin Perkaderan."; pengiriman onboarding ditolak.
+
+#### Aturan Bisnis
+- **FS013-R1:** Tes Minat wajib bagi Kader baru sebelum memilih minat dan mengirim onboarding; prasyaratnya biodata lengkap; backend menolak onboarding tanpa hasil tes dengan 409 `BELUM_TES_MINAT`.
+- **FS013-R2:** Bank soal awal 20 soal pilihan ganda, masing-masing 4 opsi, disediakan melalui seeder; setiap opsi memiliki bobot ke satu atau beberapa minat. Soal dan opsi memiliki status aktif/nonaktif. Pengelolaan bank soal oleh Admin direncanakan setelah percontohan.
+- **FS013-R3:** Penilaian dilakukan server-side; bobot tidak pernah dikirim ke frontend. Setiap opsi hanya boleh memiliki satu bobot per minat; seluruh minat aktif wajib tercakup dalam bank soal.
+- **FS013-R4:** Rekomendasi = 3 minat aktif teratas berdasarkan total bobot; tie-break memakai urutan katalog (rumpun lalu nama minat); bila minat aktif dengan skor positif kurang dari 3, rekomendasi dilengkapi minat aktif lain sesuai urutan katalog. Tampilan hanya memuat nama dan rumpun tanpa persentase atau alasan.
+- **FS013-R5:** Rekomendasi bersifat saran, bukan kewajiban; Kader tetap memilih tepat 1 minat aktif (FS-001) dan boleh memilih minat di luar rekomendasi.
+- **FS013-R6:** Tes dapat diulang sebelum onboarding dikirim; setiap percobaan disimpan; hasil terakhir yang dipakai; setelah onboarding dikirim tes terkunci. Tidak ada batas waktu pengerjaan.
+- **FS013-R7:** Hasil Tes Minat dan rekomendasi dapat dilihat Kader pemilik, Fasilitator saat ini, dan Admin; Mentor tidak dapat melihatnya. Bobot soal tidak pernah disertakan pada respons API mana pun.
+- **FS013-R8:** Kader yang sudah menyelesaikan onboarding sebelum fitur Tes Minat berlaku tidak diwajibkan mengikuti tes.
+- **FS013-R9:** Setiap percobaan dicatat (aktor, waktu) dan peristiwa analitik `tes_minat_selesai` dicatat tanpa teks jawaban atau data pribadi.
+
+#### Isian & Validasi
+
+| Kolom | Tipe | Wajib | Validasi / Aturan | Pesan Kesalahan |
+|-------|------|-------|-------------------|-----------------|
+| `jawaban[soal_id]` | pilihan | Ya (semua soal aktif) | UUID opsi valid milik soal tersebut; tepat satu opsi per soal | "Jawab semua soal Tes Minat sebelum mengirim." |
+
+#### Keadaan Antarmuka
+- **Memuat:** kerangka soal dan opsi dengan skeleton; tombol "Kirim jawaban" nonaktif saat memproses.
+- **Kosong:** bank soal belum tersedia → "Tes Minat belum tersedia. Hubungi Admin Perkaderan."; belum ada minat aktif → "Belum ada minat aktif. Silakan hubungi Admin Perkaderan."
+- **Kesalahan:** pesan validasi di dekat soal atau ringkasan di atas; jawaban yang sudah dipilih tidak hilang saat gagal.
+- **Berhasil:** halaman hasil menampilkan 3 minat teratas beserta rumpun; tombol "Lanjut pilih minat" dan "Ulangi tes" (bila belum onboarding).
+- **Hak akses:** Tes Minat hanya untuk Kader yang sudah masuk dengan biodata lengkap; hasil hanya untuk Kader pemilik, Fasilitator saat ini, dan Admin; Mentor tidak dapat membuka hasil.
+
+#### Efek Samping
+- Menyimpan baris `tes_minat_hasil` (jawaban, skor, 3 rekomendasi) setiap pengiriman.
+- Mencatat peristiwa analitik `tes_minat_selesai` (`id_rekomendasi_utama`, `jumlah_soal`, `percobaan_ke`).
+- Tidak membuat notifikasi baru untuk Kader, Fasilitator, Mentor, atau Admin.
+- Hasil terakhir muncul di layar Orientasi Minat (S-003) dan detail Kader/pendampingan untuk Fasilitator/Admin.
+
+#### Kriteria Penerimaan
+- [ ] Kader wajib menyelesaikan Tes Minat sebelum dapat memilih minat atau mengirim onboarding; backend menolak onboarding tanpa hasil tes.
+- [ ] Bank soal awal 20 soal pilihan ganda dari seeder dapat dikerjakan; semua soal aktif wajib dijawab; tidak ada batas waktu.
+- [ ] Skor dihitung di backend dari bobot opsi; bobot tidak pernah dikirim ke frontend; 3 rekomendasi minat aktif teratas ditampilkan tanpa skor/persentase/alasan.
+- [ ] Rekomendasi bersifat saran; Kader tetap dapat memilih minat aktif mana pun; tes dapat diulang sebelum onboarding dikirim dan hasil terakhir dipakai.
+- [ ] Setelah onboarding dikirim, tes terkunci; Kader tetap dapat melihat hasilnya.
+- [ ] Hasil dapat dilihat Kader, Fasilitator saat ini, dan Admin; Mentor tidak dapat melihatnya.
+- [ ] Bila bank soal atau minat aktif belum tersedia, pesan yang sesuai tampil dan onboarding tidak dapat dikirim.
+- [ ] Kader yang sudah menyelesaikan onboarding sebelum fitur berlaku tidak wajib mengikuti tes retroaktif.
+
+#### Skenario Uji
+
+| ID Uji | Kondisi Awal | Tindakan | Hasil yang Diharapkan |
+|-------|-------|------|------|
+| TC-013-01 | Kader sudah lengkapi biodata; bank soal 20 soal aktif | Kader menjawab semua 20 soal, meninjau, lalu mengirim | Hasil tersimpan; layar menampilkan 3 minat teratas beserta rumpun tanpa skor/persentase/alasan; tombol lanjut ke Orientasi Minat tersedia |
+| TC-013-02 | Formulir Tes Minat | Mengirim dengan 1 soal belum dijawab, lalu dengan opsi bukan milik soal | Kedua percobaan ditolak 422; tidak ada hasil tersimpan; jawaban lain tidak hilang |
+| TC-013-03 | Bank soal dengan dua minat berskor sama pada posisi ke-3 | Kader mengirim jawaban yang menghasilkan skor sama | Rekomendasi memilih minat berdasarkan urutan katalog sebagai tie-break; hanya minat aktif yang direkomendasikan |
+| TC-013-04 | Kader sudah punya hasil tes; belum onboarding | Menekan "Ulangi tes", menjawab ulang, mengirim; lalu mengirim onboarding dan mencoba mengulang tes | Percobaan baru tersimpan dan hasil terakhir yang dipakai; setelah onboarding dikirim, `POST /api/tes-minat` ditolak 409 `TES_MINAT_TERKUNCI` |
+| TC-013-05 | Kader punya hasil tes dengan rekomendasi A, B, C | Kader memilih minat D di luar rekomendasi | Diperbolehkan; rekomendasi tetap tampil sebagai saran; onboarding dapat dikirim dengan minat D |
+| TC-013-06 | Kader memiliki hasil tes | Kader, Fasilitator saat ini, Admin, dan Mentor pemilik rujukan mencoba melihat hasil tes | Kader, Fasilitator, dan Admin dapat melihat 3 rekomendasi; Mentor mendapat 403/tidak ada akses |
+| TC-013-07 | Bank soal tidak memiliki soal aktif; atau tidak ada minat aktif | Kader membuka Tes Minat | Pesan "Tes Minat belum tersedia. Hubungi Admin Perkaderan." atau "Belum ada minat aktif. Silakan hubungi Admin Perkaderan."; onboarding tidak dapat dikirim |
+| TC-013-08 | Kader sudah menyelesaikan onboarding sebelum fitur Tes Minat dirilis | Kader membuka dasbor dan detail pendampingan | Kader tetap dapat mengakses fitur tanpa diminta tes; tidak ada hasil tes yang dibuat retroaktif |
+
+---
+
 ## 4. Transisi Status
 
 | Entitas | Dari | Ke | Pemicu | Peran / Sistem |
@@ -1175,7 +1283,7 @@ Tidak ada isian formulir. Tautan/aksi:
 | Pendampingan | `menunggu`, `belum_terhubung`, `ditolak` | `dibatalkan` | Pembatalan oleh Kader atau Admin beralasan | Kader / Admin |
 | Pendampingan | `aktif` | `aktif` | Pengalihan Fasilitator dengan alasan | Admin |
 | Pendampingan | `aktif` | `diakhiri` | Pengakhiran lebih awal dengan alasan | Admin |
-| Siklus Minat | (baru) | `aktif` | Pendampingan menjadi `aktif` (satu per minat Kader) | Sistem |
+| Siklus Minat | (baru) | `aktif` | Pendampingan menjadi `aktif` (satu siklus untuk minat Kader) | Sistem |
 | Siklus Minat | `aktif` | `selesai` | Menutup tinjauan akhir siklus | Fasilitator |
 | Siklus Minat | `aktif` | `diakhiri` | Admin mengakhiri pendampingan aktif | Admin |
 | Siklus Minat | `selesai`/`diakhiri` | (baru) `aktif` | Kader memulai siklus baru untuk minat yang sama selama pendampingan `aktif` | Kader / Sistem |
@@ -1201,8 +1309,8 @@ Tidak ada isian formulir. Tautan/aksi:
 
 | Kebutuhan PRD | Fitur FSD | Skenario Uji |
 |---------------|-----------|--------------|
-| PR-001 | FS-001 | TC-001-01 s.d. TC-001-07 |
-| PR-002 | FS-002 | TC-002-01 s.d. TC-002-08 |
+| PR-001 | FS-001, FS-013 | TC-001-01 s.d. TC-001-11, TC-013-01 s.d. TC-013-08 |
+| PR-002 | FS-002 | TC-002-01 s.d. TC-002-09 |
 | PR-003 | FS-003 | TC-003-01 s.d. TC-003-07 |
 | PR-004 | FS-004 | TC-004-01 s.d. TC-004-05 |
 | PR-005 | FS-005 | TC-005-01 s.d. TC-005-08 |
@@ -1213,6 +1321,7 @@ Tidak ada isian formulir. Tautan/aksi:
 | PR-010 | FS-010 | TC-010-01 s.d. TC-010-04 |
 | PR-011 | FS-011 | Belum dijadwalkan (P2) |
 | PR-012 | FS-012 | TC-012-01 s.d. TC-012-08 |
+| PR-013 | FS-013 | TC-013-01 s.d. TC-013-08 |
 
 ---
 
@@ -1221,8 +1330,9 @@ Tidak ada isian formulir. Tautan/aksi:
 ### Asumsi
 - Hari kerja untuk ambang rujukan adalah Senin–Jumat; hari libur nasional belum dikecualikan pada MVP.
 - "Hari ini" dan tanggal sesi mengikuti WIB.
-- Akun Kader langsung aktif setelah pendaftaran username dan password; onboarding (biodata, 1–3 minat, satu Fasilitator) wajib selesai sebelum dasbor; tidak ada verifikasi email pada MVP.
-- Satu Kader memiliki satu Fasilitator; Fasilitator memiliki cakupan rumpun (satu atau beberapa rumpun, diatur Admin) yang harus mencakup semua rumpun minat Kader; setiap rumpun wajib memiliki sedikitnya satu Fasilitator aktif; kapasitasnya dihitung per Kader aktif.
+- Akun Kader langsung aktif setelah pendaftaran username dan password; onboarding (biodata, Tes Minat, tepat 1 minat, satu Fasilitator) wajib selesai sebelum dasbor; tidak ada verifikasi email pada MVP.
+- Tes Minat adalah tes minat/kecenderungan (bukan ujian benar-salah); bank soal awal 20 soal pilihan ganda dan bobot per opsi disediakan seeder; Kader dapat mengulang tes sebelum onboarding dikirim dan hasil terakhir yang dipakai; rekomendasi 3 minat teratas bersifat saran tanpa persentase/alasan; hasil dapat dilihat Kader, Fasilitator saat ini, dan Admin, tidak untuk Mentor; pengelolaan bank soal oleh Admin direncanakan setelah percontohan.
+- Kader menjadi fokus pada satu bidang: Kader memilih tepat 1 minat; Fasilitator memiliki cakupan rumpun (satu atau beberapa rumpun, diatur Admin) yang harus mencakup rumpun minat Kader; setiap rumpun wajib memiliki sedikitnya satu Fasilitator aktif; kapasitasnya dihitung per Kader aktif.
 - Tepat 3 penugasan per Kader, sekali seumur pendampingan; tidak diulang saat siklus baru; bukti berupa catatan dan tautan tanpa unggah berkas.
 - Kader `siap_rujukan` setelah 3 penugasan diterima dan status bertahan untuk siklus berikutnya.
 - Catatan pertemuan Mentor dapat lebih dari satu dan seluruhnya dapat dibaca Kader, Fasilitator, dan Admin; tidak ada catatan internal.
@@ -1232,7 +1342,7 @@ Tidak ada isian formulir. Tautan/aksi:
 - Notifikasi hanya dalam aplikasi; kegagalan pengiriman notifikasi tidak membatalkan aksi bisnis utama.
 - Semester aktif dikonfigurasi Admin sebelum percontohan; tanpa semester aktif, statistik periode dasbor Admin tampil kosong.
 - Katalog awal 20 minat mengikuti PRD Lampiran A dan dapat disunting Admin.
-- Implementasi kode sudah menerapkan gerbang onboarding, model pendampingan Kader–Fasilitator dengan cakupan rumpun, dan siklus minat; dokumen ini menjadi acuan perilaku.
+- Implementasi kode saat ini sudah menerapkan gerbang onboarding, model pendampingan Kader–Fasilitator dengan cakupan rumpun, dan siklus minat; aturan Tes Minat wajib dan pemilihan tepat 1 minat pada dokumen ini belum diterapkan dan menjadi acuan penyesuaian berikutnya.
 
 ### Pertanyaan Terbuka
 Tidak ada pertanyaan terbuka yang menghambat implementasi MVP. Keputusan bisnis Opsi B dan aturan turunannya sudah ditetapkan. Kolom yang sengaja kosong (tanggal mulai percontohan, nama pemelihara, persetujuan BRD) tetap mengikuti [BRD](./BRD.md).
@@ -1244,7 +1354,9 @@ Tidak ada pertanyaan terbuka yang menghambat implementasi MVP. Keputusan bisnis 
 ### Glosarium
 - **Pendampingan:** Hubungan kerja satu Kader dengan satu Fasilitator; memiliki status permintaan/aktif/diakhiri, 3 penugasan, dan sesi.
 - **Cakupan Rumpun:** Untuk Fasilitator, daftar rumpun yang disimpan pada `facilitator_profiles.rumpun` dan diatur Admin; untuk Mentor, daftar rumpun yang diturunkan dari minat keahliannya pada `mentor_minat`. Menjadi syarat pencocokan Kader–Fasilitator dan Fasilitator–Mentor; setiap rumpun wajib memiliki sedikitnya satu Fasilitator dan satu Mentor aktif.
-- **Siklus Minat:** Siklus pengembangan untuk satu minat Kader di bawah pendampingan; berisi rujukan Mentor, catatan pertemuan, refleksi & rencana aksi, asesmen, serta status `aktif`/`selesai`/`diakhiri`.
+- **Tes Minat:** Tes minat/kecenderungan wajib sebelum Kader memilih minat; berisi soal pilihan ganda berbobot yang menghasilkan rekomendasi minat sebagai saran.
+- **Rekomendasi Minat:** Tiga minat teratas hasil perhitungan jawaban Tes Minat yang ditampilkan kepada Kader tanpa persentase/alasan; bukan pembatasan pilihan.
+- **Siklus Minat:** Siklus pengembangan untuk minat tunggal Kader di bawah pendampingan; berisi rujukan Mentor, catatan pertemuan, refleksi & rencana aksi, asesmen, serta status `aktif`/`selesai`/`diakhiri`.
 - **Fasilitator saat ini:** Fasilitator yang tercatat pada `pendampingan.fasilitator_id`; setelah pengalihan, hanya Fasilitator baru yang berhak.
 - **Penugasan Kader:** Tugas dari Fasilitator (maksimal/target 3 per Kader) dengan status `diberikan`/`dikumpulkan`/`revisi`/`diterima`.
 - **Siap Rujukan:** Status Kader setelah ketiga penugasan diterima; membuka pembuatan rujukan Mentor dan bertahan untuk siklus berikutnya.
@@ -1256,10 +1368,10 @@ Tidak ada pertanyaan terbuka yang menghambat implementasi MVP. Keputusan bisnis 
 - **Kader aktif (metrik):** Akun Kader `aktif` dengan ≥1 pendampingan `aktif`.
 
 ### Referensi
-- [Dokumen Kebutuhan Produk (PRD)](./PRD.md) v0.11
-- [Dokumen Kebutuhan Bisnis (BRD)](./BRD.md) v0.9
-- [Dokumen Spesifikasi Teknis (TSD)](./TSD.md) v0.8
-- [Dokumen Desain (DESIGN)](./DESIGN.md) v0.29
+- [Dokumen Kebutuhan Produk (PRD)](./PRD.md) v0.12
+- [Dokumen Kebutuhan Bisnis (BRD)](./BRD.md) v0.10
+- [Dokumen Spesifikasi Teknis (TSD)](./TSD.md) v0.9
+- [Dokumen Desain (DESIGN)](./DESIGN.md) v0.30
 
 ### Riwayat Perubahan
 | Tanggal | Versi | Perubahan | Penulis |
@@ -1279,3 +1391,4 @@ Tidak ada pertanyaan terbuka yang menghambat implementasi MVP. Keputusan bisnis 
 | 20 Des 2026 | 0.13 | Mengubah autentikasi menjadi login username; pendaftaran Kader hanya username/password dan biodata dilengkapi setelah masuk; memperbarui FS-001, FS-007, validasi umum, dan skenario uji | Pemilik Produk |
 | 20 Des 2026 | 0.14 | Opsi B: gerbang onboarding; satu Fasilitator per Kader tanpa cakupan minat; Rencana Pengembangan menjadi 3 penugasan Kader (FS-003); pendampingan & siklus minat dipisah; rujukan Mentor mensyaratkan 3 penugasan diterima, catatan pertemuan berulang terlihat Kader, refleksi & rencana aksi; syarat penutupan siklus; pembaruan FS-001–FS-010, transisi, matriks, asumsi, glosarium, dan skenario uji | Pemilik Produk |
 | 23 Des 2026 | 0.15 | Cakupan rumpun Fasilitator (satu atau beberapa rumpun, diatur Admin, setiap rumpun memiliki sedikitnya satu Fasilitator aktif); pencocokan Mentor per rumpun dengan prioritas minat keahlian persis dan kewajiban setiap rumpun memiliki sedikitnya satu Mentor aktif; penjagaan Admin untuk pelepasan cakupan, penonaktifan, perubahan peran, dan perpindahan rumpun minat; pembaruan FS-001, FS-002, FS-005, FS-007, FS-008, asumsi, glosarium, dan skenario uji | Pemilik Produk |
+| 25 Des 2026 | 0.16 | Menambahkan FS-013 Tes Minat & Rekomendasi Minat (tes minat/kecenderungan wajib sebelum memilih minat, bank soal awal 20 soal dari seeder, penilaian bobot di backend, 3 rekomendasi minat sebagai saran, boleh diulang sebelum onboarding, hasil untuk Kader/Fasilitator/Admin, pengelolaan bank soal Admin sebagai rencana berikutnya); mengubah pemilihan minat menjadi tepat 1 minat; memperbarui FS-001, FS-002, FS-004, FS-006, FS-007, FS-008, FS-010, FS-012, transisi, ketertelusuran, asumsi, dan glosarium | Pemilik Produk |
